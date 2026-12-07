@@ -21,7 +21,7 @@ import {
 //
 // Changes wait here until the server can be reached, and each field you change remembers
 // what it was when you changed it. If someone else changes it meanwhile, the two are put
-// together (you changed one tail, they changed another: both stay), and where you both
+// together (you changed one channel, they changed another: both stay), and where you both
 // changed the same spot it's a conflict: theirs shows, and you pick which to keep.
 
 // A change to one stored item: its fields, or all of it, or taken out.

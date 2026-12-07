@@ -1,12 +1,14 @@
 import seedCsv from '../cable_types.csv?raw'
 import seedModelsCsv from '../gear_models.csv?raw'
+import seedTailsCsv from '../tails.csv?raw'
 import { softenColor } from './colors'
-import { cableTypesFromCsv, gearModelsFromCsv, parseHalfWidth, parseNumbering, parseRu, type GearModelRow } from './csv'
+import { cableTypesFromCsv, gearModelsFromCsv, parseHalfWidth, parseNumbering, parseRu, tailsFromCsv, type GearModelRow } from './csv'
 import { newId } from './ids'
 import { gearMatcher } from './match'
 import { defaultVlans, layoutFromCsv, normalizeLayout, normalizeSwitchPorts, normalizeVlans } from './network'
 import { placeUnplaced } from './racking'
 import { migrateSteckRails, normalizeSteck } from './stecks'
+import { channelCount, fitsFromBefore, normalizeTail, tailAt, tailsFor, withTrunkChannels } from './tails'
 import {
   DEPLOYMENTS,
   GEAR_CATEGORY_NAMES,
@@ -30,8 +32,10 @@ import {
 
 const STORAGE_KEY = 'proto-database:show'
 
+// The starter cable types (cable_types.csv) and the tails that fit them (tails.csv).
 export function seedCableTypes(): CableType[] {
-  return cableTypesFromCsv(seedCsv).types
+  const { types } = cableTypesFromCsv(seedCsv)
+  return withTrunkChannels([...types, ...tailsFromCsv(seedTailsCsv, types).tails])
 }
 
 export function seedGearCategories(): GearCategory[] {
@@ -147,13 +151,9 @@ export function newShow(): Show {
   }
 }
 
-// Fills in anything missing so older or hand-edited show files still open.
-export function normalizeShow(raw: unknown): Show {
-  if (!raw || typeof raw !== 'object' || (raw as Show).format !== 'proto-database-show') {
-    throw new Error('This is not a Proto Database show file.')
-  }
-  const s = raw as Partial<Show>
-  const cableTypes = (s.cableTypes ?? []).map((t) => ({
+function normalizeCableTypes(raw: Partial<CableType>[]): CableType[] {
+  const read = raw.map((t) => ({ tail: normalizeTail(t), raw: t }))
+  const types: CableType[] = read.map(({ tail, raw: t }) => ({
     id: t.id ?? newId(),
     name: t.name ?? '',
     part: t.part ?? 'Cable',
@@ -162,7 +162,21 @@ export function normalizeShow(raw: unknown): Show {
     endB: t.endB ?? '',
     lengths: Array.isArray(t.lengths) ? t.lengths : [],
     notes: t.notes ?? '',
+    tail: tail && { connectors: tail.connectors, fits: tail.fits ?? [] },
   }))
+  // Tails from before they listed what they fit take what they used to be offered on.
+  return withTrunkChannels(
+    types.map((t, i) => (t.tail && !read[i].tail?.fits ? { ...t, tail: { ...t.tail, fits: fitsFromBefore(t, types) } } : t)),
+  )
+}
+
+// Fills in anything missing so older or hand-edited show files still open.
+export function normalizeShow(raw: unknown): Show {
+  if (!raw || typeof raw !== 'object' || (raw as Show).format !== 'proto-database-show') {
+    throw new Error('This is not a Proto Database show file.')
+  }
+  const s = raw as Partial<Show>
+  const cableTypes = normalizeCableTypes(s.cableTypes ?? [])
   const bundles = (s.bundles ?? []).map((b) => ({
     id: b.id ?? newId(),
     name: b.name ?? '',
@@ -329,37 +343,14 @@ export function typeById(show: Show, id: string | null): CableType | undefined {
 // What mounts in a steck at a cable end: the tail's multipin side (for a trunk with a tail
 // there), or the cable's own connector.
 export function steckMount(show: Show, cable: Cable, end: 'A' | 'B'): { tail?: CableType; connector: string } {
-  const type = typeById(show, cable.typeId)
-  const tail = type?.part === 'Trunk' ? typeById(show, end === 'A' ? cable.tailATypeId : cable.tailBTypeId) : undefined
+  const tail = tailAt(show, cable, end)
   if (tail) return { tail, connector: tail.endA }
+  const type = typeById(show, cable.typeId)
   return { connector: (end === 'A' ? type?.endA : type?.endB) ?? '' }
 }
 
 export function bundleById(show: Show, id: string | null): Bundle | undefined {
   return id ? show.bundles.find((b) => b.id === id) : undefined
-}
-
-// Tails that fit a trunk: same channel count, and End A plugs into the trunk's
-// connector. Loosens to channel count alone, then to every tail type.
-export function tailOptions(show: Show, trunk: CableType | undefined): CableType[] {
-  const tails = show.cableTypes.filter((t) => t.part === 'Tail')
-  if (!trunk) return tails
-  const sameChannels = tails.filter((t) => t.channels === trunk.channels)
-  const sameConnector = sameChannels.filter(
-    (t) => t.endA.toLowerCase() === trunk.endA.toLowerCase() || t.endA.toLowerCase() === trunk.endB.toLowerCase(),
-  )
-  if (sameConnector.length) return sameConnector
-  return sameChannels.length ? sameChannels : tails
-}
-
-// Mults get a female fan on End A (plugs into the source) and a male fan on End B.
-// Trunks without F/M fans (e.g. NL8) start with no tails; breakouts are picked by hand.
-function defaultTails(show: Show, type: CableType | undefined) {
-  if (!type || type.part !== 'Trunk') return { tailATypeId: null, tailBTypeId: null }
-  const options = tailOptions(show, type)
-  const female = options.find((t) => /-F\b/.test(t.endB))
-  const male = options.find((t) => /-M\b/.test(t.endB))
-  return { tailATypeId: female?.id ?? null, tailBTypeId: male?.id ?? null }
 }
 
 export function resizeTails(tails: Tail[], count: number): Tail[] {
@@ -380,7 +371,8 @@ export function newCable(show: Show, overrides: Partial<Cable> = {}): Cable {
     id: newId(),
     name: '',
     typeId: type?.id ?? '',
-    ...defaultTails(show, type),
+    tailATypeId: null,
+    tailBTypeId: null,
     deployment: 'loose',
     bundleId: null,
     rackId: null,
@@ -401,34 +393,25 @@ export function newCable(show: Show, overrides: Partial<Cable> = {}): Cable {
   }
 }
 
-// Changing type resets the tail types. Tail names are kept even past the new
-// channel count, so switching 19pr -> 12pr -> 19pr doesn't lose names 13-19.
+// Changing type keeps the tails that fit the new one too. Names are kept either way.
 export function withType(show: Show, cable: Cable, typeId: string): Cable {
-  return { ...cable, typeId, ...defaultTails(show, typeById(show, typeId)) }
+  const fits = new Set(tailsFor(show, typeId).map((t) => t.id))
+  const keep = (id: string | null) => (id && fits.has(id) ? id : null)
+  return { ...cable, typeId, tailATypeId: keep(cable.tailATypeId), tailBTypeId: keep(cable.tailBTypeId) }
 }
 
-// A trunk with no tail on either end (an NL4 or NL8 run straight, say) is one cable
-// with one tail; picking a breakout opens it up to the type's full channel count.
-export function hasTails(cable: Cable): boolean {
-  return !!(cable.tailATypeId || cable.tailBTypeId)
-}
-
-export function channelCount(show: Show, cable: Cable): number {
-  const type = typeById(show, cable.typeId)
-  if (type?.part === 'Trunk' && !hasTails(cable)) return 1
-  return type?.channels ?? 1
-}
-
+// A cable's channels: as many as its tails have, and any named past those (from a bigger
+// tail it used to have), so a name never disappears.
 export function visibleTails(show: Show, cable: Cable): Tail[] {
-  return resizeTails(cable.tails, channelCount(show, cable))
+  const named = cable.tails.findLastIndex((t) => t.name.trim()) + 1
+  return resizeTails(cable.tails, Math.max(channelCount(show, cable), named))
 }
 
 export type TailField = 'name' | 'patchA' | 'patchB'
 
-// Writes values into particular tails (rows), e.g. every other row when each connector
-// on an end covers two circuits.
+// Writes values into particular channels (rows).
 export function setTailCells(show: Show, cable: Cable, field: TailField, rows: number[], values: string[]): Cable {
-  const count = channelCount(show, cable)
+  const count = visibleTails(show, cable).length
   const tails = resizeTails(cable.tails, Math.max(count, cable.tails.length))
   rows.forEach((row, i) => {
     if (row < count && i < values.length) tails[row] = { ...tails[row], [field]: values[i] }
@@ -823,7 +806,7 @@ export interface PullSection {
 }
 
 // Every cable or trunk piece (extensions included) is one physical piece at its
-// length; every trunk end with a tail on it needs that fan or box.
+// length; every end with a tail on it needs that fan or box.
 export function pullList(show: Show): PullSection[] {
   const groups = new Map<string, PullGroup>()
   const bump = (type: CableType | undefined, length: number | null, extension: boolean) => {
@@ -843,10 +826,8 @@ export function pullList(show: Show): PullSection[] {
   for (const cable of show.cables) {
     const type = typeById(show, cable.typeId)
     for (const g of cable.segments) bump(type, g.length, g.extension)
-    if (type?.part === 'Trunk') {
-      bump(typeById(show, cable.tailATypeId), null, false)
-      bump(typeById(show, cable.tailBTypeId), null, false)
-    }
+    bump(tailAt(show, cable, 'A'), null, false)
+    bump(tailAt(show, cable, 'B'), null, false)
   }
   const sorted = [...groups.values()]
     .map((g) => ({ ...g, lines: [...g.lines].sort((a, b) => (a.length ?? -1) - (b.length ?? -1)) }))

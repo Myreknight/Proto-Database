@@ -343,7 +343,7 @@ export function LabelsView({ show }: { show: Show }) {
         <aside className="labels-controls">
           <p className="muted small">
             {set === 'tail'
-              ? 'Only tails picked from a trunk\'s tail menus: each fan or box gets a block label for its multipin side, then one label per connector.'
+              ? 'Only tails picked from a cable\'s tail menus: each fan or box gets a block label for its multipin side, then one label per connector.'
               : set === 'cable'
                 ? 'Every cable and trunk: a label at each end of each piece, extensions included. A built-in fan gets one per jack. Tails print in Tails.'
                 : "One per cable end that's checked as mounting in a steck (in the cable editor, under From / To)."}
@@ -522,7 +522,7 @@ export function LabelsView({ show }: { show: Show }) {
                   : set === 'steck'
                     ? 'No steck labels yet. Check "Steck" on a cable end in the cable editor to make one.'
                     : set === 'tail'
-                    ? 'No tails to label. Pick a fan or box for a trunk end in the cable editor; single cables and cable ends print in Cables.'
+                    ? 'No tails to label. Pick a tail for a cable end in the cable editor; single cables and cable ends print in Cables.'
                     : 'Selected cables have nothing to label.'}
               </p>
             </div>

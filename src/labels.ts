@@ -1,6 +1,7 @@
 import { gearMatcher } from './match'
-import { bundleById, cableRack, hasTails, steckMount, typeById, visibleTails } from './show'
-import type { Cable, CableType, Show, Tail } from './types'
+import { bundleById, cableRack, steckMount, typeById, visibleTails } from './show'
+import { channelText, connectorsAt, isTrunkRun, tailAt, tailChannels, type EndConnector } from './tails'
+import type { Cable, Show, Tail } from './types'
 
 export type SheetId = 'avery5167' | 'avery5160'
 
@@ -192,79 +193,6 @@ export interface LabelGroup {
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
-// How many connectors a tail's fan side has ("NL4 x2" is 2), when that's fewer than
-// the trunk's circuits and splits them evenly. Otherwise it's one per circuit.
-export function connectorsOn(tail: CableType, circuits: number): number {
-  const match = /x\s*(\d+)/i.exec(tail.endB)
-  const count = match ? Number(match[1]) : circuits
-  return count > 0 && count < circuits && circuits % count === 0 ? count : circuits
-}
-
-// How many connectors are on a cable's end, as both the editor and the labels see it:
-// a trunk end with a tail has that tail's connectors, a trunk end without one has just
-// its own connector, and a plain cable end has whatever its connector says.
-export function endConnectors(show: Show, cable: Cable, end: 'A' | 'B'): number {
-  const type = typeById(show, cable.typeId)
-  const circuits = visibleTails(show, cable).length
-  if (!type) return circuits
-  if (type.part === 'Trunk') {
-    const tail = typeById(show, end === 'A' ? cable.tailATypeId : cable.tailBTypeId)
-    return tail ? connectorsOn(tail, circuits) : 1
-  }
-  return connectorCount(end === 'A' ? type.endA : type.endB, circuits)
-}
-
-// How many connectors are on a plain cable's end: "XLR3-M x8" is 8, a lone "NL4" is 1.
-// A count that doesn't divide the circuits evenly falls back to one per circuit.
-function connectorCount(connector: string, circuits: number): number {
-  const match = /x\s*(\d+)/i.exec(connector)
-  const count = match ? Number(match[1]) : 1
-  return count > 0 && count < circuits && circuits % count === 0 ? count : circuits
-}
-
-// One label per connector. A single connector carrying several circuits prints as a
-// single-cable label (the cable name, its bundle and location); several connectors
-// each list their circuits.
-function fold(labels: TailLabel[], connectors: number, key: string): TailLabel[] {
-  if (connectors >= labels.length) return labels
-  if (connectors === 1) {
-    return [
-      {
-        ...labels[0],
-        key: `${key}-connector`,
-        number: null,
-        tailName: '',
-        single: true,
-        patch: labels[0].patch,
-      },
-    ]
-  }
-  return byConnector(labels, connectors, key)
-}
-
-// Folds per-circuit labels into one per connector: an NL8's 2x NL4 end prints
-// "1–2 · Sub HL / Sub HR" and "3–4 · …" rather than four labels.
-function byConnector(labels: TailLabel[], connectors: number, key: string): TailLabel[] {
-  if (connectors >= labels.length) return labels
-  const per = labels.length / connectors
-  return Array.from({ length: connectors }, (_, k) => {
-    const part = labels.slice(k * per, (k + 1) * per)
-    const first = part[0]
-    const last = part[part.length - 1]
-    return {
-      ...first,
-      key: `${key}-connector-${k + 1}`,
-      number: first.number && last.number ? `${first.number}–${last.number}` : first.number,
-      tailName: part
-        .map((l) => l.tailName)
-        .filter(Boolean)
-        .join(' / '),
-      // Patch cells fill from the top, one per connector: connector k's is on row k.
-      patch: labels[k].patch,
-    }
-  })
-}
-
 // What every label for a cable shares, and builders for its end, tail and header labels.
 function labelContext(show: Show, cable: Cable) {
   const type = typeById(show, cable.typeId)
@@ -275,27 +203,34 @@ function labelContext(show: Show, cable: Cable) {
   // Ends between an extension and the piece before it are mid-run, so they get no
   // location or patch point; only the run's outer ends do.
   const make = (
-    prefix: string,
-    connector: string,
+    key: string,
+    connector: EndConnector,
+    // Patch cells fill from the top, one per connector: the third connector's is on row 3.
+    row: number,
     outerEnd: 'A' | 'B' | null,
-    list: Tail[],
-    single: boolean,
     ext: number | null,
-  ): TailLabel[] =>
-    list.map((t) => ({
+  ): TailLabel => {
+    const at: Tail | undefined = tails[row]
+    return {
       kind: 'tail',
-      key: `${prefix}-${t.number}`,
+      key,
       cableName,
       color: cable.color,
-      number: numbered ? String(t.number) : null,
-      tailName: t.name.trim(),
-      gender: genderOf(connector),
-      patch: (outerEnd === 'A' ? t.patchA : outerEnd === 'B' ? t.patchB : '').trim(),
-      single,
+      number: numbered ? channelText(connector) : null,
+      // A connector carrying several channels names them all: "Sub HL / Sub HR".
+      tailName: tails
+        .slice(connector.first, connector.first + connector.channels)
+        .map((t) => t.name.trim())
+        .filter(Boolean)
+        .join(' / '),
+      gender: genderOf(connector.connector),
+      patch: ((outerEnd === 'A' ? at?.patchA : outerEnd === 'B' ? at?.patchB : '') ?? '').trim(),
+      single: false,
       group,
       location: (outerEnd === 'A' ? cable.from : outerEnd === 'B' ? cable.to : '').trim(),
       ext,
-    }))
+    }
+  }
   const header = (key: string, lines: string[]): HeaderLabel => ({
     kind: 'header',
     key: `${key}-header`,
@@ -306,14 +241,13 @@ function labelContext(show: Show, cable: Cable) {
   return { type, tails, cableName, group, make, header }
 }
 
-// Tail sets: only tails picked from a trunk's tail menus. Each end with a tail (fan or
-// box) gets its block label, then one label per connector on its fan side, with that
-// side's gender. The cable's own ends, single cables and extensions print as cable labels.
+// Tail sets: only tails picked from a cable's tail menus. Each end with a tail (fan or
+// box) gets its block label, then one label per connector on it, with that connector's
+// gender. The cable's own ends, single cables and extensions print as cable labels.
 export function tailGroups(show: Show, cable: Cable): LabelGroup[] {
-  const { type, tails, cableName, group, make, header } = labelContext(show, cable)
-  if (type?.part !== 'Trunk' || !hasTails(cable)) return []
+  const { cableName, group, make, header } = labelContext(show, cable)
   return (['A', 'B'] as const).flatMap((end) => {
-    const tail = typeById(show, end === 'A' ? cable.tailATypeId : cable.tailBTypeId)
+    const tail = tailAt(show, cable, end)
     if (!tail) return []
     const key = `${cable.id}-${end}`
     const where = end === 'A' ? cable.from : cable.to
@@ -324,17 +258,17 @@ export function tailGroups(show: Show, cable: Cable): LabelGroup[] {
       color: cable.color,
       lines: [tail.name, where].filter(Boolean),
     }
-    const connectors = connectorsOn(tail, tails.length)
+    const connectors = connectorsAt(show, cable, end)
+    const channels = tailChannels(tail)
+    const count = `${plural(connectors.length, 'tail')}${connectors.length < channels ? ` (${channels} circuits)` : ''}`
     return [
       {
         key,
         header: header(key, [
           [`End ${end}`, where].filter(Boolean).join(' · '),
-          [connectors < tails.length ? `${plural(connectors, 'tail')} (${tails.length} circuits)` : plural(tails.length, 'tail'), group]
-            .filter(Boolean)
-            .join(' · '),
+          [count, group].filter(Boolean).join(' · '),
         ]),
-        labels: [block, ...byConnector(make(key, tail.endB, end, tails, false, null), connectors, key)],
+        labels: [block, ...connectors.map((c, i) => make(`${key}-${i + 1}`, c, i, end, null))],
       },
     ]
   })
@@ -342,12 +276,12 @@ export function tailGroups(show: Show, cable: Cable): LabelGroup[] {
 
 // Cable sets: every cable and trunk, with a label at each end of each piece (extensions
 // included, tagged EXT). A plain cable's end prints one label per connector on it: a lone
-// NL4 or XLR is one, a hard-wired fan like "XLR3-M x8" one per jack. A trunk's end is
-// one label: on the trunk where its tail plugs in, or on its own connector if it has none.
+// NL4 or XLR is one, a hard-wired fan like "XLR3-M x8" one per jack. A trunk's end (or any
+// cable's that takes a tail) is one label: where its tail plugs in, or on its own connector.
 export function cableGroups(show: Show, cable: Cable, settings: LabelSettings): LabelGroup[] {
   const { type, tails, group, make, header } = labelContext(show, cable)
   if (!type || (type.part !== 'Cable' && type.part !== 'Trunk')) return []
-  const trunk = type.part === 'Trunk'
+  const trunk = isTrunkRun(show, cable)
   const last = cable.segments.length - 1
   const route = [[cable.from, cable.to].filter(Boolean).join(' → '), group].filter(Boolean).join(' · ')
   const ends: ('A' | 'B')[] = settings.perPiece === 1 ? ['A'] : ['A', 'B']
@@ -356,17 +290,18 @@ export function cableGroups(show: Show, cable: Cable, settings: LabelSettings): 
     const ext = g.extension ? i : null
     const key = cable.segments.length > 1 ? `${cable.id}-${g.id}` : cable.id
     const endLabels = (end: 'A' | 'B'): TailLabel[] => {
-      const outer = (end === 'A' && i === 0) || (end === 'B' && i === last)
-      const connector = (end === 'A' ? type.endA : type.endB) ?? ''
+      const outer = (end === 'A' && i === 0) || (end === 'B' && i === last) ? end : null
       const endKey = `${cable.id}-${g.id}-${end}`
       if (trunk) {
-        // The patch point belongs to the tails when this end has some.
-        const hasTail = !!(end === 'A' ? cable.tailATypeId : cable.tailBTypeId)
-        const [label] = make(endKey, connector, outer ? end : null, tails.slice(0, 1), true, ext)
-        return [{ ...label, key: `${endKey}-end`, number: null, tailName: '', patch: hasTail ? '' : label.patch }]
+        const own = { connector: end === 'A' ? type.endA : type.endB, first: 0, channels: 1 }
+        const label = make(`${endKey}-end`, own, 0, outer, ext)
+        // The patch point belongs to the tail when this end has one.
+        return [{ ...label, single: true, number: null, tailName: '', patch: tailAt(show, cable, end) ? '' : label.patch }]
       }
-      const labels = make(endKey, connector, outer ? end : null, tails, tails.length === 1, ext)
-      return fold(labels, connectorCount(connector, tails.length), endKey)
+      const connectors = connectorsAt(show, cable, end)
+      const labels = connectors.map((c, k) => make(`${endKey}-${k + 1}`, c, k, outer, ext))
+      // A lone connector prints as a single-cable label: the cable name, its bundle and location.
+      return labels.length > 1 ? labels : labels.map((l) => ({ ...l, single: true, number: null, tailName: tails.length > 1 ? '' : l.tailName }))
     }
     const labels = ends.flatMap(endLabels)
     if (!labels.length) return []

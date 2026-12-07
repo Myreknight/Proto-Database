@@ -3,8 +3,8 @@
 // the cable and the gear stay in step both ways.
 
 import { fieldKey, type PatchPoint, type PatchReport } from './gear'
-import { endConnectors } from './labels'
-import { linkedCables, setTailCells, typeById, visibleTails } from './show'
+import { linkedCables, setTailCells, visibleTails } from './show'
+import { connectorPlace, connectorsAt, tailAt } from './tails'
 import { isSteck } from './stecks'
 import type { Cable, CableType, Gear, Show } from './types'
 
@@ -123,21 +123,20 @@ export function fanEnds(show: Show, report: PatchReport): FanEnd[] {
   const fans: FanEnd[] = []
   for (const cable of show.cables) {
     const tails = visibleTails(show, cable)
-    const trunk = typeById(show, cable.typeId)?.part === 'Trunk'
     for (const end of ['A', 'B'] as const) {
-      const count = Math.min(tails.length, endConnectors(show, cable, end))
-      if (count < 2) continue
-      const cells = tails.slice(0, count).map((t, index) => ({
+      const connectors = connectorsAt(show, cable, end)
+      if (connectors.length < 2) continue
+      const cells = connectors.map((_, index) => ({
         index,
-        label: count === tails.length ? `#${index + 1}${t.name.trim() ? ` ${t.name.trim()}` : ''}` : `Connector ${index + 1}`,
-        text: t[patchField(end)],
+        label: connectorPlace(connectors, index, tails),
+        text: tails[index][patchField(end)],
       }))
       fans.push({
         cable,
         end,
-        tail: trunk ? typeById(show, end === 'A' ? cable.tailATypeId : cable.tailBTypeId) : undefined,
+        tail: tailAt(show, cable, end),
         cells,
-        rackId: fanRack(report, cable, end, count),
+        rackId: fanRack(report, cable, end, connectors.length),
       })
     }
   }

@@ -3902,3 +3902,67 @@ button.add-person.add-role {
 .alpha-banner span {
   flex: 1 1 320px;
 }
+
+/* --- Tails tab: what each tail fits, and the connectors on it --- */
+
+.tail-types td {
+  vertical-align: top;
+}
+
+.tail-types td.num {
+  padding-top: 9px;
+}
+
+.tail-fits {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  min-width: 170px;
+  max-width: 320px;
+}
+
+.fit-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 2px 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.grid.editable input.fit-add {
+  flex: 1 1 80px;
+  width: 80px;
+}
+
+/* A grid, so a tail with several kinds of connector lines them up. */
+.tail-connectors {
+  display: grid;
+  grid-template-columns: 52px auto minmax(100px, 1fr) 52px auto 24px 24px;
+  align-items: center;
+  gap: 4px;
+}
+
+.tail-connectors + .tail-connectors {
+  margin-top: 3px;
+}
+
+.tail-connectors .take-off {
+  grid-column: 6;
+}
+
+.tail-connectors .add-kind {
+  grid-column: 7;
+}
+
+.grid.editable input.count-input {
+  width: 52px;
+  text-align: right;
+}
+
+.tail-connectors .small {
+  white-space: nowrap;
+}

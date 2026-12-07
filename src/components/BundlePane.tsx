@@ -13,6 +13,7 @@ import {
   typeById,
   visibleTails,
 } from '../show'
+import { isTrunkRun, tailAt } from '../tails'
 import type { Bundle, Show } from '../types'
 import { LengthDialog } from './LengthDialog'
 
@@ -29,7 +30,7 @@ export function BundlePane({ show, bundle, update, onClose, onOpenCable }: Props
   const cables = show.cables.filter((c) => c.bundleId === bundle.id)
   const others = show.cables.filter((c) => c.bundleId !== bundle.id)
   const mismatched = cables.filter((c) => bundleLengthMismatch(show, c)).length
-  const totalTails = cables.reduce((n, c) => n + visibleTails(show, c).length, 0)
+  const totalChannels = cables.reduce((n, c) => n + visibleTails(show, c).length, 0)
   const flags = bundleFlags(show, bundle.id)
   const extensions = bundleExtensions(show, bundle.id)
 
@@ -174,7 +175,7 @@ export function BundlePane({ show, bundle, update, onClose, onOpenCable }: Props
         <h3>
           In this bundle{' '}
           <span className="muted">
-            ({cables.length} cable{cables.length === 1 ? '' : 's'} · {totalTails} tail{totalTails === 1 ? '' : 's'})
+            ({cables.length} cable{cables.length === 1 ? '' : 's'} · {totalChannels} channel{totalChannels === 1 ? '' : 's'})
           </span>
         </h3>
         {mismatched > 0 && (
@@ -209,8 +210,8 @@ export function BundlePane({ show, bundle, update, onClose, onOpenCable }: Props
               const tails = visibleTails(show, cable)
               const named = tails.filter((t) => t.name.trim()).length
               const mismatch = bundleLengthMismatch(show, cable)
-              const tailA = typeById(show, cable.tailATypeId)
-              const tailB = typeById(show, cable.tailBTypeId)
+              const tailA = tailAt(show, cable, 'A')
+              const tailB = tailAt(show, cable, 'B')
               return (
                 <div key={cable.id} className="bundle-cable">
                   <div className="bc-head">
@@ -234,7 +235,7 @@ export function BundlePane({ show, bundle, update, onClose, onOpenCable }: Props
                   </div>
                   <div className="muted small">
                     {type?.name ?? 'Missing type'}
-                    {type?.part === 'Trunk' && ` · ${tailA?.name ?? 'no tail'} / ${tailB?.name ?? 'no tail'}`}
+                    {isTrunkRun(show, cable) && ` · ${tailA?.name ?? 'no tail'} / ${tailB?.name ?? 'no tail'}`}
                   </div>
                   <div className="bc-flag">
                     <span className="muted small">⚑ Flag</span>

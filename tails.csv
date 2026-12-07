@@ -1,0 +1,31 @@
+Name,Fits,Tails,Connector,Channels Each,Plugs In With,Notes
+3pr XLR-M Tail,3pr Mult,3,XLR3-M,1,Multipin,
+3pr XLR-F Tail,3pr Mult,3,XLR3-F,1,Multipin,
+6pr XLR-M Tail,6pr Mult,6,XLR3-M,1,Multipin,
+6pr XLR-F Tail,6pr Mult,6,XLR3-F,1,Multipin,
+9pr XLR-M Tail,9pr Mult,9,XLR3-M,1,Multipin,
+9pr XLR-F Tail,9pr Mult,9,XLR3-F,1,Multipin,
+11pr XLR-M Tail,11pr Mult,11,XLR3-M,1,Multipin,
+11pr XLR-F Tail,11pr Mult,11,XLR3-F,1,Multipin,
+12pr XLR-M Tail,12pr Mult,12,XLR3-M,1,Multipin,
+12pr XLR-F Tail,12pr Mult,12,XLR3-F,1,Multipin,
+16pr XLR-M Tail,16pr Mult,16,XLR3-M,1,Multipin,
+16pr XLR-F Tail,16pr Mult,16,XLR3-F,1,Multipin,
+19pr XLR-M Tail,19pr Mult,19,XLR3-M,1,Multipin,
+19pr XLR-F Tail,19pr Mult,19,XLR3-F,1,Multipin,
+3pr XLR-F Stage Box Tail,3pr Mult,3,XLR3-F,1,Multipin,Box/panel instead of a fan
+6pr XLR-F Stage Box Tail,6pr Mult,6,XLR3-F,1,Multipin,Box/panel instead of a fan
+9pr XLR-F Stage Box Tail,9pr Mult,9,XLR3-F,1,Multipin,Box/panel instead of a fan
+11pr XLR-F Stage Box Tail,11pr Mult,11,XLR3-F,1,Multipin,Box/panel instead of a fan
+12pr XLR-F Stage Box Tail,12pr Mult,12,XLR3-F,1,Multipin,Box/panel instead of a fan
+19pr XLR-F Stage Box Tail,19pr Mult,19,XLR3-F,1,Multipin,Box/panel instead of a fan
+3pr XLR-M Stage Box Tail,3pr Mult,3,XLR3-M,1,Multipin,Box/panel instead of a fan
+6pr XLR-M Stage Box Tail,6pr Mult,6,XLR3-M,1,Multipin,Box/panel instead of a fan
+9pr XLR-M Stage Box Tail,9pr Mult,9,XLR3-M,1,Multipin,Box/panel instead of a fan
+11pr XLR-M Stage Box Tail,11pr Mult,11,XLR3-M,1,Multipin,Box/panel instead of a fan
+12pr XLR-M Stage Box Tail,12pr Mult,12,XLR3-M,1,Multipin,Box/panel instead of a fan
+19pr XLR-M Stage Box Tail,19pr Mult,19,XLR3-M,1,Multipin,Box/panel instead of a fan
+NL4 to 2x NL2 Tail,NL4,2,NL2,1,NL4,1 circuit per NL2
+NL8 to 2x NL4 Tail,NL8,2,NL4,2,NL8,2 circuits per NL4
+NL8 to 4x NL2 Tail,NL8,4,NL2,1,NL8,1 circuit per NL2
+Socapex Breakout Tail,Socapex Power Mult,6,NEMA 5-20R,1,Socapex 19-pin,

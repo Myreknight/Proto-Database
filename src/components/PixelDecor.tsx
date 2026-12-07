@@ -121,6 +121,7 @@ const WORLDS: Record<string, string> = {
   checks: '2-1',
   print: '2-2',
   types: '2-3',
+  tails: '2-4',
   setup: '3-1',
 }
 

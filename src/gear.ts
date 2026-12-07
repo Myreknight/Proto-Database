@@ -1,7 +1,6 @@
 import { cardPorts, cardsIn, isCardModel, uniquePorts } from './cards'
 import { GEAR_MODEL_HEADERS, parseCsv, parseHalfWidth, parseNumbering, parseRu, RU_HEADERS, toCsv, type GearModelRow } from './csv'
 import { newId } from './ids'
-import { endConnectors } from './labels'
 import { gearMatcher, type GearHit } from './match'
 import { gearModelOf, gearRu, modelKey } from './models'
 import { layoutFromCsv, layoutToCsv, parseSwitchRows } from './network'
@@ -9,6 +8,7 @@ import { expandPorts, findPort, portKey, portsAfter, textSeries } from './ports'
 import { frontRowsUsed, placeGear, placeUnplaced } from './racking'
 import { ensureRack, rackById, starterModelRows, steckMount, typeById, visibleTails } from './show'
 import { connectorInfo, genericIn, isSteck, quarterRoom, steckPorts, steckSummary, tailRoom } from './stecks'
+import { connectorPlace, connectorsAt, tailChannels } from './tails'
 import type { Cable, Gear, GearCategory, GearList, GearModel, Show } from './types'
 
 export { gearMatcher, gearModelOf, gearRu, modelKey, type GearHit }
@@ -391,7 +391,8 @@ export function patchReport(show: Show): PatchReport {
   for (const cable of show.cables) {
     const tails = visibleTails(show, cable)
     for (const end of ['A', 'B'] as const) {
-      const count = Math.min(tails.length, endConnectors(show, cable, end))
+      const connectors = connectorsAt(show, cable, end)
+      const count = connectors.length
       add(cable, end === 'A' ? 'from' : 'to', count === 1 ? `${end}0` : `${end}`, `End ${end}`, end === 'A' ? cable.from : cable.to)
       // The tail's multipin (or the cable's own connector) in a steck slot is a plug of its own.
       if (end === 'A' ? cable.steckA : cable.steckB) {
@@ -399,9 +400,7 @@ export function patchReport(show: Show): PatchReport {
       }
       const field = end === 'A' ? 'patchA' : 'patchB'
       for (let i = 0; i < count; i++) {
-        const name = tails[i].name.trim()
-        const row =
-          tails.length === 1 ? '' : count === tails.length ? `#${i + 1}${name ? ` ${name}` : ''} · ` : `Connector ${i + 1} · `
+        const row = count === 1 ? '' : `${connectorPlace(connectors, i, tails)} · `
         add(cable, `${field}-${i}`, `${end}${i}`, `${row}Patch ${end}`, tails[i][field])
       }
     }
@@ -475,11 +474,9 @@ const pointEnd = (p: PatchPoint): 'A' | 'B' =>
 function pointConnector(show: Show, p: PatchPoint): string {
   const end = pointEnd(p)
   if (p.field.startsWith('steck')) return steckMount(show, p.cable, end).connector
+  const patch = /^patch[AB]-(\d+)$/.exec(p.field)
+  if (patch) return connectorsAt(show, p.cable, end)[Number(patch[1])]?.connector ?? ''
   const type = typeById(show, p.cable.typeId)
-  if (p.field.startsWith('patch') && type?.part === 'Trunk') {
-    const tail = typeById(show, end === 'A' ? p.cable.tailATypeId : p.cable.tailBTypeId)
-    if (tail) return tail.endB
-  }
   return (end === 'A' ? type?.endA : type?.endB) ?? ''
 }
 
@@ -510,7 +507,7 @@ function steckPortIssues(show: Show, list: PatchPoint[]) {
   let issue: string | null = null
   if (tail && (ends.length > 1 || generic.list.length)) issue = `${label}: ${who(tail)}'s tail takes the whole quarter`
   else if (generic.whole) issue = `${label}: its G-block takes the whole quarter`
-  else if (type && type.channels > tailRoom(ru)) {
+  else if (type && tailChannels(type) > tailRoom(ru)) {
     issue = `${label}: a ${ru}RU rail takes G-blocks up to ${tailRoom(ru)}pr, and ${type.name} is bigger`
   } else if (!tail) {
     for (const face of ['inside', 'outside'] as const) {

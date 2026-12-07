@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { STEPS, STEP_LABELS, isDone, pieceKey } from '../checklists'
 import { colorName } from '../colors'
 import { bundleFlags, cableContents, typeById } from '../show'
+import { tailAt } from '../tails'
 import type { Bundle, Cable, Segment, Show } from '../types'
 import { PrintBar } from './PrintBar'
 
@@ -88,9 +89,8 @@ function pieceDetails(piece: SheetPiece, bundle: Bundle): string[] {
 // The fan or box clipped on at this piece's ends of a trunk, named once when both match.
 function tailNames(show: Show, piece: SheetPiece): string {
   const { cable } = piece
-  if (typeById(show, cable.typeId)?.part !== 'Trunk') return ''
-  const a = piece.endA ? typeById(show, cable.tailATypeId) : undefined
-  const b = piece.endB ? typeById(show, cable.tailBTypeId) : undefined
+  const a = piece.endA ? tailAt(show, cable, 'A') : undefined
+  const b = piece.endB ? tailAt(show, cable, 'B') : undefined
   if (a && a.id === b?.id) return `Both ends: ${a.name}`
   return [a && `A: ${a.name}`, b && `B: ${b.name}`].filter(Boolean).join(' · ')
 }

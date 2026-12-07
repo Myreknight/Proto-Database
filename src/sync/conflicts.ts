@@ -1,6 +1,7 @@
 import { gearLabel } from '../gear'
-import { ROLES, SCHEDULE, type Gear, type Show, type ShowInfo } from '../types'
+import { ROLES, SCHEDULE, type Gear, type Show, type ShowInfo, type TailConnectors } from '../types'
 import { setIn } from './merge'
+import { connectorsText } from '../tails'
 import { sameValue } from './patch'
 import type { Conflict } from './session'
 
@@ -46,15 +47,15 @@ const KINDS: Record<string, string> = {
 const FIELDS: Record<string, string> = {
   name: 'Name',
   typeId: 'Cable type',
-  tailATypeId: 'Tail A type',
-  tailBTypeId: 'Tail B type',
+  tailATypeId: 'End A tail',
+  tailBTypeId: 'End B tail',
   deployment: 'Use',
   bundleId: 'Bundle',
   rackId: 'Rack',
   from: 'From',
   to: 'To',
   segments: 'Pieces',
-  tails: 'Tails',
+  tails: 'Channels',
   color: 'Color',
   flagEnd: 'Flagged end',
   steckA: 'Steck at A',
@@ -88,6 +89,11 @@ const FIELDS: Record<string, string> = {
   cardNumbering: 'Card numbering',
   ports: 'Ports',
   part: 'Part',
+  tail: 'Tail',
+  connectors: 'Connectors',
+  connector: 'Connector',
+  count: 'How many',
+  fits: 'Fits',
   channels: 'Channels',
   endA: 'End A',
   endB: 'End B',
@@ -124,7 +130,7 @@ const humanize = (key: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-const ITEMS_IN: Record<string, string> = { tails: 'Tail', segments: 'Piece', customRoles: 'Role', lengths: 'Length' }
+const ITEMS_IN: Record<string, string> = { tails: 'Channel', segments: 'Piece', customRoles: 'Role', lengths: 'Length' }
 
 // "Cable “SL Mic 3”"
 export function recordLabel(show: Show, c: Conflict): string {
@@ -139,10 +145,11 @@ export function recordLabel(show: Show, c: Conflict): string {
       : c.kind === 'gearModels'
         ? [item.manufacturer, item.model].filter(Boolean).join(' ')
         : String(item.name ?? '')
-  return `${KINDS[c.kind] ?? humanize(c.kind)} “${name.trim() || 'unnamed'}”`
+  const kind = c.kind === 'cableTypes' && item.part === 'Tail' ? 'Tail' : (KINDS[c.kind] ?? humanize(c.kind))
+  return `${kind} “${name.trim() || 'unnamed'}”`
 }
 
-// "Tail 4 · Patch A", "Venue"
+// "Channel 4 · Patch A", "Venue"
 export function spotLabel(c: Conflict): string {
   if (c.type !== 'both') return ''
   const keys = c.kind === 'show' && c.field === 'info' ? c.path : [c.field, ...c.path]
@@ -151,7 +158,7 @@ export function spotLabel(c: Conflict): string {
     if (typeof key === 'number') {
       const parent = String(keys[i - 1] ?? '')
       const name = `${ITEMS_IN[parent] ?? '#'}${ITEMS_IN[parent] ? ' ' : ''}${key + 1}`
-      // "Tails · Tail 4" reads twice; the item says it.
+      // "Channels · Channel 4" reads twice; the item says it.
       if (ITEMS_IN[parent] && parts.length) parts[parts.length - 1] = name
       else parts.push(name)
     } else if (keys[i - 1] === 'switchPorts') parts.push(`Port ${key}`)
@@ -210,8 +217,10 @@ function describe(show: Show, v: unknown, key: string): string {
     if (key === 'tails') {
       const list = v as { number?: number; name?: string }[]
       const named = list.map((t, i) => `${t.number ?? i + 1}${t.name ? ` ${t.name}` : ''}`)
-      return clip(`${list.length} tail${list.length === 1 ? '' : 's'}: ${named.join(', ')}`)
+      return clip(`${list.length} channel${list.length === 1 ? '' : 's'}: ${named.join(', ')}`)
     }
+    if (key === 'fits') return clip(v.map((id) => nameOf(show, 'cableTypes', String(id))).join(', '))
+    if (key === 'connectors') return clip(connectorsText(v as TailConnectors[]) || '(none)')
     if (key === 'segments') return (v as { length?: number | null }[]).map((p) => (p.length != null ? `${p.length}'` : '?')).join(' + ')
     if (v.every((x) => typeof x !== 'object' || x === null)) return clip(v.map((x) => describe(show, x, key)).join(', '))
     return clip(v.map((x) => describe(show, x, key)).join('; '))
