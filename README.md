@@ -2,6 +2,8 @@
 
 Offline cable and gear database for a theatrical audio show's design and shop prep: cables, bundles, tails and labels, plus gear, racks and rack drawings.
 
+> **⚠ Alpha: inactivity can delete your show.** Shows are stored in your browser's site data, which browsers clear on their own (Safari after 7 days without use). A fix is in progress. Until then, save a file every time you stop working: [how to save, load and share](site/ALPHA.md).
+
 ## Use it without installing anything
 
 - **In a browser:** https://myreknight.github.io/Proto-Database-App/

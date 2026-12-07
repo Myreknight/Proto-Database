@@ -1,18 +1,26 @@
 import { useEffect, useRef } from 'react'
+import alpha from '../../site/ALPHA.md?raw'
 import tips from '../../site/TIPS.md?raw'
 import { Markdown } from './Markdown'
 
-// The tips page in the app, opened with ? or the ? button. It's the same file the public
-// repo shows (site/TIPS.md), so the two never disagree; its # line is the dialog's title.
-const titled = tips.match(/^#\s+(.*)\r?\n([\s\S]*)$/)
-const TITLE = titled?.[1].trim() ?? 'Tips and shortcuts'
-const BODY = titled?.[2] ?? tips
+// Pages to read in the app: the tips (opened with ? or the ? button), and the alpha note
+// on keeping a show safe. They're the same files the public repo shows (site/TIPS.md and
+// site/ALPHA.md), so the two never disagree; a page's # line is the dialog's title.
+function page(source: string): { title: string; body: string } {
+  const titled = source.match(/^#\s+(.*)\r?\n([\s\S]*)$/)
+  return { title: titled?.[1].trim() ?? '', body: titled?.[2] ?? source }
+}
 
-export function HelpDialog({ onClose }: { onClose: () => void }) {
+const PAGES = { tips: page(tips), alpha: page(alpha) }
+
+export type HelpPage = keyof typeof PAGES
+
+export function HelpDialog({ show, onClose }: { show: HelpPage; onClose: () => void }) {
   const body = useRef<HTMLDivElement>(null)
+  const { title, body: text } = PAGES[show]
 
-  // Focus goes into the tips, so the arrow keys and Space scroll them, and comes back to
-  // where it was when they close.
+  // Focus goes into the page, so the arrow keys and Space scroll it, and comes back to
+  // where it was when it closes.
   useEffect(() => {
     const before = document.activeElement
     body.current?.focus()
@@ -27,18 +35,18 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
         className="dialog help-dialog"
         role="dialog"
         aria-modal="true"
-        aria-label={TITLE}
+        aria-label={title}
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.key === 'Escape' && onClose()}
       >
         <div className="help-head">
-          <h2>{TITLE}</h2>
-          <button className="icon" onClick={onClose} aria-label="Close tips">
+          <h2>{title}</h2>
+          <button className="icon" onClick={onClose} aria-label="Close">
             ×
           </button>
         </div>
         <div className="help-body" ref={body} tabIndex={-1}>
-          <Markdown source={BODY} idPrefix="tips-" />
+          <Markdown source={text} idPrefix={`${show}-`} />
         </div>
       </div>
     </div>

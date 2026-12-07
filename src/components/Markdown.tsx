@@ -1,7 +1,8 @@
 import { Fragment, type MouseEvent, type ReactNode } from 'react'
 
-// Just enough Markdown for the tips page (site/TIPS.md): headings, paragraphs, bullet
-// lists (one level of nesting), tables and rules, with **bold**, `code` and [links].
+// Just enough Markdown for the pages in site/ (TIPS.md, ALPHA.md): headings, paragraphs,
+// bulleted and numbered lists (one level of nesting), tables and rules, with **bold**,
+// `code` and [links].
 
 interface Item {
   text: string
@@ -11,11 +12,12 @@ interface Item {
 type Block =
   | { kind: 'heading'; level: number; text: string }
   | { kind: 'para'; text: string }
-  | { kind: 'list'; items: Item[] }
+  | { kind: 'list'; numbered: boolean; items: Item[] }
   | { kind: 'table'; head: string[]; rows: string[][] }
   | { kind: 'rule' }
 
 const LIST_ITEM = /^[-*]\s+/
+const NUMBERED = /^\d+\.\s+/
 const SUB_ITEM = /^\s{2,}[-*]\s+/
 const RULE = /^-{3,}\s*$/
 
@@ -46,16 +48,18 @@ function parse(source: string): Block[] {
       // Drops the | --- | line under the header.
       const [head = [], ...body] = rows.filter((r) => !r.every((c) => /^:?-+:?$/.test(c)))
       blocks.push({ kind: 'table', head, rows: body })
-    } else if (LIST_ITEM.test(line)) {
+    } else if (LIST_ITEM.test(line) || NUMBERED.test(line)) {
+      const numbered = NUMBERED.test(line)
+      const mark = numbered ? NUMBERED : LIST_ITEM
       const items: Item[] = []
-      for (; i < lines.length && (LIST_ITEM.test(lines[i]) || (items.length && SUB_ITEM.test(lines[i]))); i++) {
+      for (; i < lines.length && (mark.test(lines[i]) || (items.length && SUB_ITEM.test(lines[i]))); i++) {
         if (SUB_ITEM.test(lines[i])) items[items.length - 1].sub.push(lines[i].replace(SUB_ITEM, ''))
-        else items.push({ text: lines[i].replace(LIST_ITEM, ''), sub: [] })
+        else items.push({ text: lines[i].replace(mark, ''), sub: [] })
       }
-      blocks.push({ kind: 'list', items })
+      blocks.push({ kind: 'list', numbered, items })
     } else {
       const text: string[] = []
-      for (; i < lines.length && lines[i].trim() && !/^(#|\s*\||[-*]\s)/.test(lines[i]) && !RULE.test(lines[i]); i++) {
+      for (; i < lines.length && lines[i].trim() && !/^(#|\s*\||[-*]\s|\d+\.\s)/.test(lines[i]) && !RULE.test(lines[i]); i++) {
         text.push(lines[i].trim())
       }
       blocks.push({ kind: 'para', text: text.join(' ') })
@@ -120,9 +124,10 @@ export function Markdown({ source, idPrefix = '' }: { source: string; idPrefix?:
           }
           case 'para':
             return <p key={k}>{inline(b.text)}</p>
-          case 'list':
+          case 'list': {
+            const List = b.numbered ? 'ol' : 'ul'
             return (
-              <ul key={k}>
+              <List key={k}>
                 {b.items.map((item, j) => (
                   <li key={j}>
                     {inline(item.text)}
@@ -135,8 +140,9 @@ export function Markdown({ source, idPrefix = '' }: { source: string; idPrefix?:
                     )}
                   </li>
                 ))}
-              </ul>
+              </List>
             )
+          }
           case 'table':
             return (
               <table key={k}>

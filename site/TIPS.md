@@ -4,7 +4,7 @@ Shortcuts are written for a Mac. On Windows, use Ctrl where it says ⌘.
 
 ## Things to know first
 
-- **Your show lives in the browser you're using** (unless it's a shared show; see [Working together](#working-together)). It saves itself as you work, but only there. To back it up or move it to another computer or browser, use **File → Save** (⌘S) to download a `.protodb.json` file, and **File → Open** to load it again. Clearing your browser's data erases the copy in the browser, so save a file now and then.
+- **Your show lives in the browser you're using** (unless it's a shared show; see [Working together](#working-together)). It saves itself as you work, but only there. To back it up or move it to another computer or browser, use **File → Save show file** (⌘S) to download a `.protodb.json` file, and **File → Open show file…** to load it again. **Browsers clear site data on their own after inactivity** (Safari after 7 days), so save a file every time you stop working. Click **Alpha** at the top of the page for details.
 - **⌘Z undoes** and **⌘⇧Z redoes** (⌘Y works too), even while you're typing in a field.
 - **The app warns but never blocks.** A ⚠ appears for things like two cables on one port, a bundle cable flagged at the wrong end, or overlapping gear in a rack. Fix it or leave it; it's your call.
 - **Gear links are plain text.** Start a cable end or patch cell with a gear name and it links to that gear. See [Cables and gear](#cables-and-gear) below.

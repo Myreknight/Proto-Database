@@ -4,6 +4,8 @@ The online version of Proto Database, a cable database for theatrical audio depa
 
 Open it at **https://myreknight.github.io/Proto-Database-Online/**
 
+> **⚠ Alpha: inactivity can delete shows you haven't shared.** They're stored in your browser's site data, which browsers clear on their own (Safari after 7 days without use). A fix is in progress. Until then, save a file every time you stop working: [how to save, load and share](ALPHA.md).
+
 This is the version being tested for working together. The everyday version, where shows stay on your own computer, is at https://myreknight.github.io/Proto-Database-App/.
 
 - Shows on your own device work the same as always: saved in your browser, and as `.protodb.json` files from the File menu. Nothing is uploaded unless you share a show.

@@ -6,7 +6,7 @@ import { ChecklistsView } from './components/ChecklistsView'
 import { ConflictsDialog } from './components/ConflictsDialog'
 import { FileMenu } from './components/FileMenu'
 import { GearView } from './components/GearView'
-import { HelpDialog } from './components/HelpDialog'
+import { HelpDialog, type HelpPage } from './components/HelpDialog'
 import { PrintView } from './components/PrintView'
 import { NetworkView } from './components/NetworkView'
 import { RacksView } from './components/RacksView'
@@ -81,6 +81,18 @@ function syncText(status: SyncStatus | null): string {
   return 'Synced'
 }
 
+// The alpha banner, until it's been read in this browser.
+// (Its own key: the everyday site shares this one's storage, and has a different note.)
+const ALPHA_KEY = 'proto-database:alpha-read-online'
+
+function alphaRead(): boolean {
+  try {
+    return localStorage.getItem(ALPHA_KEY) !== null
+  } catch {
+    return false
+  }
+}
+
 function loadSkin(): Skin {
   try {
     const skin = localStorage.getItem(SKIN_KEY)
@@ -100,7 +112,9 @@ export default function App() {
   const [selectedSwitchId, setSelectedSwitchId] = useState<string | null>(null)
   const [selectedGearId, setSelectedGearId] = useState<string | null>(null)
   const [skin, setSkin] = useState<Skin>(loadSkin)
-  const [helpOpen, setHelpOpen] = useState(false)
+  const [help, setHelp] = useState<HelpPage | null>(null)
+  const helpOpen = help !== null
+  const [alphaBanner, setAlphaBanner] = useState(() => !alphaRead())
   const [printDoc, setPrintDoc] = useState<PrintDoc>(loadPrintDoc)
   // Shared shows: who's signed in, which shared show is open (null: this device's), and
   // how its syncing is going.
@@ -241,7 +255,7 @@ export default function App() {
       if (e.key !== '?' || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
       if (isTyping(e.target) || (!helpOpen && document.querySelector('.dialog-backdrop'))) return
       e.preventDefault()
-      setHelpOpen((open) => !open)
+      setHelp((open) => (open ? null : 'tips'))
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -499,6 +513,9 @@ export default function App() {
       <header className="topbar">
         <div className="brand">
           Proto Database <span className="version">v{__APP_VERSION__}</span>
+          <button className="alpha-tag" onClick={() => setHelp('alpha')} title="Known bug: inactivity can delete shows you haven't shared. How to save, load and share">
+            Alpha
+          </button>
         </div>
         {show.info.logo && (
           <button className="topbar-logo" onClick={() => setTab('setup')} title="Show setup">
@@ -584,7 +601,7 @@ export default function App() {
           />
           <button
             className="icon-btn help-btn"
-            onClick={() => setHelpOpen(true)}
+            onClick={() => setHelp('tips')}
             title="Tips and shortcuts (?)"
             aria-label="Tips and shortcuts"
           >
@@ -592,6 +609,30 @@ export default function App() {
           </button>
         </div>
       </header>
+
+      {alphaBanner && (
+        <div className="alpha-banner" role="note">
+          <span>
+            ⚠ <strong>Alpha: inactivity can delete shows you haven't shared.</strong> They're stored in your browser's site
+            data, which browsers clear on their own (Safari after 7 days). Save a file every time you stop working.
+          </span>
+          <button className="primary" onClick={() => setHelp('alpha')}>
+            How to save, load and share
+          </button>
+          <button
+            onClick={() => {
+              setAlphaBanner(false)
+              try {
+                localStorage.setItem(ALPHA_KEY, '1')
+              } catch {
+                // Storage blocked: it'll be back next time.
+              }
+            }}
+          >
+            Got it
+          </button>
+        </div>
+      )}
 
       <nav className="tabs">
         {tabs.map((t) => (
@@ -730,7 +771,7 @@ export default function App() {
         ))}
       </datalist>
 
-      {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
+      {help && <HelpDialog key={help} show={help} onClose={() => setHelp(null)} />}
       {signingIn && <SignInDialog onClose={() => setSigningIn(false)} />}
       {showsOpen && (
         <ShowsDialog
