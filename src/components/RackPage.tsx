@@ -415,7 +415,7 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
                     <div className="muted small">
                       {type?.name ?? 'Missing type'}
                       {route && ` · ${route}`}
-                      {tails.length > 1 && ` · ${named}/${tails.length} tails named`}
+                      {tails.length > 1 && ` · ${named}/${tails.length} channels named`}
                     </div>
                   </div>
                 )

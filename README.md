@@ -30,7 +30,7 @@ To build the single-file app instead, run `npm run build`, then open `dist/Proto
 ## Data
 
 - Shows autosave in the browser you're using. **File → Save** downloads a `.protodb.json` show file, and **File → Open** loads one, so shows move between computers (and between the hosted and local copies) as files.
-- New shows start with the cable types in `cable_types.csv` and the gear models in `gear_models.csv`. Edit either in a spreadsheet, or import them on the Cable Types tab and Gear → Models. The starter gear port lists are drafts; check them against spec sheets.
+- New shows start with the cable types in `cable_types.csv`, the tails in `tails.csv` and the gear models in `gear_models.csv`. Edit them in a spreadsheet, or import them on the Cable Types tab, the Tails tab and Gear → Models. The starter gear port lists are drafts; check them against spec sheets.
 
 ## Feedback
 

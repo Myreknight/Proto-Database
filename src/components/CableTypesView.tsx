@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'react'
 import type { Update } from '../App'
-import { cableTypesFromCsv, cableTypesToCsv, parseLengths } from '../csv'
+import { cableTypesFromCsv, cableTypesToCsv, mergeCableTypes, parseLengths } from '../csv'
 import { downloadText, pickTextFile, safeFilename } from '../files'
 import { newId } from '../ids'
 import { typeUsage } from '../show'
-import { PARTS, type CableType, type Part, type Show } from '../types'
+import { isRun, tailsFor } from '../tails'
+import { CABLE_PARTS, type CableType, type Part, type Show } from '../types'
 
 interface Props {
   show: Show
   update: Update
+  onOpenTails: (typeId: string) => void
 }
 
 // Keeps a draft while typing so "10;" doesn't collapse to "10" mid-edit.
@@ -29,7 +31,8 @@ function LengthsInput({ value, onCommit }: { value: number[]; onCommit: (v: numb
   )
 }
 
-export function CableTypesView({ show, update }: Props) {
+// The show's cable types. Tails are types too, but on a tab of their own (see TailsView).
+export function CableTypesView({ show, update, onOpenTails }: Props) {
   const [query, setQuery] = useState('')
   const [part, setPart] = useState<Part | ''>('')
   const [notice, setNotice] = useState<string | null>(null)
@@ -45,6 +48,7 @@ export function CableTypesView({ show, update }: Props) {
   }, [show.cableTypes])
 
   const rows = show.cableTypes.filter((t) => {
+    if (t.part === 'Tail') return false
     if (part && t.part !== part) return false
     const q = query.trim().toLowerCase()
     if (!q) return true
@@ -67,6 +71,7 @@ export function CableTypesView({ show, update }: Props) {
       endB: '',
       lengths: [],
       notes: '',
+      tail: null,
     }
     update((s) => ({ ...s, cableTypes: [type, ...s.cableTypes] }))
     setNewTypeId(type.id)
@@ -88,25 +93,14 @@ export function CableTypesView({ show, update }: Props) {
       setNotice(`Nothing imported. ${warnings.join(' ')}`)
       return
     }
-    let updated = 0
-    let added = 0
-    const incomingNames = new Set(types.map((t) => t.name.toLowerCase()))
-    const kept = show.cableTypes.filter((t) => !incomingNames.has(t.name.toLowerCase())).length
-    const merged = [...show.cableTypes]
-    for (const t of types) {
-      const i = merged.findIndex((m) => m.name.toLowerCase() === t.name.toLowerCase())
-      if (i >= 0) {
-        merged[i] = { ...t, id: merged[i].id }
-        updated++
-      } else {
-        merged.push(t)
-        added++
-      }
-    }
+    const { types: merged, updated, added } = mergeCableTypes(show.cableTypes, types)
+    const kept = show.cableTypes.length - updated
+    const tails = types.filter((t) => t.part === 'Tail').length
     update((s) => ({ ...s, cableTypes: merged }))
     setNotice(
       [
         `Imported ${types.length} types: ${updated} updated, ${added} added.`,
+        tails ? `${tails} of them ${tails === 1 ? 'is a tail' : 'are tails'}, on the Tails tab.` : '',
         kept ? `${kept} existing types weren't in the file and were kept.` : '',
         ...warnings,
       ]
@@ -118,7 +112,7 @@ export function CableTypesView({ show, update }: Props) {
   const exportCsv = () =>
     downloadText(
       `${safeFilename(show.name)} Cable Types.csv`,
-      cableTypesToCsv(show.cableTypes),
+      cableTypesToCsv(show.cableTypes.filter((t) => t.part !== 'Tail')),
       'text/csv',
     )
 
@@ -137,7 +131,7 @@ export function CableTypesView({ show, update }: Props) {
         />
         <select value={part} onChange={(e) => setPart(e.target.value as Part | '')}>
           <option value="">All parts</option>
-          {PARTS.map((p) => (
+          {CABLE_PARTS.map((p) => (
             <option key={p} value={p}>
               {p}
             </option>
@@ -150,8 +144,8 @@ export function CableTypesView({ show, update }: Props) {
 
       <p className="legend muted small">
         <strong>End A / End B</strong> are the connectors at each physical end. A Trunk has its
-        multipin (or NL4/NL8) at both ends. A Tail plugs into the trunk with End A, and End B is the fan
-        or box that does the patching.
+        multipin (or NL4/NL8) at both ends and takes tails, which are on the Tails tab. A cable's channels come from its
+        tails, or from a fan that's part of it (“XLR3-M x8”).
       </p>
 
       {notice && (
@@ -169,9 +163,9 @@ export function CableTypesView({ show, update }: Props) {
             <tr>
               <th>Name</th>
               <th>Part</th>
-              <th className="num">Ch</th>
               <th>End A</th>
               <th>End B</th>
+              <th className="num">Tails</th>
               <th>Standard lengths (ft)</th>
               <th>Notes</th>
               <th className="num">Used</th>
@@ -181,6 +175,7 @@ export function CableTypesView({ show, update }: Props) {
           <tbody>
             {rows.map((t) => {
               const used = typeUsage(show, t.id)
+              const fitting = tailsFor(show, t.id)
               const dup = duplicates.has(t.name.trim().toLowerCase())
               return (
                 <tr key={t.id}>
@@ -196,29 +191,29 @@ export function CableTypesView({ show, update }: Props) {
                   </td>
                   <td>
                     <select className="part" value={t.part} onChange={(e) => patchType(t.id, { part: e.target.value as Part })}>
-                      {PARTS.map((p) => (
+                      {CABLE_PARTS.map((p) => (
                         <option key={p} value={p}>
                           {p}
                         </option>
                       ))}
                     </select>
                   </td>
-                  <td className="num">
-                    <input
-                      className="narrow"
-                      type="number"
-                      min="1"
-                      value={t.channels}
-                      onChange={(e) =>
-                        patchType(t.id, { channels: Math.max(1, Math.floor(Number(e.target.value) || 1)) })
-                      }
-                    />
-                  </td>
                   <td>
                     <input className="end" value={t.endA} onChange={(e) => patchType(t.id, { endA: e.target.value })} />
                   </td>
                   <td>
                     <input className="end" value={t.endB} onChange={(e) => patchType(t.id, { endB: e.target.value })} />
+                  </td>
+                  <td className="num">
+                    {isRun(t) && (fitting.length > 0 || t.part === 'Trunk') && (
+                      <button
+                        className="link"
+                        title={fitting.length ? `${fitting.map((x) => x.name).join('\n')}\n\nOpen on the Tails tab` : 'No tails fit it yet. Add one on the Tails tab'}
+                        onClick={() => onOpenTails(t.id)}
+                      >
+                        {fitting.length || <span className="warn">0</span>}
+                      </button>
+                    )}
                   </td>
                   <td>
                     <LengthsInput value={t.lengths} onCommit={(lengths) => patchType(t.id, { lengths })} />

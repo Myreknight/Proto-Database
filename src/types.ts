@@ -1,18 +1,41 @@
 // Cable = one hard-wired piece. Trunk = the long run (a "mult") that takes tails.
-// Tail = the fan-out that clips onto a trunk end. Adapter = barrels, turnarounds, couplers.
+// Tail = the fan or box that clips onto a trunk end. Adapter = barrels, turnarounds, couplers.
 export type Part = 'Cable' | 'Trunk' | 'Tail' | 'Adapter'
 
 export const PARTS: Part[] = ['Cable', 'Trunk', 'Tail', 'Adapter']
+
+// The parts on the Cable Types tab. Tails have a tab of their own.
+export const CABLE_PARTS: Part[] = ['Cable', 'Trunk', 'Adapter']
 
 export interface CableType {
   id: string
   name: string
   part: Part
+  // A tail's total, kept in step with its connectors (see tails.ts). Cables and trunks get
+  // their channels from the tails on them, so theirs is only here for older versions.
   channels: number
+  // The connector at each end. A tail's End A plugs into the cable, and its End B is its
+  // connectors written out ("XLR3-M x19").
   endA: string
   endB: string
   lengths: number[]
   notes: string
+  // Set when this is a tail.
+  tail: TailSpec | null
+}
+
+// What a tail has on it, and which cable types it goes on.
+export interface TailSpec {
+  connectors: TailConnectors[]
+  // Cable type ids. A cable's tail menus offer the tails that fit its type.
+  fits: string[]
+}
+
+// A run of matching connectors on a tail: 19 XLR3-M, or 2 NL4 carrying 2 channels each.
+export interface TailConnectors {
+  count: number
+  connector: string
+  channels: number
 }
 
 export type Deployment = 'loose' | 'bundled' | 'interconnect'
@@ -26,8 +49,8 @@ export interface Segment {
   extension: boolean
 }
 
-// A numbered tail. Its label also carries the cable's name. Patch A/B are where
-// that tail plugs in at each end (e.g. "AR133-1 - out").
+// One of a cable's numbered channels (as many as its tails have). Its labels also carry the
+// cable's name. Patch A/B are where it plugs in at each end (e.g. "AR133-1 - out").
 export interface Tail {
   number: number
   name: string
@@ -39,6 +62,7 @@ export interface Cable {
   id: string
   name: string
   typeId: string
+  // The tail on each end, if any.
   tailATypeId: string | null
   tailBTypeId: string | null
   deployment: Deployment

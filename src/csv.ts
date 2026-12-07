@@ -1,15 +1,11 @@
-import { PARTS, type CableType, type Part } from './types'
+import { connectorsFromText, fitsFromBefore, newTail, withConnectors } from './tails'
+import { PARTS, type CableType, type Part, type Show, type TailConnectors } from './types'
 import { newId } from './ids'
 
-export const CABLE_TYPE_HEADERS = [
-  'Name',
-  'Part',
-  'Channels',
-  'End A',
-  'End B',
-  'Standard Lengths (ft)',
-  'Notes',
-]
+export const CABLE_TYPE_HEADERS = ['Name', 'Part', 'End A', 'End B', 'Standard Lengths (ft)', 'Notes']
+
+// Fits, and (for a tail with a mix of connectors) the three after it, are lists: "8;4".
+export const TAIL_HEADERS = ['Name', 'Fits', 'Tails', 'Connector', 'Channels Each', 'Plugs In With', 'Notes']
 
 export const GEAR_MODEL_HEADERS = ['Manufacturer', 'Model', 'Category', 'RU', 'Width', 'Slots', 'Card', 'Numbering', 'Switch', 'SFP', 'Ports', 'Notes']
 
@@ -154,7 +150,8 @@ export function parseLengths(value: string): number[] {
     .filter((n) => Number.isFinite(n) && n > 0)
 }
 
-// Columns are matched by header name so reordering them in a spreadsheet is fine.
+// Columns are matched by header name so reordering them in a spreadsheet is fine. Lists from
+// before tails had their own (a Channels column, and rows with Part Tail) read too.
 export function cableTypesFromCsv(text: string): { types: CableType[]; warnings: string[] } {
   const rows = parseCsv(text)
   const warnings: string[] = []
@@ -188,31 +185,110 @@ export function cableTypesFromCsv(text: string): { types: CableType[]; warnings:
     }
     seen.add(name.toLowerCase())
     const channels = Math.max(1, Math.floor(Number(get(idx.channels)) || 1))
+    const part = parsePart(get(idx.part))
+    const endB = get(idx.endB)
     types.push({
       id: newId(),
       name,
-      part: parsePart(get(idx.part)),
+      part,
       channels,
       endA: get(idx.endA),
-      endB: get(idx.endB),
+      endB,
       lengths: parseLengths(get(idx.lengths)),
       notes: get(idx.notes),
+      tail: part === 'Tail' ? { connectors: connectorsFromText(endB, channels), fits: [] } : null,
     })
   })
-  return { types, warnings }
+  return { types: types.map((t) => (t.tail ? { ...t, tail: { ...t.tail, fits: fitsFromBefore(t, types) } } : t)), warnings }
 }
 
 export function cableTypesToCsv(types: CableType[]): string {
+  return toCsv([CABLE_TYPE_HEADERS, ...types.map((t) => [t.name, t.part, t.endA, t.endB, t.lengths.join(';'), t.notes])])
+}
+
+// A list of tails. `types` are the cable types their Fits column names.
+export function tailsFromCsv(text: string, types: CableType[]): { tails: CableType[]; warnings: string[] } {
+  const rows = parseCsv(text)
+  const warnings: string[] = []
+  if (rows.length === 0) return { tails: [], warnings: ['The file is empty.'] }
+  const header = rows[0].map((h) => h.trim().toLowerCase())
+  const idx = TAIL_HEADERS.map((h) => header.indexOf(h.toLowerCase()))
+  if (idx[0] < 0) return { tails: [], warnings: ['No "Name" column found.'] }
+  if (idx[2] < 0 && idx[3] < 0) return { tails: [], warnings: ['No "Tails" or "Connector" column found.'] }
+
+  const list = (value: string) => value.split(';').map((v) => v.trim())
+  const seen = new Set<string>()
+  const tails: CableType[] = []
+  rows.slice(1).forEach((r, i) => {
+    const [name, fitNames, counts, connectors, each, plug, notes] = idx.map((j) => (j >= 0 ? (r[j] ?? '').trim() : ''))
+    if (!name) {
+      warnings.push(`Row ${i + 2}: no name, skipped.`)
+      return
+    }
+    if (seen.has(name.toLowerCase())) {
+      warnings.push(`Row ${i + 2}: duplicate name "${name}", skipped.`)
+      return
+    }
+    seen.add(name.toLowerCase())
+    const fits = list(fitNames)
+      .filter(Boolean)
+      .flatMap((fit) => {
+        const type = types.find((t) => t.part !== 'Tail' && t.name.trim().toLowerCase() === fit.toLowerCase())
+        if (!type) warnings.push(`Row ${i + 2}: no cable type called "${fit}" for ${name} to fit.`)
+        return type ? [type.id] : []
+      })
+    const [ns, cs, es] = [counts, connectors, each].map(list)
+    const n = (value: string | undefined) => Math.min(200, Math.max(1, Math.floor(Number(value) || 1)))
+    const groups: TailConnectors[] = Array.from({ length: Math.max(ns.length, cs.length) }, (_, k) => ({
+      count: n(ns[k]),
+      connector: cs[k] ?? '',
+      channels: n(es[k]),
+    }))
+    const tail = newTail({ cableTypes: types }, fits)
+    tails.push({ ...withConnectors(tail, groups), name, endA: plug || tail.endA, notes })
+  })
+  return { tails, warnings }
+}
+
+export function tailsToCsv(show: Pick<Show, 'cableTypes'>): string {
+  const nameOf = (id: string) => show.cableTypes.find((t) => t.id === id)?.name
   return toCsv([
-    CABLE_TYPE_HEADERS,
-    ...types.map((t) => [
-      t.name,
-      t.part,
-      String(t.channels),
-      t.endA,
-      t.endB,
-      t.lengths.join(';'),
-      t.notes,
-    ]),
+    TAIL_HEADERS,
+    ...show.cableTypes
+      .filter((t) => t.part === 'Tail')
+      .map((t) => {
+        const groups = t.tail?.connectors ?? []
+        return [
+          t.name,
+          (t.tail?.fits ?? []).map(nameOf).filter(Boolean).join(';'),
+          groups.map((g) => g.count).join(';'),
+          groups.map((g) => g.connector).join(';'),
+          groups.map((g) => g.channels).join(';'),
+          t.endA,
+          t.notes,
+        ]
+      }),
   ])
+}
+
+// Puts an imported list into the show's, by name: a match is updated in place (so cables keep
+// pointing at it), a new name is added, and types that aren't in the list are left alone.
+export function mergeCableTypes(current: CableType[], incoming: CableType[]): { types: CableType[]; updated: number; added: number } {
+  const find = (name: string) => current.find((t) => t.name.trim().toLowerCase() === name.trim().toLowerCase())
+  // The ids incoming types end up with, for the tails that fit them.
+  const ids = new Map(incoming.map((t) => [t.id, find(t.name)?.id ?? t.id]))
+  const merged = incoming.map((t): CableType => {
+    const old = find(t.name)
+    const fits = t.tail?.fits.map((id) => ids.get(id) ?? id) ?? []
+    return {
+      ...t,
+      id: old?.id ?? t.id,
+      channels: t.tail || !old ? t.channels : old.channels,
+      tail: t.tail && { ...t.tail, fits: fits.length ? fits : (old?.tail?.fits ?? []) },
+    }
+  })
+  const byId = new Map(merged.map((t) => [t.id, t]))
+  const updated = current.filter((t) => byId.has(t.id)).length
+  const added = merged.filter((t) => !current.some((c) => c.id === t.id))
+  return { types: [...current.map((t) => byId.get(t.id) ?? t), ...added], updated, added: added.length }
 }

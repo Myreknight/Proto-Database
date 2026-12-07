@@ -1,8 +1,8 @@
 import type { DrawBox, DrawLine, DrawText, Drawing } from './drawing'
 import { fieldKey, gearLabel, patchReport, type PatchPoint } from './gear'
-import { endConnectors } from './labels'
 import { placedIn, topOf } from './racking'
-import { bundleById, visibleTails } from './show'
+import { bundleById } from './show'
+import { connectorsAt } from './tails'
 import type { Cable, Gear, Rack, Show } from './types'
 
 // A rack's signal flow: its devices as boxes with the ports in use, the cables between
@@ -50,10 +50,9 @@ function flowEdges(show: Show, rack: Rack): Edge[] {
   const inRack = (g: Gear) => g.rackId === rack.id
   const edges: Edge[] = []
   for (const cable of show.cables) {
-    const tails = visibleTails(show, cable)
     const ends = (['A', 'B'] as const).map((end) => {
       const field = end === 'A' ? 'patchA' : 'patchB'
-      const count = Math.min(tails.length, endConnectors(show, cable, end))
+      const count = connectorsAt(show, cable, end).length
       const all: PatchPoint[] = []
       for (let i = 0; i < count; i++) {
         const p = report.byField.get(fieldKey(cable.id, `${field}-${i}`))

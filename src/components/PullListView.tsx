@@ -49,7 +49,7 @@ function Section({ title, groups, tails }: { title: string; groups: PullGroup[];
         <thead>
           <tr>
             <th>{tails ? 'Tail' : 'Type'}</th>
-            <th>{tails ? 'Trunk end → Fan / box' : 'End A → End B'}</th>
+            <th>{tails ? 'Plugs in with → Tails' : 'End A → End B'}</th>
             {!tails && <th className="num">Length</th>}
             <th className="num">Qty</th>
             {!tails && <th className="num">Extensions</th>}

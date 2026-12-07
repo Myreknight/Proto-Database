@@ -21,6 +21,7 @@ import {
   type SortState,
   type SortValue,
 } from '../sorting'
+import { isTrunkRun, tailAt } from '../tails'
 import type { Bundle, Rack, Show } from '../types'
 import { CableEditor } from './CableEditor'
 import { SortHeaders, type SortColumn } from './SortHeaders'
@@ -33,6 +34,7 @@ interface Props {
   onOpenBundle: (id: string) => void
   onOpenRack: (id: string) => void
   onOpenGear: (id: string) => void
+  onOpenTails: (typeId: string) => void
   patches: PatchReport
 }
 
@@ -57,7 +59,7 @@ const COLUMNS: SortColumn<SortKey>[] = [
 
 const VIEW_KEY = 'proto-database:cable-view'
 
-export function CablesView({ show, update, selectedId, onSelect, onOpenBundle, onOpenRack, onOpenGear, patches }: Props) {
+export function CablesView({ show, update, selectedId, onSelect, onOpenBundle, onOpenRack, onOpenGear, onOpenTails, patches }: Props) {
   const [query, setQuery] = useState('')
   const [view, setView] = useState<ViewState>(() => loadViewSetting(VIEW_KEY, { sort: null, grouped: true }))
   const selected = show.cables.find((c) => c.id === selectedId) ?? null
@@ -70,8 +72,8 @@ export function CablesView({ show, update, selectedId, onSelect, onOpenBundle, o
       .map((cable) => {
         const type = typeById(show, cable.typeId)
         const tails = visibleTails(show, cable)
-        const tailA = typeById(show, cable.tailATypeId)
-        const tailB = typeById(show, cable.tailBTypeId)
+        const tailA = tailAt(show, cable, 'A')
+        const tailB = tailAt(show, cable, 'B')
         return {
           cable,
           type,
@@ -82,7 +84,7 @@ export function CablesView({ show, update, selectedId, onSelect, onOpenBundle, o
           path: linkedCables(show, cable),
           tailA,
           tailB,
-          tailsText: type?.part === 'Trunk' ? `${tailA?.name ?? '—'} / ${tailB?.name ?? '—'}` : '',
+          tailsText: isTrunkRun(show, cable) ? `${tailA?.name ?? '—'} / ${tailB?.name ?? '—'}` : '',
         }
       })
       .filter(({ cable, type, tails, bundle, rack }) => {
@@ -198,8 +200,8 @@ export function CablesView({ show, update, selectedId, onSelect, onOpenBundle, o
           <div className="empty">
             <p>No cables yet.</p>
             <p className="muted">
-              Add a cable, give it a name and type, then name its tails. Multipair trunks get a fan-out
-              tail on each end.
+              Add a cable, give it a name and type, then name its channels. A multipair trunk gets a tail
+              (a fan or a box) on each end.
             </p>
           </div>
         ) : (
@@ -263,7 +265,7 @@ export function CablesView({ show, update, selectedId, onSelect, onOpenBundle, o
                           <td className="nowrap">{type?.name ?? <span className="warn">Missing type</span>}</td>
                           <td
                             className="muted clip"
-                            title={type?.part === 'Trunk' ? `${tailA?.name ?? 'None'} / ${tailB?.name ?? 'None'}` : undefined}
+                            title={tailsText ? `${tailA?.name ?? 'None'} / ${tailB?.name ?? 'None'}` : undefined}
                           >
                             {tailsText}
                           </td>
@@ -304,6 +306,7 @@ export function CablesView({ show, update, selectedId, onSelect, onOpenBundle, o
           onClose={() => onSelect(null)}
           onSelect={onSelect}
           onOpenGear={onOpenGear}
+          onOpenTails={onOpenTails}
           patches={patches}
         />
       )}

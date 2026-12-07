@@ -38,7 +38,7 @@ In Notes, Enter starts a new line.
 
 A cable from start to finish: **N**, type the name, **Enter**, start typing the cable type's name to pick it, **Enter**, and keep going. When you're done, **Esc**, then **N** for the next one.
 
-**Tails table** (works like a spreadsheet column)
+**Channels table** (works like a spreadsheet column)
 
 | Key | Does |
 | --- | --- |
@@ -51,7 +51,7 @@ A cable from start to finish: **N**, type the name, **Enter**, start typing the 
 
 ## Drag to fill (the fill handle)
 
-In the tails table, select a cell (or a few) and drag the **small square at the bottom-right corner** down the column, like Excel's fill handle.
+In a cable's channels table, select a cell (or a few) and drag the **small square at the bottom-right corner** down the column, like Excel's fill handle.
 
 - **One cell keeps counting.** `Ch 1` becomes Ch 2, Ch 3, and `Amp 1-A` becomes Amp 1-B, Amp 1-C.
 - **A patch cell on a piece of gear steps through that gear's ports.** `Amp 1 · In A` becomes In B, In C, In D.
@@ -62,7 +62,17 @@ In the tails table, select a cell (or a few) and drag the **small square at the 
 
 ## Paste from a spreadsheet
 
-Copy a column of cells in Excel, Numbers or Google Sheets, click a tail cell, and paste. Each line fills the next row down. If you've selected some cells first, the paste goes into those, and a single value fills every selected cell.
+Copy a column of cells in Excel, Numbers or Google Sheets, click a cell in the channels table, and paste. Each line fills the next row down. If you've selected some cells first, the paste goes into those, and a single value fills every selected cell.
+
+## Tails
+
+A tail is a fan, box or floor box that clips onto a cable's end.
+
+- **Build them on the Tails tab.** Give each one a name, the cable types it **fits**, and what's on it, like `19 × XLR3-M`. Press **Enter** to move from field to field. In Fits, type enough of a cable type's name to tell it from the others and press Enter.
+- **Mixed connectors:** **+** adds another kind, for a box with `8 × XLR3-F` and `4 × XLR3-M`. **ch each** is for a connector that carries more than one channel, like an NL4 with 2.
+- **Pick them on the cable.** End A and End B each list the tails that fit the cable's type, and the two ends can be different: a fan on one and a floor box on the other. A new cable starts with none.
+- **Channels come from the tails.** A cable has as many as its bigger tail. Names belong to the cable, so switching tails keeps them.
+- **Changing a tail changes every cable it's on.** To vary one, **⧉** copies it. Import and export the list with the CSV buttons.
 
 ## Cables and gear
 

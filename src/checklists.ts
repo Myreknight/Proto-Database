@@ -1,6 +1,7 @@
 import { genderOf } from './labels'
 import { bundleById, cableGroups, rackById, rackCables, typeById } from './show'
-import type { Bundle, Cable, CheckStep, Show } from './types'
+import { tailAt } from './tails'
+import type { Bundle, Cable, CableType, CheckStep, Show } from './types'
 
 export type ChecklistKind = 'cables' | 'bundles' | 'tails'
 
@@ -85,13 +86,15 @@ export function bundleChecklist(show: Show): CheckGroup[] {
     .filter((g) => g.items.length > 0)
 }
 
+// "Male", "Female", or "Male / Female" for a tail with both.
+const tailGender = (tail: CableType) =>
+  [...new Set((tail.tail?.connectors ?? []).map((c) => genderOf(c.connector)).filter(Boolean))].join(' / ')
+
 // One row per fan or box, not per pair. The key includes the tail type, so swapping
 // a cable's tail for a different one starts that tail's checklist over.
 function tailItems(show: Show, cable: Cable): CheckItem[] {
-  const type = typeById(show, cable.typeId)
-  if (type?.part !== 'Trunk') return []
   return (['A', 'B'] as const).flatMap((end) => {
-    const tail = typeById(show, end === 'A' ? cable.tailATypeId : cable.tailBTypeId)
+    const tail = tailAt(show, cable, end)
     if (!tail) return []
     return [
       {
@@ -99,7 +102,7 @@ function tailItems(show: Show, cable: Cable): CheckItem[] {
         cable,
         piece: `End ${end}`,
         type: tail.name,
-        detail: genderOf(tail.endB) ?? '',
+        detail: tailGender(tail),
         location: (end === 'A' ? cable.from : cable.to) || '',
       },
     ]

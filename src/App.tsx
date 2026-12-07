@@ -10,6 +10,7 @@ import { PrintView } from './components/PrintView'
 import { NetworkView } from './components/NetworkView'
 import { RacksView } from './components/RacksView'
 import { ShowSetupView } from './components/ShowSetupView'
+import { TailsView } from './components/TailsView'
 import { MushroomIcon, PixelHud } from './components/PixelDecor'
 import { AmpDisplay, AmpTitleBar } from './components/WinampDecor'
 import { downloadText, pickTextFile, safeFilename } from './files'
@@ -28,11 +29,12 @@ import {
   normalizeShow,
   storeShow,
 } from './show'
+import { tailsIn } from './tails'
 import type { Show } from './types'
 
 export type Update = (fn: (show: Show) => Show) => void
 
-type Tab = 'setup' | 'cables' | 'bundles' | 'racks' | 'gear' | 'network' | 'checks' | 'print' | 'types'
+type Tab = 'setup' | 'cables' | 'bundles' | 'racks' | 'gear' | 'network' | 'checks' | 'print' | 'types' | 'tails'
 
 // Whether a key press is going into a text field (where N is just a letter).
 function isTyping(target: EventTarget | null): boolean {
@@ -75,6 +77,8 @@ export default function App() {
   const [selectedBundleId, setSelectedBundleId] = useState<string | null>(null)
   const [selectedRackId, setSelectedRackId] = useState<string | null>(null)
   const [selectedSwitchId, setSelectedSwitchId] = useState<string | null>(null)
+  // The cable type the Tails tab is showing tails for ('' for all of them).
+  const [tailFits, setTailFits] = useState('')
   const [selectedGearId, setSelectedGearId] = useState<string | null>(null)
   const [skin, setSkin] = useState<Skin>(loadSkin)
   const [help, setHelp] = useState<HelpPage | null>(null)
@@ -239,6 +243,12 @@ export default function App() {
     setTab('network')
   }
 
+  // The Tails tab, on the tails that fit a cable type.
+  const openTails = (typeId: string) => {
+    setTailFits(typeId)
+    setTab('tails')
+  }
+
   // A steck isn't on the Gear tab, so opening one goes to its rack.
   const openGear = (id: string) => {
     const steck = show.gear.find((g) => g.id === id && g.steck)
@@ -277,7 +287,8 @@ export default function App() {
     { id: 'network', label: 'Network', count: switchesOf(show).length },
     { id: 'checks', label: 'Checklists' },
     { id: 'print', label: 'Print' },
-    { id: 'types', label: 'Cable Types', count: show.cableTypes.length },
+    { id: 'types', label: 'Cable Types', count: show.cableTypes.length - tailsIn(show).length },
+    { id: 'tails', label: 'Tails', count: tailsIn(show).length },
   ]
 
   return (
@@ -403,6 +414,7 @@ export default function App() {
             onOpenBundle={openBundle}
             onOpenRack={openRack}
             onOpenGear={openGear}
+            onOpenTails={openTails}
             patches={patches}
           />
         )}
@@ -468,7 +480,8 @@ export default function App() {
             onOpenGear={openGear}
           />
         )}
-        {tab === 'types' && <CableTypesView show={show} update={update} />}
+        {tab === 'types' && <CableTypesView show={show} update={update} onOpenTails={openTails} />}
+        {tab === 'tails' && <TailsView show={show} update={update} fits={tailFits} onFits={setTailFits} />}
       </main>
 
       {/* Location fields (racks, bundles) suggest places only. */}

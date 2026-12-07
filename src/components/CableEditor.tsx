@@ -18,7 +18,6 @@ import {
   setTailCells,
   steckMount,
   type TailField,
-  tailOptions,
   typeById,
   visibleTails,
   withType,
@@ -27,7 +26,7 @@ import { DEPLOYMENTS, type Cable, type Deployment, type Show } from '../types'
 import { CABLE_COLORS, colorName } from '../colors'
 import { categoryById, fieldKey, gearLabel, patchSeries, type PatchPoint, type PatchReport } from '../gear'
 import { continueSeries, textSeries } from '../ports'
-import { endConnectors } from '../labels'
+import { channelText, connectorsAt, runTypes, tailAt, tailsFor, tailSummary, takesTails } from '../tails'
 import { LengthDialog } from './LengthDialog'
 import { PromptDialog } from './PromptDialog'
 
@@ -38,13 +37,14 @@ interface Props {
   onClose: () => void
   onSelect: (id: string | null) => void
   onOpenGear: (id: string) => void
+  onOpenTails: (typeId: string) => void
   patches: PatchReport
 }
 
-export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear, patches }: Props) {
+export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear, onOpenTails, patches }: Props) {
   const [extending, setExtending] = useState(false)
   const [askingRack, setAskingRack] = useState(false)
-  // Spreadsheet-style range in one tail column: anchor is where it started, focus where it ends.
+  // Spreadsheet-style range in one channel column: anchor is where it started, focus where it ends.
   const [sel, setSel] = useState<{ field: TailField; anchor: number; focus: number } | null>(null)
   // Dragging the fill handle (the square at the selection's bottom corner): the cells it
   // starts from and the row it has reached.
@@ -58,10 +58,8 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
   })
   const type = typeById(show, cable.typeId)
   const tails = visibleTails(show, cable)
-  const runTypes = show.cableTypes
-    .filter((t) => t.part === 'Cable' || t.part === 'Trunk')
-    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
-  const tailTypes = tailOptions(show, type)
+  const types = runTypes(show)
+  const fitting = tailsFor(show, cable.typeId)
   const lengthListId = `lengths-${cable.id}`
   // Ends and patch cells that start with a gear name link to that gear (and its port).
   const pointAt = (field: string) => patches.byField.get(fieldKey(cable.id, field))
@@ -124,11 +122,12 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
   const focusTail = (field: TailField, index: number) =>
     document.querySelector<HTMLInputElement>(`[data-tail="${field}-${index}"]`)?.focus()
 
-  // Patch cells follow the connectors on each end, not the circuits, and fill from the
+  // Patch cells follow the connectors on each end, not the channels, and fill from the
   // top: an NL8 with 2x NL4 on End A has Patch A cells on rows 1–2 only (one per NL4),
-  // while 4x NL2 on End B fills rows 1–4. Names stay one per circuit.
-  const countA = Math.min(tails.length, endConnectors(show, cable, 'A'))
-  const countB = Math.min(tails.length, endConnectors(show, cable, 'B'))
+  // while 4x NL2 on End B fills rows 1–4. Names stay one per channel.
+  const connectors = { patchA: connectorsAt(show, cable, 'A'), patchB: connectorsAt(show, cable, 'B') }
+  const countA = connectors.patchA.length
+  const countB = connectors.patchB.length
   const countOf = (field: TailField) => (field === 'patchA' ? countA : field === 'patchB' ? countB : tails.length)
   // The rows a column's cells sit on, from one row onward (optionally stopping at another).
   const cellRows = (field: TailField, from: number, to = countOf(field) - 1) => {
@@ -136,11 +135,15 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
     for (let r = from; r <= Math.min(to, countOf(field) - 1); r++) rows.push(r)
     return rows
   }
-  // On an end where each connector carries several circuits, a cell's hint says which.
+  // A cell's hint says which channels its connector carries, when that's several, and what
+  // it is, on an end with more than one kind.
   const patchHint = (field: 'patchA' | 'patchB', i: number, example: string) => {
-    const per = tails.length / countOf(field)
-    if (per > 1 && countOf(field) > 1) return `Circuits ${i * per + 1}–${(i + 1) * per}`
-    return i === 0 ? example : ''
+    const on = connectors[field]
+    const hint = [
+      on.some((c) => c.connector !== on[0].connector) ? on[i].connector : '',
+      on.length > 1 && on.some((c) => c.channels > 1) ? `Ch ${channelText(on[i])}` : '',
+    ].filter(Boolean)
+    return hint.length ? hint.join(' · ') : i === 0 ? example : ''
   }
 
   const range = sel ? { lo: Math.min(sel.anchor, sel.focus), hi: Math.max(sel.anchor, sel.focus) } : null
@@ -348,7 +351,7 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
   }
 
   // Enter moves to the next field (Shift+Enter, back), so a cable can be filled in without
-  // the mouse; Escape leaves the field, so N starts the next cable. The tails table has
+  // the mouse; Escape leaves the field, so N starts the next cable. The channels table has
   // its own Enter (down the column), and notes take Enter as a new line.
   const editorKeys = (e: KeyboardEvent<HTMLDivElement>) => {
     const t = e.target as HTMLElement
@@ -437,7 +440,7 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
             {!type && <option value={cable.typeId}>Missing type</option>}
             {(['Trunk', 'Cable'] as const).map((part) => (
               <optgroup key={part} label={part === 'Trunk' ? 'Trunks (take tails)' : 'Cables'}>
-                {runTypes
+                {types
                   .filter((t) => t.part === part)
                   .map((t) => (
                     <option key={t.id} value={t.id}>
@@ -449,46 +452,47 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
           </select>
           {type && (
             <small className="muted">
-              {type.endA} → {type.endB} · {type.channels} ch
+              {type.endA} → {type.endB}
             </small>
           )}
         </label>
 
-        {type?.part === 'Trunk' && (
-          <div className="row2">
-            <label className="field">
-              <span className="clip-label" title={endLabel('End A tail', 'A')}>
-                {endLabel('End A tail', 'A')}
-              </span>
-              <select
-                value={cable.tailATypeId ?? ''}
-                onChange={(e) => patch((c) => ({ ...c, tailATypeId: e.target.value || null }))}
-              >
-                <option value="">None</option>
-                {tailTypes.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span className="clip-label" title={endLabel('End B tail', 'B')}>
-                {endLabel('End B tail', 'B')}
-              </span>
-              <select
-                value={cable.tailBTypeId ?? ''}
-                onChange={(e) => patch((c) => ({ ...c, tailBTypeId: e.target.value || null }))}
-              >
-                <option value="">None</option>
-                {tailTypes.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+        {takesTails(show, cable) && (
+          <>
+            <div className="row2">
+              {(['A', 'B'] as const).map((end) => {
+                const key = end === 'A' ? 'tailATypeId' : 'tailBTypeId'
+                const tail = tailAt(show, cable, end)
+                const label = endLabel(`End ${end} tail`, end)
+                return (
+                  <label key={end} className="field">
+                    <span className="clip-label" title={label}>
+                      {label}
+                    </span>
+                    <select value={tail?.id ?? ''} onChange={(e) => patch((c) => ({ ...c, [key]: e.target.value || null }))}>
+                      <option value="">None</option>
+                      {/* One that's on already stays, even if it no longer fits. */}
+                      {tail && !fitting.includes(tail) && <option value={tail.id}>{tail.name}</option>}
+                      {fitting.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </select>
+                    {tail && <small className="muted">{tailSummary(tail)}</small>}
+                  </label>
+                )
+              })}
+            </div>
+            {!fitting.length && (
+              <p className="muted small">
+                No tails fit {type?.name || 'this type'} yet.{' '}
+                <button type="button" className="link" onClick={() => onOpenTails(cable.typeId)}>
+                  Add one on the Tails tab
+                </button>
+              </p>
+            )}
+          </>
         )}
 
         <div className="row2">
@@ -759,14 +763,14 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
         <button onClick={() => setExtending(true)}>Create extension</button>
 
         <h3>
-          Tails <span className="muted">({tails.length})</span>
+          Channels <span className="muted">({tails.length})</span>
         </h3>
         <p className="muted small">
-          Patch A is where each connector plugs in at End A (the From location), Patch B at End B (the To location),
+          A cable's channels come from its tails. Patch A is where each connector plugs in at End A (the From location), Patch B at End B (the To location),
           so each Patch column has one cell per connector on that end, filling from the top. It prints after the arrow on
           that end's labels. A cell that starts with a gear name, like “Amp 1-A”, links to that gear (marked in blue), and
           what follows is the port; amber means the gear has no such port or another cable is already on it.
-          Paste a list into any column to fill the tails below it. Shift-click down a column to select
+          Paste a list into any column to fill the channels below it. Shift-click down a column to select
           several cells, then paste to fill them, press Delete to clear them, or press ⌘D to fill down from the top
           cell, counting up (“In 1”, “In 2”…) or through the gear's ports. Or drag the small square at the bottom
           corner of a cell or selection down the column to carry its series on, like a spreadsheet.
