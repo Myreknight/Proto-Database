@@ -77,7 +77,9 @@ export function PortPicker({ show, report, target, update, onClose, onOpenCable 
   const here = on(target)
 
   // The rows to pick from, grouped.
-  const fans = fanEnds(show, report)
+  // A cable doesn't plug into its own panel.
+  const other = (c: Cable) => c.id !== target.gear.panel?.cableId
+  const fans = fanEnds(show, report).filter((f) => other(f.cable))
   const fanOf = (c: Cable, end: End) => fans.find((f) => f.cable.id === c.id && f.end === end)
   const cableRow = (c: Cable): Row => ({
     key: c.id,
@@ -86,7 +88,7 @@ export function PortPicker({ show, report, target, update, onClose, onOpenCable 
     ends: ENDS.map((end) => ({ end, fan: fanOf(c, end) })),
   })
   const fanRow = (f: FanEnd): Row => ({ key: `${f.cable.id}-${f.end}`, kind: 'fan', fan: f })
-  const interconnects = show.cables.filter((c) => c.deployment === 'interconnect').sort(byName)
+  const interconnects = show.cables.filter((c) => c.deployment === 'interconnect' && other(c)).sort(byName)
   const tails = fans.filter((f) => f.cable.deployment !== 'interconnect').sort((a, b) => byName(a.cable, b.cable))
   const groups: PickGroup<Row>[] = rack
     ? [

@@ -1,9 +1,11 @@
 import type { DrawBox, DrawLine, DrawText, Drawing } from './drawing'
-import { fieldKey, gearLabel, patchReport, type PatchPoint } from './gear'
-import { rackedPanels } from './panels'
+import { fieldKey, gearLabel, gearPorts, patchReport, type PatchPoint } from './gear'
+import { panelPlace, rackedPanels } from './panels'
+import { portKey } from './ports'
 import { placedIn, rackable, topOf } from './racking'
-import { bundleById, visibleTails } from './show'
-import { connectorPlace, connectorsAt } from './tails'
+import { bundleById } from './show'
+import { compareText } from './sorting'
+import { connectorsAt } from './tails'
 import { makeAndModel } from './text'
 import type { Cable, Gear, Rack, Show } from './types'
 
@@ -26,7 +28,7 @@ interface Edge {
   exitLabel: string
 }
 
-const BOX_W = 12
+const BOX_W = 13
 const TITLE = 1.5
 const ROW = 0.95
 const NODE_GAP = 0.9
@@ -46,9 +48,9 @@ function fit(text: string, width: number, size: number): string {
   return t.length > 1 ? `${t.trimEnd()}…` : ''
 }
 
-// Every cable that touches the rack, as lines from one end to the other: device to
-// device inside the rack, or from a device to where the cable leaves (its panel or steck
-// slot in this rack, or out to its bundle).
+// Every cable that touches the rack, as lines from one end to the other: between devices
+// and panel connectors inside the rack, or from one of those to where the cable leaves (its
+// panel or steck slot in this rack, or out to its bundle).
 function flowEdges(show: Show, rack: Rack): Edge[] {
   const report = patchReport(show)
   const inRack = (g: Gear) => g.rackId === rack.id
@@ -72,7 +74,10 @@ function flowEdges(show: Show, rack: Rack): Edge[] {
       return { end, all, devices, panel, steck: steckPoint && inRack(steckPoint.gear) ? steckPoint : undefined }
     })
     const [a, b] = ends
-    const device = (p: PatchPoint): End => ({ kind: 'device', gearId: p.gear.id, port: p.port ?? '' })
+    const device = (p: PatchPoint): End =>
+      p.gear.panel
+        ? { kind: 'steck', gearId: p.gear.id, row: panelPlace(show, p.gear, p.port ?? '') }
+        : { kind: 'device', gearId: p.gear.id, port: p.port ?? '' }
     const name = cable.name.trim() || 'Unnamed'
 
     if (a.devices.length && b.devices.length) {
@@ -91,28 +96,35 @@ function flowEdges(show: Show, rack: Rack): Edge[] {
     const steck = inside.steck ?? other.steck
     const panel = inside.panel ?? other.panel
     // Through a panel: each device's own connector on it.
-    const onPanel = (p: PatchPoint, g: Gear): End => {
-      const connectors = connectorsAt(show, cable, g.panel!.end)
-      const i = Number(p.field.split('-')[1])
-      return { kind: 'steck', gearId: g.id, row: connectors[i] ? connectorPlace(connectors, i, visibleTails(show, cable)) : name }
-    }
+    const connector = (p: PatchPoint) => Number(p.field.split('-')[1] ?? 0) + 1
+    const onPanel = (p: PatchPoint, g: Gear): End => ({ kind: 'steck', gearId: g.id, row: panelPlace(show, g, `${connector(p)}`) })
+    // Whether a cable from that connector to the device is in the show, and draws the line.
+    const jumpered = (p: PatchPoint, g: Gear) =>
+      (report.byGear.get(g.id) ?? []).some(
+        (q) =>
+          q.port === `${connector(p)}` &&
+          (report.byGear.get(p.gear.id) ?? []).some((o) => o.cable.id === q.cable.id && portKey(o.port ?? '') === portKey(p.port ?? '')),
+      )
     let exit: End
     let exitLabel = ''
     if (steck) {
       exit = { kind: 'steck', gearId: steck.gear.id, row: `${steck.port ?? '?'} · ${name}` }
     } else {
-      // Out to its bundle, or to another rack, or just out.
+      // Out to its bundle, or to another rack, or just out. An interconnect stays in, so one
+      // with nothing at its other end isn't finished.
       const otherRack = other.all.map((p) => p.gear.rackId).find((id) => id && id !== rack.id)
       const rackName = otherRack ? show.racks.find((r) => r.id === otherRack)?.name : undefined
       const bundle = bundleById(show, cable.bundleId)?.name
-      const group = bundle ? `Bundle · ${bundle}` : rackName ? `To ${rackName}` : 'Outside the rack'
       const where = (other.end === 'A' ? cable.from : cable.to).trim()
+      const loose = cable.deployment === 'interconnect' && !where && !other.all.length
+      const group = bundle ? `Bundle · ${bundle}` : rackName ? `To ${rackName}` : loose ? 'Not patched yet' : 'Outside the rack'
       exit = { kind: 'out', group }
       // Arrows run End A to End B: out of the rack if this end is A, in if it's B.
       const arrow = inside === a ? '→' : '←'
       exitLabel = where ? `${name} ${arrow} ${where}` : name
     }
     for (const p of inside.devices) {
+      if (panel && jumpered(p, panel)) continue
       const out = panel ? onPanel(p, panel) : exit
       edges.push(inside === a ? { cable, from: device(p), to: out, exitLabel } : { cable, from: out, to: device(p), exitLabel })
     }
@@ -198,13 +210,29 @@ export function rackFlow(show: Show, rack: Rack, opts: { title?: string[] } = {}
     if (e.from.kind === 'steck') addRow(nodeOf(e.from.gearId), 'left', e.from.row)
     if (e.to.kind === 'steck') addRow(nodeOf(e.to.gearId), 'left', e.to.row)
   }
+  // In the order they are on the unit, whatever order their cables were added in.
+  for (const n of nodes) {
+    const ports = n.steck ? [] : gearPorts(show, gearById.get(n.gearId)!).map(portKey)
+    const order = (row: string) => {
+      const i = ports.indexOf(portKey(row))
+      return i < 0 ? ports.length : i
+    }
+    for (const side of ['left', 'right'] as const) n[side].sort((a, b) => order(a) - order(b) || compareText(a, b))
+  }
 
   // Routes: a wire between nodes turns down a lane in the gap beside where it starts.
   type Route = { edge: Edge; gap: number; lane: number }
   const routes: Route[] = []
   const lanesInGap = new Map<number, number>()
   const routeKey = new Set<string>()
-  for (const e of edges) {
+  // Top to bottom by where they end, so wires between the same two units nest.
+  const depth = (end: End) => {
+    if (end.kind === 'out') return 0
+    const n = nodeOf(end.gearId)
+    const row = end.kind === 'steck' ? end.row : end.port
+    return nodes.indexOf(n) * 1000 + Math.max(n.left.indexOf(row), n.right.indexOf(row))
+  }
+  for (const e of [...edges].sort((a, b) => depth(a.to) - depth(b.to))) {
     if (e.from.kind === 'out' || e.to.kind === 'out') continue
     const key = JSON.stringify([e.from, e.to])
     if (routeKey.has(key)) continue
@@ -234,6 +262,9 @@ export function rackFlow(show: Show, rack: Rack, opts: { title?: string[] } = {}
   }
 
   const portY = (n: Node, side: 'left' | 'right', row: string) => n.y + TITLE + (n[side].indexOf(row) + 0.5) * ROW
+  // How far down an end is: a device's port on the side it's on, or a steck's or panel's row.
+  const endY = (end: Exclude<End, { kind: 'out' }>, side: 'left' | 'right') =>
+    end.kind === 'steck' ? portY(nodeOf(end.gearId), 'left', end.row) : portY(nodeOf(end.gearId), side, end.port)
   const boxes: DrawBox[] = []
   const texts: DrawText[] = []
   const lines: DrawLine[] = []
@@ -244,7 +275,7 @@ export function rackFlow(show: Show, rack: Rack, opts: { title?: string[] } = {}
 
   for (const n of nodes) {
     boxes.push({ x: n.x, y: n.y, w: BOX_W, h: n.h, kind: 'unit', gearId: n.gearId, problem: null })
-    texts.push({ x: n.x + 0.35, y: n.y + 0.95, size: 0.6, text: fit(n.title, BOX_W - 0.7, 0.6), anchor: 'start', bold: true })
+    texts.push({ x: n.x + 0.35, y: n.y + 0.95, size: 0.6, text: fit(n.title, BOX_W - 0.7, 0.64), anchor: 'start', bold: true })
     lines.push({ x1: n.x, y1: n.y + TITLE - 0.25, x2: n.x + BOX_W, y2: n.y + TITLE - 0.25, kind: 'rule' })
     const half = n.steck ? BOX_W - 0.7 : BOX_W / 2 - 0.5
     n.left.forEach((row, i) =>
@@ -269,12 +300,12 @@ export function rackFlow(show: Show, rack: Rack, opts: { title?: string[] } = {}
     if (edge.from.kind === 'out' || edge.to.kind === 'out') continue
     const src = nodeOf(edge.from.gearId)
     const dst = nodeOf(edge.to.gearId)
-    const srcSide = edge.from.kind === 'steck' ? 'left' : sideOf(src, edge.to)
-    const dstSide = edge.to.kind === 'steck' ? 'left' : sideOf(dst, edge.from)
-    const fromRow = edge.from.kind === 'device' ? edge.from.port : edge.from.row
-    const toRow = edge.to.kind === 'device' ? edge.to.port : edge.to.row
-    const y1 = portY(src, srcSide, fromRow)
-    const y2 = portY(dst, dstSide, toRow)
+    // From one panel or steck to another, it goes around the right of them both.
+    const around = src.col === steckCol && dst.col === steckCol
+    const srcSide = around ? 'right' : edge.from.kind === 'steck' ? 'left' : sideOf(src, edge.to)
+    const dstSide = around ? 'right' : edge.to.kind === 'steck' ? 'left' : sideOf(dst, edge.from)
+    const y1 = endY(edge.from, srcSide)
+    const y2 = endY(edge.to, dstSide)
     const x1 = srcSide === 'right' ? src.x + BOX_W : src.x
     const x2 = dstSide === 'right' ? dst.x + BOX_W : dst.x
     const laneX = colX[gap] + BOX_W + 1 + lane * LANE
@@ -283,14 +314,16 @@ export function rackFlow(show: Show, rack: Rack, opts: { title?: string[] } = {}
     wire(edge.cable, laneX, y2, x2, y2)
     arrow(edge.cable, x2, y2, dstSide === 'left' ? 1 : -1)
     const name = edge.cable.name.trim() || 'Unnamed'
+    // By whichever end is clear of the lanes.
     if (dstSide === 'left') wireLabel(name, x2 - 0.5, y2, 'end', LABEL_ROOM - 0.8)
+    else if (srcSide === 'left') wireLabel(name, x1 - 0.5, y1, 'end', LABEL_ROOM - 0.8)
     else wireLabel(name, x2 + 0.5, y2, 'start', LABEL_ROOM - 0.8)
   }
 
   // Out of the rack: straight across to the bundle's line, labeled with where it goes.
   const exits = edges.filter((e) => e.from.kind === 'out' || e.to.kind === 'out')
   const groups = [...new Set(exits.map((e) => ((e.from.kind === 'out' ? e.from : e.to) as { group: string }).group))]
-  let busX = colX[steckCol] + (steckIds.length ? BOX_W + 4 : 0) + 4
+  let busX = colX[steckCol] + (steckIds.length ? BOX_W + 4 + (lanesInGap.get(steckCol) ?? 0) * LANE : 0) + 4
   const groupX = new Map<string, number>()
   for (const g of groups) {
     groupX.set(g, busX)
@@ -299,9 +332,9 @@ export function rackFlow(show: Show, rack: Rack, opts: { title?: string[] } = {}
   const span = new Map<string, [number, number]>()
   for (const e of exits) {
     const out = (e.from.kind === 'out' ? e.from : e.to) as { group: string }
-    const dev = (e.from.kind === 'device' ? e.from : e.to) as { gearId: string; port: string }
-    const n = nodeOf(dev.gearId)
-    const yy = portY(n, 'right', dev.port)
+    const here = (e.from.kind === 'out' ? e.to : e.from) as Exclude<End, { kind: 'out' }>
+    const n = nodeOf(here.gearId)
+    const yy = endY(here, 'right')
     const bx = groupX.get(out.group)!
     wire(e.cable, n.x + BOX_W, yy, bx, yy)
     if (e.to.kind === 'out') arrow(e.cable, bx, yy, 1)

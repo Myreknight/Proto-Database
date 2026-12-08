@@ -22,8 +22,8 @@ const Options = memo(
 )
 
 export function Suggestions({ show, patches }: { show: Show; patches: PatchReport }) {
-  const { cables, bundles, racks, gear } = show
-  const places = useMemo(() => locations({ cables, bundles, racks, gear }), [cables, bundles, racks, gear])
+  const { cables, cableTypes, bundles, racks, gear } = show
+  const places = useMemo(() => locations({ cables, cableTypes, bundles, racks, gear }), [cables, cableTypes, bundles, racks, gear])
   const names = useMemo(() => gearNames({ gear }), [gear])
   const points = [...new Set([...names, ...patches.freePorts])]
   const slots = patches.freeSteckSlots

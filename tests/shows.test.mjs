@@ -65,7 +65,7 @@ test('checklists', (t) => {
 
 test('patching', (t) => {
   t.assert.snapshot([...report.byField].map(([field, p]) => `${field.split('|')[1]} ${p.cable.name} · ${p.place}: ${p.gear.name} ${p.port}${p.issue ? ' ⚠' : ''}`))
-  t.assert.snapshot([report.issues, report.steckIssues, report.freeSteckSlots])
+  t.assert.snapshot([report.issues, report.rackIssues, report.freeSteckSlots])
   t.assert.snapshot(patching.fanEnds(s, report).map((f) => `${f.cable.name} ${f.end}: ${f.cells.map((c) => `${c.label}=${c.text}`).join(', ')}`))
 })
 

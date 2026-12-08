@@ -169,7 +169,8 @@ export interface Gear {
   // Set when this is a steck rail built into a rack rather than a unit of gear (see stecks.ts).
   steck: SteckBuild | null
   // Set when this stands in for a panel on a cable's end (see panels.ts); never saved.
-  panel?: { cableId: string; end: 'A' | 'B'; ru: number }
+  // Its ports are its connectors, by number.
+  panel?: { cableId: string; end: 'A' | 'B'; ru: number; ports: string[] }
   // Set when this is a card in another unit's slot (see cards.ts).
   host: GearHost | null
   // Which of the show's gear lists it's on (Main, Production…), or none.
@@ -300,6 +301,9 @@ export interface ShowInfo {
   gearLists: GearList[]
   // The show's VLANs, for network switch port labels. VLAN 1 is always there.
   vlans: Vlan[]
+  // Whether linked cables, and the two sides of a steck, go by the same name: renaming one
+  // linked cable renames the rest, and a steck quarter warns when its sides differ.
+  sameNames: boolean
 }
 
 export interface GearList {

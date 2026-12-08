@@ -155,6 +155,7 @@ A tail is a fan, box or panel that goes on a cable's end.
 - **Pick them on the cable.** End A and End B each list the tails that fit the cable's type, and the two ends can be different: a fan on one and a floor box on the other. A new cable starts with none.
 - **Channels come from the tails.** A cable has as many as its bigger tail. Names belong to the cable, so switching tails keeps them.
 - **Panels that mount in a rack** are tails with a **Panel RU**, their height. Pick one on a cable's end like any tail, then pick its rack in the menu under it (an interconnect's starts in its own rack). It shows up in that rack's drawing, parts list and flow; move it there like any other unit. It's booked with the tails, on the cable list.
+- **Plugging into a panel.** Start an interconnect's From or To with the panel's cable, then the connector: `FOH Mult · 4`. Or from the rack's page, open the panel under **Panels** and click a connector. The flow then runs from the gear through the interconnect to the panel. The mult's own Patch A and B can stay blank; they show what's plugged in.
 - **Changing a tail changes every cable it's on.** To vary one, **⧉** copies it. Import and export the list with the CSV buttons.
 
 ## Cables and gear
@@ -199,6 +200,7 @@ A tail is a fan, box or panel that goes on a cable's end.
 - **A bundle's extensions are listed under it**, one row each. Change **Ext 1**'s length and every cable in it changes. **Add to the other N** extends cables added after the extension was made. **×** removes the extension from the whole bundle, checklist ticks and all (it asks first).
 - **Bundle sheets:** **Print → Bundle Sheets** prints one page per bundle to set out on the floor during layout. An extension is laid out like a bundle of its own, so each extension gets its own sheet too ("HL Proscenium Ext 1"). Each page has the bundle's route, length and flagged end in large type, then every cable with its type, tails, length, flag and prep boxes (ticked from the Checklists tab). Print them all, or use **Print this sheet** for just one.
 - **Linked cables** (interconnect → steck → bundle → steck → interconnect) share one color. Use **Apply name to linked** to give them all one name.
+- **The same name on both sides of a steck:** tick it in **Show Setup → Cables** (it's off to start with). Renaming a linked cable then renames the rest, and channel names match when they have as many channels. A steck quarter warns you when the names inside and outside differ. It's saved with the show. Ticking it doesn't rename anything by itself.
 
 ## Printing
 

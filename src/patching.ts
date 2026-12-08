@@ -145,6 +145,15 @@ export function fanEnds(show: Show, report: PatchReport): FanEnd[] {
   return fans
 }
 
+// Where the other end of what's plugged in somewhere goes, as its cable says it.
+export function farEnd(show: Show, p: PatchPoint): string {
+  const here: End = p.field === 'from' || p.field.startsWith('patchA') ? 'A' : 'B'
+  const there: End = here === 'A' ? 'B' : 'A'
+  const row = Number(p.field.split('-')[1] ?? 0)
+  const cell = row < connectorsAt(show, p.cable, there).length ? (p.cable.tails[row]?.[patchField(there)] ?? '') : ''
+  return cell.trim() || (there === 'A' ? p.cable.from : p.cable.to).trim()
+}
+
 // Whether a fan's cell already names this target.
 export const cellIsHere = (cell: FanCell, target: PatchTarget) => sameText(cell.text, targetText(target))
 

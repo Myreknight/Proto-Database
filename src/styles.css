@@ -1373,7 +1373,9 @@ button.sort:focus-visible {
   grid-template-columns: minmax(520px, 1fr) minmax(340px, 440px);
   grid-template-areas:
     'show team'
-    'schedule team';
+    'schedule team'
+    'cables team';
+  grid-template-rows: auto auto 1fr;
   align-items: start;
   gap: 16px;
   padding: 16px;
@@ -1388,6 +1390,15 @@ button.sort:focus-visible {
   grid-area: schedule;
 }
 
+.cables-card {
+  grid-area: cables;
+}
+
+.cables-card small {
+  display: block;
+  margin-top: 2px;
+}
+
 .team-card {
   grid-area: team;
 }
@@ -1395,7 +1406,8 @@ button.sort:focus-visible {
 @media (max-width: 960px) {
   .setup {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'show' 'schedule' 'team';
+    grid-template-areas: 'show' 'schedule' 'cables' 'team';
+    grid-template-rows: none;
   }
 }
 
@@ -3137,6 +3149,32 @@ button.add-unit {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
+}
+
+.rack-panel {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.rack-panel summary {
+  cursor: pointer;
+}
+
+.rack-panel .port-map {
+  margin: 8px 0 0;
+  background: var(--bg);
+}
+
+.rack-panel .port-map li {
+  grid-template-columns: minmax(0, 1fr) 2fr;
+}
+
+.rack-panel .port-map .port-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sb-head {

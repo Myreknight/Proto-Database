@@ -6,7 +6,7 @@ import { cableTypesFromCsv, gearModelsFromCsv, parseHalfWidth, parseNumbering, p
 import { newId } from './ids'
 import { gearMatcher } from './match'
 import { defaultVlans, layoutFromCsv, normalizeLayout, normalizeSwitchPorts, normalizeVlans } from './network'
-import { rackedPanels, setPanel } from './panels'
+import { panelMatcher, rackedPanels, setPanel } from './panels'
 import { placeUnplaced } from './racking'
 import { byName, compareText } from './sorting'
 import { migrateSteckRails, normalizeSteck } from './stecks'
@@ -99,6 +99,7 @@ function emptyInfo(): ShowInfo {
     customRoles: [],
     gearLists: defaultGearLists(),
     vlans: defaultVlans(),
+    sameNames: false,
   }
 }
 
@@ -133,6 +134,7 @@ function normalizeInfo(raw: Partial<ShowInfo> | undefined): ShowInfo {
       }))
   }
   info.vlans = normalizeVlans(raw.vlans)
+  info.sameNames = raw.sameNames === true
   if (Array.isArray(raw.gearLists)) {
     const seen = new Set<string>()
     info.gearLists = raw.gearLists
@@ -458,14 +460,15 @@ export function linkedCables(show: Show, cable: Cable): Cable[] {
   return [...members].sort((a, b) => a.linkOrder - b.linkOrder)
 }
 
-// Adds a cable to the end of this cable's path. It takes this cable's name and color
-// (both can still be changed afterwards; the color stays shared).
+// Adds a cable to the end of this cable's path. It takes this cable's name and color (both
+// can still be changed afterwards; the color stays shared, and so do names if the show's
+// linked cables go by the same one).
 export function linkCable(show: Show, cableId: string, otherId: string): Show {
   const cable = show.cables.find((c) => c.id === cableId)
   if (!cable || cableId === otherId) return show
   const linkId = cable.linkId ?? newId()
   const order = Math.max(0, ...show.cables.filter((c) => c.linkId === linkId).map((c) => c.linkOrder))
-  return {
+  const linked = {
     ...show,
     cables: show.cables.map((c) => {
       if (c.id === cableId && !c.linkId) return { ...c, linkId, linkOrder: 0 }
@@ -473,6 +476,7 @@ export function linkCable(show: Show, cableId: string, otherId: string): Show {
       return c
     }),
   }
+  return show.info.sameNames ? matchNames(linked, cableId) : linked
 }
 
 export function unlinkCable(show: Show, cableId: string): Show {
@@ -494,15 +498,61 @@ export function moveInLink(show: Show, cableId: string, step: -1 | 1): Show {
   return { ...show, cables: show.cables.map((c) => (order.has(c.id) ? { ...c, linkOrder: order.get(c.id)! } : c)) }
 }
 
+// A cable and the ones it's linked to, by id.
+export function pathIds(show: Show, cableId: string): Set<string> {
+  const cable = show.cables.find((c) => c.id === cableId)
+  return new Set([cableId, ...(cable ? linkedCables(show, cable).map((c) => c.id) : [])])
+}
+
 // Color is shared along a path: setting it on one sets it on all.
 export function setCableColor(show: Show, cableId: string, color: string | null): Show {
+  const ids = pathIds(show, cableId)
+  return { ...show, cables: show.cables.map((c) => (ids.has(c.id) ? { ...c, color } : c)) }
+}
+
+// A name is too, if the show's linked cables go by the same one.
+export function renameCable(show: Show, cableId: string, name: string): Show {
+  const ids = show.info.sameNames ? pathIds(show, cableId) : new Set([cableId])
+  return { ...show, cables: show.cables.map((c) => (ids.has(c.id) ? { ...c, name } : c)) }
+}
+
+// The cables in a path with as many channels as this one, so theirs are the same channels.
+function sameChannels(show: Show, cable: Cable): Cable[] {
+  const count = channelCount(show, cable)
+  return linkedCables(show, cable).filter((c) => channelCount(show, c) === count)
+}
+
+// Writes values into some of a cable's channels: names go to the same channels along its
+// path, if the show's linked cables go by the same ones.
+export function setChannels(show: Show, cableId: string, field: TailField, rows: number[], values: string[]): Show {
   const cable = show.cables.find((c) => c.id === cableId)
   if (!cable) return show
-  const linked = new Set(linkedCables(show, cable).map((c) => c.id))
-  return {
-    ...show,
-    cables: show.cables.map((c) => (c.id === cableId || linked.has(c.id) ? { ...c, color } : c)),
-  }
+  const along = field === 'name' && show.info.sameNames ? sameChannels(show, cable) : []
+  const ids = new Set([cableId, ...along.map((c) => c.id)])
+  return { ...show, cables: show.cables.map((c) => (ids.has(c.id) ? setTailCells(show, c, field, rows, values) : c)) }
+}
+
+// Gives the same channels along a cable's path the same names: this cable's, or where it
+// has none, what another calls it.
+export function matchChannels(show: Show, cableId: string): Show {
+  const cable = show.cables.find((c) => c.id === cableId)
+  const along = cable ? sameChannels(show, cable) : []
+  if (!cable || along.length < 2) return show
+  const first = [cable, ...along]
+  const names = Array.from({ length: channelCount(show, cable) }, (_, i) => first.map((c) => c.tails[i]?.name ?? '').find((n) => n.trim()) ?? '')
+  const off = new Set(along.filter((c) => names.some((n, i) => n !== (c.tails[i]?.name ?? ''))).map((c) => c.id))
+  if (!off.size) return show
+  const rows = names.map((_, i) => i)
+  return { ...show, cables: show.cables.map((c) => (off.has(c.id) ? setTailCells(show, c, 'name', rows, names) : c)) }
+}
+
+// Gives a cable's whole path its name, and its channels' names.
+export function matchNames(show: Show, cableId: string): Show {
+  const name = show.cables.find((c) => c.id === cableId)?.name
+  const ids = pathIds(show, cableId)
+  const off = (c: Cable) => name !== undefined && ids.has(c.id) && c.name !== name
+  const named = show.cables.some(off) ? { ...show, cables: show.cables.map((c) => (off(c) ? { ...c, name: name! } : c)) } : show
+  return matchChannels(named, cableId)
 }
 
 export function addExtension(cable: Cable, length: number): Cable {
@@ -685,13 +735,15 @@ export function describeLength(cable: Cable): string {
 }
 
 // Places in the show, for location fields: where bundles and racks are, and cable ends
-// that name a place. Ends that name gear ("Switch 1 · 24") are patch points, not places.
-export function locations(show: Pick<Show, 'cables' | 'bundles' | 'racks' | 'gear'>): string[] {
+// that name a place. Ends that name gear or a panel ("Switch 1 · 24") are patch points, not
+// places.
+export function locations(show: Pick<Show, 'cables' | 'cableTypes' | 'bundles' | 'racks' | 'gear'>): string[] {
   const isGear = gearMatcher(show.gear)
+  const isPanel = panelMatcher(show)
   const all = new Set<string>()
   const add = (text: string) => {
     const t = text.trim()
-    if (t && !isGear(t)) all.add(t)
+    if (t && !isGear(t) && !isPanel(t)) all.add(t)
   }
   for (const c of show.cables) {
     add(c.from)
