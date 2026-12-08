@@ -32,8 +32,6 @@ import {
   type Tail,
 } from './types'
 
-const STORAGE_KEY = 'proto-database:show'
-
 // The starter cable types (cable_types.csv) and the tails that fit them (tails.csv).
 export function seedCableTypes(): CableType[] {
   const { types } = cableTypesFromCsv(seedCsv)
@@ -318,26 +316,6 @@ export function normalizeShow(raw: unknown): Show {
     gearModels: stecked.gearModels,
     checks: s.checks && typeof s.checks === 'object' ? s.checks : {},
   })
-}
-
-export function loadStoredShow(): Show {
-  try {
-    const text = localStorage.getItem(STORAGE_KEY)
-    if (text) return normalizeShow(JSON.parse(text))
-  } catch {
-    // Storage blocked or data unreadable: start fresh.
-  }
-  return newShow()
-}
-
-// Keeps the show in this browser. False when it couldn't (storage full or blocked).
-export function storeShow(show: Show): boolean {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(show))
-    return true
-  } catch {
-    return false
-  }
 }
 
 export function typeById(show: Show, id: string | null): CableType | undefined {

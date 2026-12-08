@@ -12,6 +12,7 @@ import { RacksView } from './components/RacksView'
 import { ShowSetupView } from './components/ShowSetupView'
 import { Suggestions } from './components/Suggestions'
 import { TailsView } from './components/TailsView'
+import { UnreadableDialog } from './components/UnreadableDialog'
 import { MushroomIcon, PixelHud } from './components/PixelDecor'
 import { AmpDisplay, AmpTitleBar } from './components/WinampDecor'
 import { downloadText, pickTextFile, safeFilename } from './files'
@@ -24,12 +25,11 @@ import { loadPrintDoc, printDocForTab, storePrintDoc, type PrintDoc } from './pr
 import {
   bundleLengthMismatchCount,
   flagReversedCount,
-  loadStoredShow,
   newCable,
   newShow,
   normalizeShow,
-  storeShow,
 } from './show'
+import { changedElsewhere, loadStoredShow, storeShow } from './stored'
 import { tailsIn } from './tails'
 import { plural } from './text'
 import type { Show } from './types'
@@ -64,8 +64,11 @@ function loadSkin(): Skin {
 }
 
 export default function App() {
-  const [history, dispatch] = useReducer(historyReducer, undefined, () => initHistory(loadStoredShow()))
+  const [stored] = useState(loadStoredShow)
+  const [history, dispatch] = useReducer(historyReducer, stored.show, initHistory)
   const { show } = history
+  // What's kept in this browser when it can't be read, until you replace it.
+  const [unreadable, setUnreadable] = useState(stored.unreadable)
   const [tab, setTab] = useState<Tab>('cables')
   const [selectedCableId, setSelectedCableId] = useState<string | null>(null)
   const [selectedBundleId, setSelectedBundleId] = useState<string | null>(null)
@@ -92,9 +95,28 @@ export default function App() {
     }
   }, [skin])
 
-  // Kept in this browser as you work; `kept` is false when it couldn't be.
-  // oxlint-disable-next-line react/set-state-in-effect -- storage is outside React, and this is how it says it's full
-  useEffect(() => setKept(storeShow(show)), [show])
+  // Kept in this browser as you work, but not over a show that couldn't be read; `kept` is
+  // false when it couldn't be.
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- storage is outside React, and this is how it says it's full
+    if (unreadable === null) setKept(storeShow(show))
+  }, [show, unreadable])
+  // Another tab's changes show up here as they're made. A tab can miss one while it's asleep,
+  // so it looks again when you come back to it.
+  useEffect(() => {
+    const look = () => {
+      const changed = changedElsewhere(show)
+      if (!changed) return
+      setUnreadable(changed.unreadable)
+      // Each one is a step to undo, like a change made here.
+      if (changed.unreadable === null) dispatch({ type: 'update', fn: () => changed.show, at: now(), field: window })
+    }
+    const events = ['storage', 'focus', 'pageshow', 'visibilitychange']
+    for (const e of events) window.addEventListener(e, look)
+    return () => {
+      for (const e of events) window.removeEventListener(e, look)
+    }
+  }, [show])
   useEffect(() => storePrintDoc(printDoc), [printDoc])
 
   // The Print tab, opened on a given document or the last one used.
@@ -107,17 +129,21 @@ export default function App() {
   const patches = patchReport(show)
 
   const update: Update = useCallback((fn) => dispatch({ type: 'update', fn, at: now(), field: typingField() }), [])
-  const replaceShow = (next: Show) => dispatch({ type: 'replace', show: next, at: now() })
   const undo = useCallback(() => dispatch({ type: 'undo' }), [])
   const redo = useCallback(() => dispatch({ type: 'redo' }), [])
 
   const saveShow = useCallback(() => {
-    downloadText(
-      `${safeFilename(show.name)}.protodb.json`,
-      JSON.stringify(show, null, 2),
-      'application/json',
-    )
-  }, [show])
+    if (unreadable !== null) downloadText('Unreadable show.protodb.json', unreadable, 'application/json')
+    else downloadText(`${safeFilename(show.name)}.protodb.json`, JSON.stringify(show, null, 2), 'application/json')
+  }, [show, unreadable])
+
+  const replaceShow = (next: Show) => {
+    if (unreadable !== null) {
+      saveShow()
+      setUnreadable(null)
+    }
+    dispatch({ type: 'replace', show: next, at: now() })
+  }
 
   useEffect(() => {
     // Captured before inputs see it, so ⌘Z is the app's undo even while typing in a field.
@@ -193,6 +219,7 @@ export default function App() {
 
   const startNewShow = () => {
     if (
+      unreadable === null &&
       !confirm(
         'Start a new show? This replaces the current show in this browser. Save it first if you want to keep it.',
       )
@@ -495,6 +522,7 @@ export default function App() {
       <Suggestions show={show} patches={patches} />
 
       {help && <HelpDialog key={help} show={help} onClose={() => setHelp(null)} />}
+      {unreadable !== null && <UnreadableDialog onSave={saveShow} onOpen={openShow} onNew={startNewShow} />}
 
       {/* The 8-bit skin's switch: a mushroom, tucked away in the corner. */}
       <button

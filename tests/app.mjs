@@ -24,6 +24,7 @@ export const flow = await load('flow')
 export const csv = await load('csv')
 export const network = await load('network')
 export const history = await load('history')
+export const stored = await load('stored')
 
 // What saving to a file and opening it again leaves.
 export const copy = (value) => JSON.parse(JSON.stringify(value))
