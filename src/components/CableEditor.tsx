@@ -26,9 +26,12 @@ import { DEPLOYMENTS, type Cable, type Deployment, type Show } from '../types'
 import { CABLE_COLORS, colorName } from '../colors'
 import { categoryById, fieldKey, gearLabel, patchSeries, type PatchPoint, type PatchReport } from '../gear'
 import { fieldKeys } from '../keyboard'
+import { panelAt, panelId, panelRack } from '../panels'
 import { continueSeries, textSeries } from '../ports'
-import { channelText, connectorsAt, runTypes, tailAt, tailsFor, tailSummary, takesTails } from '../tails'
+import { setPanelRack, setTail } from '../racking'
+import { channelText, connectorsAt, runTypes, tailAt, tailsFor, tailSummary, takesTails, type End } from '../tails'
 import { ExtensionDialog, PromptDialog } from './PromptDialog'
+import { RackSelect } from './RackSelect'
 
 interface Props {
   show: Show
@@ -43,7 +46,8 @@ interface Props {
 
 export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear, onOpenTails, patches }: Props) {
   const [extending, setExtending] = useState(false)
-  const [askingRack, setAskingRack] = useState(false)
+  // Naming a rack: the interconnect's, or the one an end's panel is in.
+  const [askingRack, setAskingRack] = useState<'cable' | End | null>(null)
   // Spreadsheet-style range in one channel column: anchor is where it started, focus where it ends.
   const [sel, setSel] = useState<{ field: TailField; anchor: number; focus: number } | null>(null)
   // Dragging the fill handle (the square at the selection's bottom corner): the cells it
@@ -81,13 +85,14 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
     patch((c) =>
       deployment === 'bundled' ? { ...c, deployment } : { ...c, deployment, bundleId: null, flagEnd: null },
     )
-    if (deployment === 'interconnect') setAskingRack(true)
+    if (deployment === 'interconnect') setAskingRack('cable')
   }
 
   // Picks a rack by name, adding it to the show's racks if it's new.
   const setRackByName = (name: string) =>
     update((s) => {
       const { show: next, rackId } = ensureRack(s, name)
+      if (askingRack === 'A' || askingRack === 'B') return setPanelRack(next, cable.id, askingRack, rackId)
       return { ...next, cables: next.cables.map((c) => (c.id === cable.id ? joinRack(c, rackId) : c)) }
     })
 
@@ -427,26 +432,50 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
           <>
             <div className="row2">
               {(['A', 'B'] as const).map((end) => {
-                const key = end === 'A' ? 'tailATypeId' : 'tailBTypeId'
                 const tail = tailAt(show, cable, end)
                 const label = endLabel(`End ${end} tail`, end)
+                const racked = panelRack(show, cable, end)
                 return (
-                  <label key={end} className="field">
-                    <span className="clip-label" title={label}>
-                      {label}
-                    </span>
-                    <select value={tail?.id ?? ''} onChange={(e) => patch((c) => ({ ...c, [key]: e.target.value || null }))}>
-                      <option value="">None</option>
-                      {/* One that's on already stays, even if it no longer fits. */}
-                      {tail && !fitting.includes(tail) && <option value={tail.id}>{tail.name}</option>}
-                      {fitting.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.name}
-                        </option>
-                      ))}
-                    </select>
-                    {tail && <small className="muted">{tailSummary(tail)}</small>}
-                  </label>
+                  <div key={end}>
+                    <label className="field">
+                      <span className="clip-label" title={label}>
+                        {label}
+                      </span>
+                      <select value={tail?.id ?? ''} onChange={(e) => update((s) => setTail(s, cable.id, end, e.target.value || null))}>
+                        <option value="">None</option>
+                        {/* One that's on already stays, even if it no longer fits. */}
+                        {tail && !fitting.includes(tail) && <option value={tail.id}>{tail.name}</option>}
+                        {fitting.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.name}
+                          </option>
+                        ))}
+                      </select>
+                      {tail && <small className="muted">{tailSummary(tail)}</small>}
+                    </label>
+                    {panelAt(show, cable, end) && (
+                      <label className="field">
+                        <span>
+                          Panel's rack
+                          {racked && (
+                            <>
+                              {' · '}
+                              <button type="button" className="link small" onClick={() => onOpenGear(panelId(cable.id, end))}>
+                                Open rack
+                              </button>
+                            </>
+                          )}
+                        </span>
+                        <RackSelect
+                          racks={show.racks}
+                          value={racked?.id ?? null}
+                          none="Not in a rack"
+                          onPick={(rackId) => update((s) => setPanelRack(s, cable.id, end, rackId))}
+                          onNew={() => setAskingRack(end)}
+                        />
+                      </label>
+                    )}
+                  </div>
                 )
               })}
             </div>
@@ -475,21 +504,13 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
           {cable.deployment === 'interconnect' && (
             <label className="field">
               <span>Rack</span>
-              <select
-                value={cable.rackId ?? ''}
-                onChange={(e) => {
-                  if (e.target.value === '__new') setAskingRack(true)
-                  else patch((c) => joinRack(c, e.target.value || null))
-                }}
-              >
-                <option value="">{show.racks.length ? 'Choose…' : 'No racks yet'}</option>
-                {show.racks.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name || 'Unnamed rack'}
-                  </option>
-                ))}
-                <option value="__new">+ New rack…</option>
-              </select>
+              <RackSelect
+                racks={show.racks}
+                value={cable.rackId}
+                none={show.racks.length ? 'Choose…' : 'No racks yet'}
+                onPick={(rackId) => patch((c) => joinRack(c, rackId))}
+                onNew={() => setAskingRack('cable')}
+              />
             </label>
           )}
           {cable.deployment === 'bundled' && (
@@ -791,16 +812,20 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
       {askingRack && (
         <PromptDialog
           title="Rack name"
-          detail={`Which rack does ${cable.name || 'this interconnect'} patch inside?`}
+          detail={
+            askingRack === 'cable'
+              ? `Which rack does ${cable.name || 'this interconnect'} patch inside?`
+              : `Which rack is the panel on End ${askingRack} in?`
+          }
           label="Rack"
-          initial={rack?.name ?? ''}
+          initial={(askingRack === 'cable' ? rack : panelRack(show, cable, askingRack))?.name ?? ''}
           suggestions={rackNames}
           confirmLabel="Set rack"
           cancelLabel="Skip"
-          onCancel={() => setAskingRack(false)}
+          onCancel={() => setAskingRack(null)}
           onConfirm={(name) => {
             setRackByName(name)
-            setAskingRack(false)
+            setAskingRack(null)
           }}
         />
       )}

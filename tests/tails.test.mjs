@@ -26,6 +26,29 @@ describe('the starter tails', () => {
     assert.ok(list.length > 20)
     assert.deepEqual(list.filter((t) => !t.tail.fits.length).map((t) => t.name), [])
   })
+  test('each size has fans, boxes and panels, both ways round', () => {
+    for (const [size, channels] of [['3pr', 3], ['6pr', 6], ['9pr', 9], ['11pr', 11], ['15pr', 15], ['19pr', 19], ['8pr AES', 8]]) {
+      const list = tails.tailsFor(seeded, T(`${size} Mult`).id)
+      const kinds = ['Panel', 'Stage Box Tail', 'Tail'].flatMap((kind) => ['F', 'M'].map((g) => `${size} XLR-${g} ${kind}`))
+      assert.deepEqual(list.map((t) => t.name).sort(), kinds.sort())
+      assert.deepEqual([...new Set(list.map(tails.tailChannels))], [channels])
+      assert.deepEqual(list.filter((t) => t.tail.ru).map((t) => t.name), kinds.filter((n) => n.endsWith('Panel')))
+      assert.deepEqual([...new Set(list.flatMap((t) => t.tail.ru ?? []))], [channels < 9 ? 1 : 2])
+    }
+  })
+  test('a show that has them all is missing none', () => assert.deepEqual(show.missingStarters(seeded), []))
+  test('a show from before gets the ones it lacks, on the cable types it has', () => {
+    const gone = (t) => t.name.startsWith('15pr') || t.name.endsWith('Panel')
+    const before = { cableTypes: seeded.cableTypes.filter((t) => !gone(t)) }
+    const added = show.missingStarters(before)
+    assert.deepEqual(added.map((t) => t.name).sort(), seeded.cableTypes.filter(gone).map((t) => t.name).sort())
+    const after = { cableTypes: [...before.cableTypes, ...added] }
+    assert.deepEqual(show.missingStarters(after), [])
+    for (const t of seeded.cableTypes.filter((x) => x.part === 'Trunk')) {
+      const now = after.cableTypes.find((x) => x.name === t.name)
+      assert.deepEqual([now.channels, tails.tailsFor(after, now.id).map((x) => x.name)], [t.channels, tails.tailsFor(seeded, t.id).map((x) => x.name)])
+    }
+  })
   test('opening the show again changes nothing', () => {
     assert.deepEqual(show.normalizeShow(copy(seeded)).cableTypes, seeded.cableTypes)
   })
@@ -146,11 +169,11 @@ describe('reading connectors from text', () => {
 
 test('bad data in a file is cleaned up', () => {
   const junk = [
-    { id: 'x', name: 'X', part: 'Tail', endB: 'XLR3-M x2', channels: 2, tail: { connectors: [null, { count: 9e9, channels: -1 }], fits: [5, 'a'] } },
+    { id: 'x', name: 'X', part: 'Tail', endB: 'XLR3-M x2', channels: 2, tail: { connectors: [null, { count: 9e9, channels: -1 }], fits: [5, 'a'], ru: 'x' } },
     { id: 'y', name: 'Y', part: 'Tail', tail: 'no' },
   ]
   assert.deepEqual(
     show.normalizeShow({ ...copy(s), cableTypes: junk }).cableTypes.map((t) => t.tail),
-    [{ connectors: [each(200, '')], fits: ['a'] }, { connectors: [each(1, '')], fits: [] }],
+    [{ connectors: [each(200, '')], fits: ['a'], ru: null }, { connectors: [each(1, '')], fits: [], ru: null }],
   )
 })

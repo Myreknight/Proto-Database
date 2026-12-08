@@ -3,6 +3,7 @@
 // the cable and the gear stay in step both ways.
 
 import { fieldKey, type PatchPoint, type PatchReport } from './gear'
+import { panelRack } from './panels'
 import { linkedCables, setTailCells, visibleTails } from './show'
 import { connectorPlace, connectorsAt, tailAt } from './tails'
 import { isSteck } from './stecks'
@@ -100,10 +101,12 @@ export interface FanEnd {
 
 const patchField = (end: End) => (end === 'A' ? 'patchA' : 'patchB')
 
-// The rack a fan end lives in: an interconnect's own rack; for anything else, the rack of
-// the steck rail its end is mounted on, else of the gear its pairs or its From/To already
+// The rack a fan end lives in: the one its panel's in; else an interconnect's own rack; for
+// anything else, the rack of the steck rail its end is mounted on, else of the gear its pairs or its From/To already
 // patch to. A trunk with End A on one rack's steck and End B on another's has a tail in each.
-function fanRack(report: PatchReport, cable: Cable, end: End, count: number): string | null {
+function fanRack(show: Show, report: PatchReport, cable: Cable, end: End, count: number): string | null {
+  const panel = panelRack(show, cable, end)
+  if (panel) return panel.id
   if (cable.deployment === 'interconnect') return cable.rackId
   const at = (field: string) => report.byField.get(fieldKey(cable.id, field))?.gear.rackId ?? null
   if (end === 'A' ? cable.steckA : cable.steckB) {
@@ -135,7 +138,7 @@ export function fanEnds(show: Show, report: PatchReport): FanEnd[] {
         end,
         tail: tailAt(show, cable, end),
         cells,
-        rackId: fanRack(report, cable, end, connectors.length),
+        rackId: fanRack(show, report, cable, end, connectors.length),
       })
     }
   }

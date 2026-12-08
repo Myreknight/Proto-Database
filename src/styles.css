@@ -3556,6 +3556,11 @@ button.add-person.add-role {
   padding-top: 9px;
 }
 
+/* An input has its own space above the number. */
+.tail-types td.num:has(input) {
+  padding-top: 4px;
+}
+
 .tail-fits {
   display: flex;
   align-items: center;

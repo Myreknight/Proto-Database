@@ -1,4 +1,5 @@
 import { gearMatcher } from './match'
+import { endPlace } from './panels'
 import { bundleById, cableRack, steckMount, typeById, visibleTails } from './show'
 import { channelText, connectorsAt, isTrunkRun, tailAt, tailChannels, type EndConnector } from './tails'
 import { plural } from './text'
@@ -249,7 +250,7 @@ export function tailGroups(show: Show, cable: Cable): LabelGroup[] {
     const tail = tailAt(show, cable, end)
     if (!tail) return []
     const key = `${cable.id}-${end}`
-    const where = end === 'A' ? cable.from : cable.to
+    const where = endPlace(show, cable, end)
     const block: BlockLabel = {
       kind: 'block',
       key: `${key}-block`,

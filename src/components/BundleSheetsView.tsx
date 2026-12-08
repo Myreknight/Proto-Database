@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { STEPS, STEP_LABELS, isDone, pieceKey } from '../checklists'
 import { colorName } from '../colors'
+import { endPlace, panelRack } from '../panels'
 import { LETTER, usePrint } from '../printing'
 import { bundleFlags, cableContents, typeById } from '../show'
 import { tailAt } from '../tails'
@@ -81,13 +82,18 @@ function pieceDetails(piece: SheetPiece, bundle: Bundle): string[] {
   return [route, ...stecks, cable.notes.trim()].filter(Boolean)
 }
 
-// The fan or box clipped on at this piece's ends of a trunk, named once when both match.
+// The fan, box or panel clipped on at this piece's ends of a trunk (and the rack a panel's
+// in), named once when both match.
 function tailNames(show: Show, piece: SheetPiece): string {
   const { cable } = piece
-  const a = piece.endA ? tailAt(show, cable, 'A') : undefined
-  const b = piece.endB ? tailAt(show, cable, 'B') : undefined
-  if (a && a.id === b?.id) return `Both ends: ${a.name}`
-  return [a && `A: ${a.name}`, b && `B: ${b.name}`].filter(Boolean).join(' · ')
+  const nameAt = (end: 'A' | 'B') => {
+    const tail = tailAt(show, cable, end)
+    return tail && (panelRack(show, cable, end) ? `${tail.name} ${endPlace(show, cable, end)}` : tail.name)
+  }
+  const a = piece.endA && nameAt('A')
+  const b = piece.endB && nameAt('B')
+  if (a && a === b) return `Both ends: ${a}`
+  return [a && `A: ${a}`, b && `B: ${b}`].filter(Boolean).join(' · ')
 }
 
 interface SheetProps {

@@ -54,11 +54,13 @@ export function connectorsText(list: TailConnectors[]): string {
     .join(' + ')
 }
 
-// "19 × XLR3-M", with the channels when a connector carries several: "2 × NL4 · 4 ch"
+// "19 × XLR3-M", with the channels when a connector carries several ("2 × NL4 · 4 ch"), and
+// a panel's size ("19 × XLR3-F · 2U panel").
 export function tailSummary(tail: CableType): string {
   const list = tail.tail?.connectors ?? []
   const text = list.map((c) => `${c.count} × ${c.connector.trim() || '?'}`).join(' + ')
-  return list.some((c) => c.channels > 1) ? `${text} · ${total(list)} ch` : text
+  const ru = tail.tail?.ru
+  return [text, list.some((c) => c.channels > 1) && `${total(list)} ch`, ru && `${ru}U panel`].filter(Boolean).join(' · ')
 }
 
 // A tail with these connectors (its channel count and End B follow).
@@ -67,13 +69,16 @@ export function withConnectors(type: CableType, connectors: TailConnectors[]): C
     ...type,
     channels: Math.max(1, total(connectors)),
     endB: connectorsText(connectors),
-    tail: { connectors, fits: type.tail?.fits ?? [] },
+    tail: { connectors, fits: type.tail?.fits ?? [], ru: type.tail?.ru ?? null },
   }
 }
 
+// The tail's height in rack units, which makes it a panel (null: not one).
+export const withRu = (type: CableType, ru: number | null): CableType => (type.tail ? { ...type, tail: { ...type.tail, ru } } : type)
+
 // Goes on a cable type. The first one a tail fits also says what it plugs in with.
 export function fitTail(show: Types, tail: CableType, typeId: string): CableType {
-  const spec = tail.tail ?? { connectors: [], fits: [] }
+  const spec = tail.tail ?? { connectors: [], fits: [], ru: null }
   if (spec.fits.includes(typeId)) return tail
   return { ...tail, endA: tail.endA.trim() || (typeOf(show, typeId)?.endB ?? ''), tail: { ...spec, fits: [...spec.fits, typeId] } }
 }
@@ -92,7 +97,7 @@ export function newTail(show: Types, fits: string[] = []): CableType {
     endB: '',
     lengths: [],
     notes: '',
-    tail: { connectors: [{ count: 1, connector: '', channels: 1 }], fits: [] },
+    tail: { connectors: [{ count: 1, connector: '', channels: 1 }], fits: [], ru: null },
   }
   return fits.reduce((tail, id) => fitTail(show, tail, id), blank)
 }
@@ -207,7 +212,9 @@ export function connectorsFromText(endB: string, channels: number): TailConnecto
 
 // Reads a tail from a saved show; null for any other part. `fits` is undefined for one
 // saved before tails listed what they fit (see fitsFromBefore).
-export function normalizeTail(type: Partial<CableType>): { connectors: TailConnectors[]; fits: string[] | undefined } | null {
+export function normalizeTail(
+  type: Partial<CableType>,
+): { connectors: TailConnectors[]; fits: string[] | undefined; ru: number | null } | null {
   if (type.part !== 'Tail') return null
   const raw: Partial<TailSpec> = type.tail && typeof type.tail === 'object' ? type.tail : {}
   const connectors = Array.isArray(raw.connectors)
@@ -222,6 +229,7 @@ export function normalizeTail(type: Partial<CableType>): { connectors: TailConne
   return {
     connectors: connectors.length ? connectors : connectorsFromText(type.endB ?? '', whole(type.channels, 1)),
     fits: Array.isArray(raw.fits) ? raw.fits.filter((id) => typeof id === 'string') : undefined,
+    ru: typeof raw.ru === 'number' && raw.ru > 0 ? raw.ru : null,
   }
 }
 

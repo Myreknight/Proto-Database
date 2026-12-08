@@ -5,7 +5,7 @@ import { gearMatcher } from './match'
 import { gearModelOf, gearRu, modelKey, newModel } from './models'
 import { layoutFromCsv, layoutToCsv, parseSwitchRows } from './network'
 import { expandPorts, findPort, portKey, portKeys, portsAfter, textSeries } from './ports'
-import { frontRowsUsed, placeGear, placeUnplaced } from './racking'
+import { frontRowsUsed, placeGear, placeUnplaced, rackable } from './racking'
 import { ensureRack, rackById, starterModelRows, steckMount, typeById, visibleTails } from './show'
 import { compareText } from './sorting'
 import { connectorInfo, genericIn, isSteck, quarterRoom, steckPorts, steckSummary, tailRoom } from './stecks'
@@ -58,8 +58,9 @@ export function gearNames(show: Pick<Show, 'gear'>): string[] {
   return [...names].sort(compareText)
 }
 
+// What's in a rack, panels included.
 export function rackGear(show: Show, rackId: string): Gear[] {
-  return show.gear.filter((g) => g.rackId === rackId)
+  return rackable(show).filter((g) => g.rackId === rackId)
 }
 
 // Rack units the gear in a rack takes up, counting a bulk line's quantity.

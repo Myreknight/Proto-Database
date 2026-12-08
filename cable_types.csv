@@ -14,8 +14,10 @@ XLR3 Turnaround M-M,Adapter,XLR3-M,XLR3-M,,
 9pr Mult,Trunk,Multipin,Multipin,25;50;75;100;150;200;250,
 11pr Mult,Trunk,Multipin,Multipin,25;50;75;100;150;200;250,
 12pr Mult,Trunk,Multipin,Multipin,25;50;75;100;150;200;250,e.g. DT12
+15pr Mult,Trunk,Multipin,Multipin,25;50;75;100;150;200;250,
 16pr Mult,Trunk,Multipin,Multipin,25;50;75;100;150;200;250,
 19pr Mult,Trunk,Multipin,Multipin,25;50;75;100;150;200;250,
+8pr AES Mult,Trunk,Multipin,Multipin,25;50;75;100;150;200;250,110 ohm. 8 AES lines = 16 audio channels
 RG6,Cable,BNC,BNC,5;10;15;25;50;100;150;200;250,
 NL2,Cable,NL2,NL2,5;10;15;25;50;100;150;200;250,
 NL4,Trunk,NL4,NL4,5;10;15;25;50;100;150;200;250,2 circuits (1+/1- and 2+/2-)

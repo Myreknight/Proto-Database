@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
 import type { Update } from '../App'
-import { mergeCableTypes, tailsFromCsv, tailsToCsv } from '../csv'
+import { mergeCableTypes, parseRu, tailsFromCsv, tailsToCsv } from '../csv'
 import { newId } from '../ids'
-import { typeById, typeUsage } from '../show'
+import { missingStarters, typeById, typeUsage } from '../show'
 import { compareText } from '../sorting'
-import { fitTail, newTail, runTypes, tailChannels, tailsIn, unfitTail, withConnectors } from '../tails'
+import { fitTail, newTail, runTypes, tailChannels, tailsIn, unfitTail, withConnectors, withRu } from '../tails'
 import { found, plain, plural, repeated, sameText } from '../text'
 import type { CableType, Show, TailConnectors } from '../types'
 import { EditableTable } from './EditableTable'
@@ -65,8 +65,8 @@ function FitInput({ types, empty, label, onAdd }: { types: CableType[]; empty: b
   )
 }
 
-// The show's tails: the fans and boxes that clip onto cable ends. Each says which cable types
-// it fits and what's on it, and a cable picks from the ones that fit it.
+// The show's tails: the fans, boxes and panels that clip onto cable ends. Each says which
+// cable types it fits and what's on it, and a cable picks from the ones that fit it.
 export function TailsView({ show, update, fits, onFits }: Props) {
   const [query, setQuery] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
@@ -75,13 +75,16 @@ export function TailsView({ show, update, fits, onFits }: Props) {
   const tails = tailsIn(show)
   const runs = runTypes(show)
 
+  const starters = useMemo(() => missingStarters({ cableTypes: show.cableTypes }), [show.cableTypes])
+  const starterTails = tailsIn({ cableTypes: starters }).length
+
   const taken = useMemo(() => repeated(show.cableTypes.map((t) => t.name)), [show.cableTypes])
 
   const filterType = typeById(show, fits || null)
   const fitNames = (t: CableType) => (t.tail?.fits ?? []).flatMap((id) => typeById(show, id)?.name ?? [])
   const rows = tails.filter((t) => {
     if (filterType && !t.tail?.fits.includes(filterType.id) && t.id !== newTailId) return false
-    return found(query, [t.name, t.endA, t.endB, t.notes, ...fitNames(t)])
+    return found(query, [t.name, t.endA, t.endB, t.notes, t.tail?.ru ? 'panel' : '', ...fitNames(t)])
   })
 
   const patch = (id: string, fn: (t: CableType, s: Show) => CableType) =>
@@ -107,6 +110,12 @@ export function TailsView({ show, update, fits, onFits }: Props) {
   const remove = (tail: CableType) => {
     if (!confirm(`Delete the tail "${tail.name || 'unnamed'}"?`)) return
     update((s) => ({ ...s, cableTypes: s.cableTypes.filter((t) => t.id !== tail.id) }))
+  }
+
+  const addStarters = () => {
+    update((s) => ({ ...s, cableTypes: [...s.cableTypes, ...starters] }))
+    const types = starters.length - starterTails
+    setNotice(`Added ${plural(starterTails, 'starter tail')}${types ? ` and ${plural(types, 'cable type')}` : ''}.`)
   }
 
   const importCsv = (text: string) => {
@@ -143,6 +152,13 @@ export function TailsView({ show, update, fits, onFits }: Props) {
               ))}
           </select>
         }
+        actions={
+          starterTails > 0 && (
+            <button onClick={addStarters} title={`Adds ${plural(starterTails, 'tail')} from the starter list. The ones you have stay as they are.`}>
+              Update from starter list
+            </button>
+          )
+        }
         onImport={importCsv}
         onExport={() => tailsToCsv(show)}
         show={show}
@@ -151,8 +167,9 @@ export function TailsView({ show, update, fits, onFits }: Props) {
         onNotice={setNotice}
         legend={
           <>
-            A tail is a fan, box or floor box that clips onto a cable's end. Say which cable types it <strong>fits</strong> and what's on
-            it. Cables of those types can pick it for either end, and take their channels from it.
+            A tail is a fan, box or panel that goes on a cable's end. Say which cable types it <strong>fits</strong> and what's on it.
+            Cables of those types can pick it for either end, and take their channels from it. A panel that mounts in a rack needs a{' '}
+            <strong>Panel RU</strong> too; pick its rack on the cable.
           </>
         }
         className="tail-types"
@@ -165,6 +182,9 @@ export function TailsView({ show, update, fits, onFits }: Props) {
               Ch
             </th>
             <th title="The connector that plugs into the cable">Plugs in with</th>
+            <th className="num" title="For a panel that mounts in a rack: how many rack units tall. Blank for a fan or a box.">
+              Panel RU
+            </th>
             <th>Notes</th>
             <th className="num">Used</th>
             <th />
@@ -263,6 +283,16 @@ export function TailsView({ show, update, fits, onFits }: Props) {
                   value={t.endA}
                   aria-label="Plugs in with"
                   onChange={(e) => patch(t.id, (x) => ({ ...x, endA: e.target.value }))}
+                />
+              </td>
+              <td className="num">
+                <input
+                  className="count-input"
+                  type="number"
+                  min="1"
+                  aria-label={`Rack units tall, if ${name} is a panel`}
+                  value={t.tail?.ru ?? ''}
+                  onChange={(e) => patch(t.id, (x) => withRu(x, parseRu(e.target.value)))}
                 />
               </td>
               <td>

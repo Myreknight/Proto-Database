@@ -104,8 +104,13 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
     showSteck(steck.id)
   }
 
-  // Clicking a unit opens it in Gear; clicking a steck rail goes to it here.
-  const openItem = (id: string) => (show.gear.find((g) => g.id === id)?.steck ? showSteck(id) : onOpenGear(id))
+  // Clicking a unit opens it in Gear, and a panel its cable; clicking a steck rail goes to it here.
+  const openItem = (id: string) => {
+    const item = gear.find((g) => g.id === id)
+    if (item?.panel) onOpenCable(item.panel.cableId)
+    else if (item?.steck) showSteck(id)
+    else onOpenGear(id)
+  }
 
   const remove = () => {
     if (!confirm(rackDeleteMessage(show, rack))) return
@@ -200,8 +205,8 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
                   <RackDrawing drawing={flow} label={`${rack.name} flow`} onOpenGear={openItem} scale={20} />
                 </div>
                 <p className="muted small">
-                  How cables run in and out of the rack: between its gear, to its steck slots, and out to each bundle's
-                  line. Arrows run from each cable's End A to End B. Click a box to open that gear.
+                  How cables run in and out of the rack: between its gear, to its panels and steck slots, and out to each
+                  bundle's line. Arrows run from each cable's End A to End B. Click a box to open that gear.
                 </p>
               </>
             ) : (
@@ -261,7 +266,7 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
                         <button
                           className="link"
                           onClick={() => openItem(g.id)}
-                          title={g.steck ? 'Go to this steck' : 'Open in Gear'}
+                          title={g.steck ? 'Go to this steck' : g.panel ? 'Open its cable' : 'Open in Gear'}
                         >
                           {label}
                         </button>
