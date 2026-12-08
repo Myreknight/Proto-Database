@@ -10,12 +10,15 @@ import {
   joinRack,
   linkCable,
   linkedCables,
+  matchChannels,
+  matchNames,
   moveInLink,
   newCable,
   rackById,
+  renameCable,
   setCableColor,
+  setChannels,
   unlinkCable,
-  setTailCells,
   steckMount,
   type TailField,
   typeById,
@@ -24,9 +27,10 @@ import {
 } from '../show'
 import { DEPLOYMENTS, type Cable, type Deployment, type Show } from '../types'
 import { CABLE_COLORS, colorName } from '../colors'
-import { categoryById, fieldKey, gearLabel, patchSeries, type PatchPoint, type PatchReport } from '../gear'
+import { categoryById, fieldKey, gearLabel, patchSeries, renamePanelLinks, type PatchPoint, type PatchReport } from '../gear'
 import { fieldKeys } from '../keyboard'
-import { panelAt, panelId, panelRack } from '../panels'
+import { panelAt, panelId, panelPlace, panelRack } from '../panels'
+import { farEnd } from '../patching'
 import { continueSeries, textSeries } from '../ports'
 import { setPanelRack, setTail } from '../racking'
 import { channelText, connectorsAt, runTypes, tailAt, tailsFor, tailSummary, takesTails, type End } from '../tails'
@@ -53,6 +57,8 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
   // Dragging the fill handle (the square at the selection's bottom corner): the cells it
   // starts from and the row it has reached.
   const [fill, setFill] = useState<{ field: TailField; lo: number; hi: number; to: number } | null>(null)
+  // The names, as typing in the name starts, of the cables it renames.
+  const namesAtFocus = useRef<Pick<Cable, 'id' | 'name'>[]>([])
   // A steck end just checked: its rail-and-slot field takes focus once it's drawn.
   const focusSteck = useRef<'A' | 'B' | null>(null)
   useEffect(() => {
@@ -67,7 +73,9 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
   const lengthListId = `lengths-${cable.id}`
   // Ends and patch cells that start with a gear name link to that gear (and its port).
   const pointAt = (field: string) => patches.byField.get(fieldKey(cable.id, field))
-  const linkedTo = (p: PatchPoint) => `${gearLabel(p.gear)}${p.port ? ` · ${p.port}` : ''}`
+  const linkedTo = (p: PatchPoint) =>
+    [gearLabel(p.gear), p.gear.panel && p.port ? panelPlace(show, p.gear, p.port) : p.port].filter(Boolean).join(' · ')
+  const openTitle = (p: PatchPoint) => (p.gear.panel || p.gear.steck ? 'Open its rack' : 'Open in Gear')
   const pointClass = (p: PatchPoint | undefined) => (p ? (p.issue ? 'linked port-issue' : 'linked') : '')
   const pointTitle = (p: PatchPoint | undefined) => {
     if (!p) return undefined
@@ -78,6 +86,12 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
 
   const patch = (fn: (c: Cable, s: Show) => Cable) =>
     update((s) => ({ ...s, cables: s.cables.map((c) => (c.id === cable.id ? fn(c, s) : c)) }))
+
+  const setCells = (field: TailField, rows: number[], values: string[]) => update((s) => setChannels(s, cable.id, field, rows, values))
+
+  // After a change to what channels it has, they take the names its linked cables have.
+  const sameNames = show.info.sameNames
+  const withNames = (s: Show) => (s.info.sameNames ? matchChannels(s, cable.id) : s)
 
   // Switching to interconnect asks which rack it's in. The rack is kept if the cable
   // is switched away and back, so nothing is lost.
@@ -142,8 +156,11 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
   }
   // A cell's hint says which channels its connector carries, when that's several, and what
   // it is, on an end with more than one kind.
+  // On a panel, the cable plugged into it, and where that goes.
   const patchHint = (field: 'patchA' | 'patchB', i: number, example: string) => {
     const on = connectors[field]
+    const plugged = patches.byGear.get(panelId(cable.id, field === 'patchA' ? 'A' : 'B'))?.find((p) => p.port === `${i + 1}`)
+    if (plugged) return [plugged.cable.name || 'Unnamed', farEnd(show, plugged)].filter(Boolean).join(' → ')
     const hint = [
       on.some((c) => c.connector !== on[0].connector) ? on[i].connector : '',
       on.length > 1 && on.some((c) => c.channels > 1) ? `Ch ${channelText(on[i])}` : '',
@@ -161,7 +178,7 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
     const selected = cellRows(sel.field, range.lo, range.hi)
     const rows = values.length === 1 ? selected : cellRows(sel.field, range.lo).slice(0, Math.max(selected.length, values.length))
     const list = values.length === 1 ? Array(rows.length).fill(values[0]) : values
-    patch((c, s) => setTailCells(s, c, sel.field, rows, list))
+    setCells(sel.field, rows, list)
   }
 
   // ⌘D: fills the selection down from its top cell, stepping through the unit's ports
@@ -170,8 +187,8 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
     if (!sel || !range) return
     const rows = cellRows(sel.field, range.lo, range.hi)
     if (rows.length < 2) return
-    const values = patchSeries(show, tails[rows[0]][sel.field], rows.length)
-    patch((c, s) => setTailCells(s, c, sel.field, rows, values))
+    const values = patchSeries(show, cable, tails[rows[0]][sel.field], rows.length)
+    setCells(sel.field, rows, values)
   }
 
   const rangeText = () =>
@@ -191,7 +208,7 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
   const fillValues = (field: TailField, lo: number, hi: number, to: number) => {
     const seeds = cellRows(field, lo, hi).map((r) => tails[r][field])
     const rows = cellRows(field, hi + 1, to)
-    const single = field === 'name' ? textSeries : (text: string, n: number) => patchSeries(show, text, n)
+    const single = field === 'name' ? textSeries : (text: string, n: number) => patchSeries(show, cable, text, n)
     return { rows, values: continueSeries(seeds, rows.length, single) }
   }
 
@@ -230,7 +247,7 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
         if (!fill) return
         if (fill.to > fill.hi) {
           const { rows, values } = fillValues(fill.field, fill.lo, fill.hi, fill.to)
-          patch((c, s) => setTailCells(s, c, fill.field, rows, values))
+          setCells(fill.field, rows, values)
           setSel({ field: fill.field, anchor: fill.lo, focus: fill.to })
         }
         setFill(null)
@@ -271,7 +288,7 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
           }
           onChange={(e) => {
             setSel({ field, anchor: i, focus: i })
-            patch((c, s) => setTailCells(s, c, field, [i], [e.target.value]))
+            setCells(field, [i], [e.target.value])
           }}
           onPaste={(e) => {
             const lines = e.clipboardData.getData('text').split(/\r?\n/)
@@ -279,7 +296,7 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
             if (!multi && lines.length < 2) return
             e.preventDefault()
             if (multi) fillRange(lines.map((l) => l.trim()))
-            else patch((c, s) => setTailCells(s, c, field, cellRows(field, i), lines.map((l) => l.trim())))
+            else setCells(field, cellRows(field, i), lines.map((l) => l.trim()))
           }}
           onCopy={(e) => {
             if (!multi) return
@@ -325,7 +342,7 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
     const category = categoryById(show, p.gear.categoryId)?.name
     return (
       <>
-        <button type="button" className="gear-link" onClick={() => onOpenGear(p.gear.id)} title="Open in Gear">
+        <button type="button" className="gear-link" onClick={() => onOpenGear(p.gear.id)} title={openTitle(p)}>
           Linked to {linkedTo(p)}
           {category && <span className="muted"> · {category}</span>}
         </button>
@@ -364,7 +381,12 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
   }
   const linkable = show.cables.filter((c) => c.id !== cable.id && !path.some((p) => p.id === c.id))
 
-  const addLinked = (otherId: string) => update((s) => linkCable(s, cable.id, otherId))
+  // After some cables are renamed, what plugs into their panels goes along.
+  const renamed = (was: Pick<Cable, 'id' | 'name'>[], next: Show) => was.reduce((s, c) => renamePanelLinks(s, c.id, c.name), next)
+
+  // It takes this cable's name.
+  const addLinked = (otherId: string) =>
+    update((s) => renamed(s.cables.filter((c) => c.id === otherId || path.some((p) => p.id === c.id)), linkCable(s, cable.id, otherId)))
 
   // A fresh cable of the same type that joins this path, opened in the editor.
   const newLinked = () => {
@@ -374,10 +396,11 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
   }
 
   const applyNameToLinked = () =>
-    update((s) => ({
-      ...s,
-      cables: s.cables.map((c) => (path.some((p) => p.id === c.id) ? { ...c, name: cable.name } : c)),
-    }))
+    update((s) => {
+      const ids = new Set(path.map((c) => c.id))
+      const next = sameNames ? matchNames(s, cable.id) : { ...s, cables: s.cables.map((c) => (ids.has(c.id) ? { ...c, name: cable.name } : c)) }
+      return renamed(s.cables.filter((c) => ids.has(c.id)), next)
+    })
 
   const duplicate = () => {
     const copy = duplicateCable(cable)
@@ -401,13 +424,19 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
             autoFocus={!cable.name}
             value={cable.name}
             placeholder="e.g. Speaker Main"
-            onChange={(e) => patch((c) => ({ ...c, name: e.target.value }))}
+            onFocus={() => (namesAtFocus.current = sameNames && path.length ? path : [cable])}
+            onBlur={() => {
+              const was = namesAtFocus.current
+              namesAtFocus.current = []
+              if (was.some((c) => c.id === cable.id && c.name.trim() !== cable.name.trim())) update((s) => renamed(was, s))
+            }}
+            onChange={(e) => update((s) => renameCable(s, cable.id, e.target.value))}
           />
         </label>
 
         <label className="field">
           <span>Type</span>
-          <select value={cable.typeId} onChange={(e) => patch((c, s) => withType(s, c, e.target.value))}>
+          <select value={cable.typeId} onChange={(e) => update((s) => withNames({ ...s, cables: s.cables.map((c) => (c.id === cable.id ? withType(s, c, e.target.value) : c)) }))}>
             {!type && <option value={cable.typeId}>Missing type</option>}
             {(['Trunk', 'Cable'] as const).map((part) => (
               <optgroup key={part} label={part === 'Trunk' ? 'Trunks (take tails)' : 'Cables'}>
@@ -441,7 +470,7 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
                       <span className="clip-label" title={label}>
                         {label}
                       </span>
-                      <select value={tail?.id ?? ''} onChange={(e) => update((s) => setTail(s, cable.id, end, e.target.value || null))}>
+                      <select value={tail?.id ?? ''} onChange={(e) => update((s) => withNames(setTail(s, cable.id, end, e.target.value || null)))}>
                         <option value="">None</option>
                         {/* One that's on already stays, even if it no longer fits. */}
                         {tail && !fitting.includes(tail) && <option value={tail.id}>{tail.name}</option>}
@@ -634,7 +663,7 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
                       onChange={(e) => patch((c) => ({ ...c, [atKey]: e.target.value }))}
                     />
                     {point && (
-                      <button type="button" className="gear-link" onClick={() => onOpenGear(point.gear.id)} title="Open in Gear">
+                      <button type="button" className="gear-link" onClick={() => onOpenGear(point.gear.id)} title={openTitle(point)}>
                         {linkedTo(point)}
                         {steckRack && <span className="muted"> · {steckRack.name || 'Unnamed rack'}</span>}
                       </button>
@@ -653,7 +682,9 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
         {path.length > 0 ? (
           <>
             <p className="muted small">
-              One signal path. Cables join with this cable's name and color; names can be changed, and the color stays shared.
+              {sameNames
+                ? 'One signal path. Cables in it share a name, a color, and channel names when they have as many channels.'
+                : "One signal path. Cables join with this cable's name and color; names can be changed, and the color stays shared."}
             </p>
             <ol className="link-path">
               {path.map((c, i) => (
@@ -709,8 +740,11 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
             ))}
           </select>
           <button onClick={newLinked}>+ New linked cable</button>
-          {path.length > 0 && (
-            <button onClick={applyNameToLinked} title="Give every cable in this path this cable's name">
+          {path.length > 0 && (!sameNames || matchNames(show, cable.id) !== show) && (
+            <button
+              onClick={applyNameToLinked}
+              title={`Give every cable in this path this cable's name${sameNames ? ', and channel names' : ''}`}
+            >
               Apply name to linked
             </button>
           )}

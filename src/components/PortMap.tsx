@@ -8,6 +8,8 @@ interface Props {
   show: Show
   gear: Gear
   points: PatchPoint[]
+  // What to call a port, when it isn't its own name.
+  label?: (port: string) => string
   onPick: (target: PatchTarget) => void
   onOpenCable: (id: string) => void
 }
@@ -28,7 +30,7 @@ export function PointLink({ point, onOpenCable }: { point: PatchPoint; onOpenCab
 // A unit's ports and what's patched to each. Clicking a port (or Enter on it) patches an
 // interconnect or a tail there. The list is one Tab stop; the arrow keys move through it.
 // (Stecks have their own editor on the rack page.)
-export function PortMap({ show, gear, points, onPick, onOpenCable }: Props) {
+export function PortMap({ show, gear, points, label = (port) => port, onPick, onOpenCable }: Props) {
   const [at, setAt] = useState(0)
   const ports = gearPorts(show, gear)
   const onPort = new Map<string, PatchPoint[]>()
@@ -82,7 +84,7 @@ export function PortMap({ show, gear, points, onPick, onOpenCable }: Props) {
         const here = onPort.get(portKey(port)) ?? []
         return (
           <li key={port} className={here.length > 1 ? 'clash' : here.length ? undefined : 'free'}>
-            {pick({ gear, port }, port, 'port-name', `Patch an interconnect or a tail to ${port}`)}
+            {pick({ gear, port }, label(port), 'port-name', `Patch an interconnect or a tail to ${label(port)}`)}
             <span className="port-use">{uses(here)}</span>
           </li>
         )

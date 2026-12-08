@@ -34,6 +34,7 @@ import { makeAndModel } from '../text'
 import type { Rack, RackSide, RackSlot, Show } from '../types'
 import { GearPickerDialog } from './GearPickerDialog'
 import { SteckRail } from './SteckRail'
+import { RackPanel } from './RackPanel'
 import { RackDrawing } from './RackDrawing'
 
 interface Props {
@@ -62,6 +63,7 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
   const over = rack.size != null && placed.some((p) => topOf(p) > rack.size!)
   // This rack's steck rails, and how many cable ends marked Steck aren't on any rail yet.
   const stecks = gear.filter(isSteck)
+  const panels = gear.filter((g) => g.panel)
   const report = useMemo(() => patchReport(show), [show])
   const waiting = steckEnds(show, report).filter((e) => !e.on).length
   // Listed top to bottom by where they sit; gear with no spot yet comes last.
@@ -386,6 +388,18 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
           {stecks.map((steck) => (
             <SteckRail key={steck.id} show={show} steck={steck} report={report} update={update} onOpenCable={onOpenCable} />
           ))}
+
+          {panels.length > 0 && (
+            <>
+              <h3>
+                Panels <span className="muted">({panels.length})</span>
+              </h3>
+              <p className="muted small">Open one to plug interconnects into its connectors.</p>
+              {panels.map((panel) => (
+                <RackPanel key={panel.id} show={show} panel={panel} report={report} update={update} onOpenCable={onOpenCable} />
+              ))}
+            </>
+          )}
 
           <h3>
             Interconnects <span className="muted">({cables.length})</span>

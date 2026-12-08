@@ -202,6 +202,20 @@ export function ShowSetupView({ show, update }: { show: Show; update: Update }) 
           </div>
         </section>
 
+        <section className="setup-card cables-card">
+          <h3>Cables</h3>
+          <label className="check">
+            <input type="checkbox" checked={info.sameNames} onChange={(e) => patchInfo({ sameNames: e.target.checked })} />
+            <span>
+              Use the same name on linked cables and both sides of a steck
+              <small className="muted">
+                Renaming a linked cable renames the rest, channel names too. A steck quarter warns you when its two sides
+                have different names.
+              </small>
+            </span>
+          </label>
+        </section>
+
         <section className="setup-card team-card">
           <h3>Audio team</h3>
           <div className="role-toggles" role="group" aria-label="Roles on this show">

@@ -160,3 +160,110 @@ describe('where it shows up', () => {
     assert.deepEqual(labels.tailGroups(on, cable(on))[0].labels[0].lines, ['19pr 2U', 'Amp Room'])
   })
 })
+
+describe('plugging an interconnect into one', () => {
+  const XLR = T('XLR3').id
+  const jumper = (id, from, to, more = {}) => show.newCable(racked, { id, name: id, typeId: XLR, deployment: 'interconnect', rackId: 'Amp Rack', from, to, ...more })
+  const plus = (s, ...cables) => ({ ...s, cables: [...s.cables, ...cables] })
+  const report = (s) => gear.patchReport(s)
+  const onEnd = (s, cableId, field = 'from') => {
+    const p = report(s).byField.get(gear.fieldKey(cableId, field))
+    return p && [p.gear.id, p.port]
+  }
+  const link = (from, more, s = racked) => onEnd(plus(s, jumper('j', from, '', more)), 'j')
+  const texts = (s, rack = 0) => flow.rackFlow(s, s.racks[rack])?.texts.map((t) => t.text)
+  const patch = (s, values) => ({ ...s, cables: s.cables.map((c) => (c.id === 'mult' ? show.setTailCells(s, c, 'patchB', values.map((_, i) => i), values) : c)) })
+
+  test('by its cable and the connector', () => {
+    for (const text of ['HL Mult · 3', 'hl mult 3', 'HL Mult #3', 'HL Mult-3']) assert.deepEqual(link(text), [id, '3'], text)
+  })
+  test('anything else is just a place', () => {
+    for (const text of ['HL Mult', 'HL Mult Left', 'HL Mult · 5', 'HL Mult 2 · 1', 'HL Mult3']) assert.equal(link(text), undefined, text)
+    assert.ok(show.locations(plus(racked, jumper('j', 'HL Mult Left', ''))).includes('HL Mult Left'))
+    assert.ok(!show.locations(plus(racked, jumper('j', 'HL Mult · 3', ''))).includes('HL Mult · 3'))
+  })
+  test("not into its own", () => {
+    const s = { ...racked, cables: racked.cables.map((c) => (c.id === 'mult' ? { ...c, from: 'HL Mult · 3' } : c)) }
+    assert.equal(onEnd(s, 'mult'), undefined)
+  })
+  test("a cable with one on each end: the interconnect's is in its rack", () => {
+    const both = racking.setPanelRack(racking.setTail(racked, 'mult', 'A', twoU.id), 'mult', 'A', 'FOH Rack')
+    assert.deepEqual(link('HL Mult · 3', {}, both), [id, '3'])
+    assert.deepEqual(link('HL Mult · 3', { rackId: 'FOH Rack' }, both), [panels.panelId('mult', 'A'), '3'])
+  })
+  test('gear with the same name, or a longer one, comes first', () => {
+    const also = (name) => ({ ...racked, gear: [...racked.gear, gear.newGear({ id: 'g', name })] })
+    assert.deepEqual(link('HL Mult · 3', {}, also('HL Mult')), ['g', '3'])
+    assert.deepEqual(link('HL Mult 3 · 1', {}, also('HL Mult 3')), ['g', '1'])
+    assert.deepEqual(link('HL Mult · 3', {}, also('HL')), [id, '3'])
+  })
+  test('the free ones are suggested', () => {
+    const free = (s) => report(s).freePorts.filter((p) => p.startsWith('HL Mult'))
+    assert.deepEqual(free(racked), ['HL Mult · 1', 'HL Mult · 2', 'HL Mult · 3', 'HL Mult · 4'])
+    assert.deepEqual(free(plus(racked, jumper('j', 'HL Mult · 3', ''))), ['HL Mult · 1', 'HL Mult · 2', 'HL Mult · 4'])
+  })
+  test('filling down goes through them', () => {
+    assert.deepEqual(gear.patchSeries(racked, cable(racked, 'inter'), 'HL Mult · 2', 3), ['HL Mult · 2', 'HL Mult · 3', 'HL Mult · 4'])
+  })
+
+  test('two on one connector warn, on the Racks tab', () => {
+    const r = report(plus(racked, jumper('j1', 'HL Mult · 3', ''), jumper('j2', 'HL Mult · 3', '')))
+    assert.deepEqual([r.issues, r.rackIssues], [0, 2])
+  })
+  test('the patch cell can say where it goes', () => {
+    const s = plus(patch(racked, ['Amp 1 · In 1', 'Amp 1 · In 2']), jumper('j1', 'HL Mult · 1', 'Amp 1 · In 1'))
+    assert.deepEqual([report(s).issues, report(s).rackIssues], [0, 0])
+    const wrong = plus(patch(racked, ['Amp 1 · In 1']), jumper('j1', 'HL Mult · 1', 'Amp 1 · In 2'))
+    assert.equal(report(wrong).byField.get(gear.fieldKey('mult', 'patchB-0')).issue, 'j1 on this connector goes to Amp 1 · In 2')
+    const other = plus(patch(racked, ['Amp 1 · In 1']), jumper('j1', 'HL Mult · 2', 'Amp 1 · In 1'))
+    assert.equal(report(other).issues, 2)
+  })
+  test("where the far end goes", () => {
+    const far = (c) => patching.farEnd(plus(racked, c), report(plus(racked, c)).byGear.get(id)[0])
+    assert.equal(far(jumper('j', 'HL Mult · 1', 'Amp 1 · In 1')), 'Amp 1 · In 1')
+    assert.equal(far(jumper('j', 'Amp 1 · In 1', 'HL Mult · 1')), 'Amp 1 · In 1')
+    const fan = jumper('j', '', 'Desk', { typeId: T('DB25 to XLR3-M').id, tails: [] })
+    assert.equal(far(show.setTailCells(racked, { ...fan, from: 'Desk', to: '' }, 'patchB', [2], ['HL Mult · 1'])), 'Desk')
+  })
+
+  test('renaming its cable takes them along', () => {
+    const s = plus(racked, jumper('j', 'HL Mult · 1', 'HL Mult Left'), jumper('k', 'Amp 1 · In 1', 'hl mult #2'))
+    const renamed = { ...s, cables: s.cables.map((c) => (c.id === 'mult' ? { ...c, name: 'HR Mult' } : c)) }
+    const now = gear.renamePanelLinks(renamed, 'mult', 'HL Mult')
+    assert.deepEqual([cable(now, 'j').from, cable(now, 'j').to, cable(now, 'k').to], ['HR Mult · 1', 'HL Mult Left', 'HR Mult #2'])
+  })
+  test("from the panel's side: it joins the rack the panel's in", () => {
+    const s = plus(racked, jumper('j', '', '', { rackId: 'FOH Rack' }))
+    const now = cable(patching.plugEnd(s, 'j', 'A', { gear: panels.panelUnits(s)[0], port: '4' }), 'j')
+    assert.deepEqual([now.from, now.rackId], ['HL Mult · 4', 'Amp Rack'])
+  })
+  test("one that isn't in a rack can be plugged into too", () => assert.deepEqual(link('HL Mult · 3', {}, on), [id, '3']))
+
+  test('the flow draws it from the panel to the gear, inside the rack', () => {
+    const t = texts(plus(racked, jumper('Jump', 'HL Mult · 3', 'Amp 1 · In 1')))
+    for (const text of ['HL Mult · 19pr 2U', '#3', 'Amp 1 · d Amp', 'In 1', 'Jump']) assert.ok(t.includes(text), `${text} in ${t.join(' | ')}`)
+    assert.ok(!t.includes('Outside the rack'))
+  })
+  test('its connectors and ports are in order, whatever order the cables are in', () => {
+    const t = texts(plus(racked, jumper('J', 'HL Mult · 4', 'Amp 1 · In 4'), jumper('K', 'HL Mult · 2', 'Amp 1 · In 1')))
+    assert.deepEqual(t.filter((x) => /^#|^In /.test(x)), ['In 1', 'In 4', '#2', '#4'])
+  })
+  test('with nothing on its other end, it says so', () => {
+    const t = texts(plus(racked, jumper('Jump', 'HL Mult · 3', '')))
+    assert.ok(t.includes('Not patched yet') && !t.includes('Outside the rack'), t.join(' | '))
+  })
+  test("the mult's own patch to the same port isn't drawn as well", () => {
+    const t = texts(plus(patch(racked, ['Amp 1 · In 1', 'Amp 1 · In 2']), jumper('Jump', 'Amp 1 · In 1', 'HL Mult · 1')))
+    assert.deepEqual(t.filter((x) => x === 'Jump' || x === 'HL Mult').sort(), ['HL Mult', 'Jump'])
+  })
+  test('from a panel to a panel, to a steck, and out of the rack', () => {
+    const two = racking.setPanelRack(racking.setTail(racked, 'inter', 'A', twoU.id), 'inter', 'A', 'Amp Rack')
+    const s = { ...two, gear: [...two.gear, gear.newGear({ id: 'sr', name: 'SR 1', rackId: 'Amp Rack', rackU: 1, steck: { ru: 1, generic: [[], [], [], []] } })] }
+    const named = { ...s, cables: s.cables.map((c) => (c.id === 'inter' ? { ...c, name: 'Tie' } : c)) }
+    const drawn = flow.rackFlow(plus(named, jumper('Across', 'HL Mult · 1', 'Tie · 2'), jumper('Steck', 'HL Mult · 2', '', { steckB: true, steckBAt: 'SR 1 · 3' }), jumper('Out', 'Booth', 'Tie · 4')), named.racks[0])
+    const t = drawn.texts.map((x) => x.text)
+    for (const text of ['HL Mult · 19pr 2U', 'Tie · 19pr 2U', '#1', '#2', '#4', 'Across', '3 · Steck', 'Outside the rack', 'Out ← Booth']) assert.ok(t.includes(text), `${text} in ${t.join(' | ')}`)
+    for (const l of drawn.lines) for (const v of [l.x1, l.x2]) assert.ok(v >= 0 && v <= drawn.width, `${JSON.stringify(l)} in ${drawn.width}`)
+    for (const l of drawn.lines) for (const v of [l.y1, l.y2]) assert.ok(v >= 0 && v <= drawn.height, `${JSON.stringify(l)} in ${drawn.height}`)
+  })
+})

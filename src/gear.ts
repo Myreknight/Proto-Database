@@ -1,16 +1,17 @@
 import { cardPorts, cardsIn, isCardModel, uniquePorts } from './cards'
 import { GEAR_MODEL_HEADERS, parseCsv, parseHalfWidth, parseNumbering, parseRu, RU_HEADERS, toCsv, type GearModelRow } from './csv'
 import { newId } from './ids'
-import { gearMatcher } from './match'
+import { gearMatcher, type GearHit } from './match'
 import { gearModelOf, gearRu, modelKey, newModel } from './models'
 import { layoutFromCsv, layoutToCsv, parseSwitchRows } from './network'
+import { panelMatcher, panelUnits } from './panels'
 import { expandPorts, findPort, portKey, portKeys, portsAfter, textSeries } from './ports'
 import { frontRowsUsed, placeGear, placeUnplaced, rackable } from './racking'
 import { ensureRack, rackById, starterModelRows, steckMount, typeById, visibleTails } from './show'
 import { compareText } from './sorting'
 import { connectorInfo, genericIn, isSteck, quarterRoom, steckPorts, steckSummary, tailRoom } from './stecks'
 import { connectorPlace, connectorsAt, tailChannels } from './tails'
-import { makeAndModel, sameText } from './text'
+import { andList, makeAndModel, sameText } from './text'
 import type { Cable, Gear, GearCategory, GearList, GearModel, Show } from './types'
 
 export { gearModelOf, gearRu, modelKey }
@@ -71,6 +72,7 @@ export function rackRu(show: Show, rackId: string): number {
 // A unit's ports: its model's, then those of the cards in its slots (see cards.ts).
 export function gearPorts(show: Show, g: Gear): string[] {
   if (g.steck) return steckPorts()
+  if (g.panel) return g.panel.ports
   const own = expandPorts(gearModelOf(show, g)?.ports ?? '')
   return show.gear.some((c) => c.host?.gearId === g.id) ? uniquePorts([...own, ...cardPorts(show, g)]) : own
 }
@@ -78,6 +80,17 @@ export function gearPorts(show: Show, g: Gear): string[] {
 // The gear cable ends and patch cells can link to: everything but the cards in slots,
 // whose ports belong to the unit they're in.
 export const linkable = (show: Show) => show.gear.filter((g) => !g.host)
+
+// Finds what a cable end or patch cell plugs into: a unit of gear, or a panel's connector.
+// The longer name wins, and gear over a panel with the same one.
+function patchMatcher(show: Show): (text: string, cable?: Cable) => GearHit | undefined {
+  const unit = gearMatcher(linkable(show))
+  const panel = panelMatcher(show)
+  return (text, cable) => {
+    const [a, b] = [unit(text), panel(text, cable)]
+    return b && (!a || b.prefix.length > a.prefix.length) ? b : a
+  }
+}
 
 // Units that share this one's model (and so its ports), including itself.
 export function sameModel(show: Show, g: Gear): Gear[] {
@@ -307,10 +320,12 @@ export interface PatchPoint {
 export interface PatchReport {
   byGear: Map<string, PatchPoint[]>
   byField: Map<string, PatchPoint>
-  // Warnings, counted by plug: on gear ports, and on steck slots.
+  // Warnings, counted by plug: on gear ports, and on what's built into racks (steck slots
+  // and panels).
   issues: number
-  steckIssues: number
-  // "Switch 1 · 3" for every listed port nothing is patched to yet (steck rails aside).
+  rackIssues: number
+  // "Switch 1 · 3" for every listed port, or panel connector, nothing is patched to yet
+  // (steck rails aside).
   freePorts: string[]
   // "SR 1 · 3" for steck rail quarters with room: on the inside (for interconnects), on the
   // outside (for cables from the rest of the world), or empty (for a tail).
@@ -344,14 +359,16 @@ let lastReport: { show: Show; report: PatchReport } | null = null
 
 export function patchReport(show: Show): PatchReport {
   const last = lastReport
-  if (last && (['cables', 'cableTypes', 'gear', 'gearModels'] as const).every((list) => last.show[list] === show[list])) return last.report
+  const same = last && (['cables', 'cableTypes', 'gear', 'gearModels'] as const).every((list) => last.show[list] === show[list])
+  if (same && last.show.info.sameNames === show.info.sameNames) return last.report
   const report = buildPatchReport(show)
   lastReport = { show, report }
   return report
 }
 
 function buildPatchReport(show: Show): PatchReport {
-  const match = gearMatcher(linkable(show))
+  const match = patchMatcher(show)
+  const matchGear = gearMatcher(linkable(show))
   const portLists = new Map<string, string[]>()
   const portsOf = (g: Gear) => {
     let ports = portLists.get(g.id)
@@ -363,7 +380,7 @@ function buildPatchReport(show: Show): PatchReport {
   }
   const points: PatchPoint[] = []
   const add = (cable: Cable, field: string, slot: string, place: string, text: string) => {
-    const hit = match(text)
+    const hit = field.startsWith('steck') ? matchGear(text) : match(text, cable)
     if (!hit) return
     const ports = portsOf(hit.gear)
     let port: string | null = null
@@ -397,6 +414,16 @@ function buildPatchReport(show: Show): PatchReport {
     }
   }
 
+  // The cables on each panel connector, by the connector's own plug. A tail's patch cell can
+  // say where the one on it goes, so the two naming the same port isn't a clash.
+  const onPanel = new Map<string, Set<string>>()
+  for (const p of points) {
+    if (!p.gear.panel || !p.port) continue
+    const plug = `${p.gear.panel.cableId}|${p.gear.panel.end}${Number(p.port) - 1}`
+    onPanel.set(plug, (onPanel.get(plug) ?? new Set()).add(p.cable.id))
+  }
+  const oneRun = (p: PatchPoint, o: PatchPoint) => !!onPanel.get(p.slot)?.has(o.cable.id) || !!onPanel.get(o.slot)?.has(p.cable.id)
+
   // Two connections on one port warn on both, naming the other.
   const onPort = new Map<string, PatchPoint[]>()
   for (const p of points) {
@@ -409,13 +436,29 @@ function buildPatchReport(show: Show): PatchReport {
   for (const list of onPort.values()) {
     if (isSteck(list[0].gear)) {
       steckPortIssues(show, list)
+      if (show.info.sameNames) steckNameIssues(show, list)
       continue
     }
     for (const p of list) {
-      const others = list.filter((o, i) => o.slot !== p.slot && list.findIndex((x) => x.slot === o.slot) === i)
+      const others = list.filter((o, i) => o.slot !== p.slot && !oneRun(p, o) && list.findIndex((x) => x.slot === o.slot) === i)
       if (others.length && !p.issue) {
         const who = others.map((o) => `${o.cable.name || 'Unnamed'} (${o.place})`).join(', ')
         p.issue = `${gearLabel(p.gear)} · ${p.port} is also used by ${who}`
+      }
+    }
+  }
+
+  // A patch cell that says something else than where the cable on its connector goes.
+  if (onPanel.size) {
+    const gearEnds = new Map<string, PatchPoint[]>()
+    for (const p of points) {
+      if (!p.gear.panel && !isSteck(p.gear)) gearEnds.set(p.cable.id, [...(gearEnds.get(p.cable.id) ?? []), p])
+    }
+    const at = (p: PatchPoint) => `${gearLabel(p.gear)}${p.port ? ` · ${p.port}` : ''}`
+    for (const p of points) {
+      const there = p.gear.panel || p.issue ? [] : [...(onPanel.get(p.slot) ?? [])].flatMap((id) => gearEnds.get(id) ?? [])
+      if (there.length && !there.some((o) => at(o) === at(p))) {
+        p.issue = `${there[0].cable.name || 'The cable'} on this connector goes to ${at(there[0])}`
       }
     }
   }
@@ -431,7 +474,7 @@ function buildPatchReport(show: Show): PatchReport {
 
   const freePorts: string[] = []
   const freeSteckSlots: PatchReport['freeSteckSlots'] = { inside: [], outside: [], whole: [] }
-  for (const g of show.gear) {
+  for (const g of [...show.gear, ...panelUnits(show)]) {
     const name = g.name.trim()
     if (!name) continue
     const steck = isSteck(g)
@@ -455,8 +498,9 @@ function buildPatchReport(show: Show): PatchReport {
   }
 
   // Counted by plug, so a From and Patch A cell on the same connector warn once.
-  const warned = (steck: boolean) => new Set(points.filter((p) => p.issue && isSteck(p.gear) === steck).map((p) => p.slot)).size
-  return { byGear, byField, issues: warned(false), steckIssues: warned(true), freePorts, freeSteckSlots }
+  const built = (g: Gear) => isSteck(g) || !!g.panel
+  const warned = (inRacks: boolean) => new Set(points.filter((p) => p.issue && built(p.gear) === inRacks).map((p) => p.slot)).size
+  return { byGear, byField, issues: warned(false), rackIssues: warned(true), freePorts, freeSteckSlots }
 }
 
 const pointEnd = (p: PatchPoint): 'A' | 'B' =>
@@ -515,10 +559,40 @@ function steckPortIssues(show: Show, list: PatchPoint[]) {
   for (const p of list) p.issue ??= issue
 }
 
+// What a point on a steck goes by: its cable, or the channel when it's one of several.
+function steckName(show: Show, p: PatchPoint): string {
+  const patch = /^patch[AB]-(\d+)$/.exec(p.field)
+  const connectors = patch ? connectorsAt(show, p.cable, pointEnd(p)) : []
+  if (connectors.length < 2) return p.cable.name.trim()
+  const c = connectors[Number(patch![1])]
+  return c?.channels === 1 ? (p.cable.tails[c.first]?.name.trim() ?? '') : ''
+}
+
+// Warns when the names on a quarter's inside and outside differ, for a show where they're
+// the same. One with nothing to meet yet, or no name yet, isn't finished rather than wrong.
+function steckNameIssues(show: Show, list: PatchPoint[]) {
+  const side = (face: SteckFace) =>
+    list
+      .filter((p) => steckFaces(show, p).includes(face))
+      .map((p) => ({ p, name: steckName(show, p) }))
+      .filter((x, i, all) => x.name && all.findIndex((o) => o.p.cable.id === x.p.cable.id && o.name === x.name) === i)
+  // Those left over once each is paired with one by its name on the other side.
+  const outside = side('outside')
+  const inside = side('inside').filter((x) => {
+    const at = outside.findIndex((o) => sameText(o.name, x.name))
+    if (at >= 0) outside.splice(at, 1)
+    return at < 0
+  })
+  if (!inside.length || !outside.length) return
+  const names = (of: { name: string }[]) => andList(of.map((x) => x.name))
+  const issue = `${gearLabel(list[0].gear)} · ${list[0].port}: ${names(inside)} inside, but ${names(outside)} outside`
+  for (const { p } of [...inside, ...outside]) p.issue ??= issue
+}
+
 // Filling a patch column down from one cell: the next ports on the same unit when it has
 // a port list ("SB-SL · In 1" → In 2, In 3…), otherwise the next number or letter.
-export function patchSeries(show: Show, text: string, count: number): string[] {
-  const hit = gearMatcher(linkable(show))(text)
+export function patchSeries(show: Show, cable: Cable, text: string, count: number): string[] {
+  const hit = patchMatcher(show)(text, cable)
   if (hit?.rest) {
     const ports = gearPorts(show, hit.gear)
     const found = ports.length ? findPort(ports, hit.rest) : null
@@ -534,18 +608,30 @@ export function patchSeries(show: Show, text: string, count: number): string[] {
 // After a unit (or a steck) is renamed, rewrites the ends, steck slots and patch points
 // that linked to its old name ("Amp 1-A" becomes "Amp 1A-A") so they stay linked.
 export function renameGearLinks(show: Show, gearId: string, oldName: string): Show {
-  const unit = show.gear.find((g) => g.id === gearId)
-  const name = unit?.name.trim() ?? ''
+  const was = { ...show, gear: show.gear.map((g) => (g.id === gearId ? { ...g, name: oldName } : g)) }
+  return moveLinks(show, was, oldName, show.gear.find((g) => g.id === gearId)?.name, (g) => g.id === gearId)
+}
+
+// The same for the panels on a cable, after the cable's renamed.
+export function renamePanelLinks(show: Show, cableId: string, oldName: string): Show {
+  const was = { ...show, cables: show.cables.map((c) => (c.id === cableId ? { ...c, name: oldName } : c)) }
+  return moveLinks(show, was, oldName, show.cables.find((c) => c.id === cableId)?.name, (g) => g.panel?.cableId === cableId)
+}
+
+// Rewrites what linked to something by its old name, going by the show as it was.
+function moveLinks(show: Show, was: Show, oldName: string, newName: string | undefined, renamed: (g: Gear) => boolean): Show {
+  const name = newName?.trim() ?? ''
   const old = oldName.trim()
-  if (!unit || !name || !old || name === old) return show
-  const match = gearMatcher(show.gear.map((g) => (g.id === gearId ? { ...g, name: old } : g)))
-  const swap = (text: string) => {
-    if (match(text)?.gear.id !== gearId) return text
-    const lead = text.length - text.trimStart().length
-    return text.slice(0, lead) + name + text.slice(lead + old.length)
-  }
+  if (!name || !old || name === old) return show
+  const match = patchMatcher(was)
   let changed = false
   const cables = show.cables.map((c) => {
+    const swap = (text: string) => {
+      const hit = match(text, c)
+      if (!hit || !renamed(hit.gear)) return text
+      const lead = text.length - text.trimStart().length
+      return text.slice(0, lead) + name + text.slice(lead + old.length)
+    }
     const from = swap(c.from)
     const to = swap(c.to)
     const steckAAt = swap(c.steckAAt)

@@ -21,8 +21,8 @@ import { switchesOf } from './network'
 import { pickSwitchLabel } from './switchLabels'
 import { isTyping } from './keyboard'
 import { historyReducer, initHistory, now, typingField } from './history'
+import { panelUnits } from './panels'
 import { loadPrintDoc, printDocForTab, storePrintDoc, type PrintDoc } from './printDocs'
-import { rackable } from './racking'
 import {
   bundleLengthMismatchCount,
   flagReversedCount,
@@ -275,9 +275,13 @@ export default function App() {
 
   // Steck rails and panels aren't on the Gear tab, so opening one goes to its rack.
   const openGear = (id: string) => {
-    const built = rackable(show).find((g) => g.id === id && (g.steck || g.panel))
+    const built = [...show.gear, ...panelUnits(show)].find((g) => g.id === id && (g.steck || g.panel))
     if (built?.rackId) {
       openRack(built.rackId)
+      return
+    }
+    if (built?.panel) {
+      openCable(built.panel.cableId)
       return
     }
     setSelectedGearId(id)
@@ -298,8 +302,8 @@ export default function App() {
       id: 'racks',
       label: 'Racks',
       count: show.racks.length,
-      flags: patches.steckIssues,
-      flagTitle: `${plural(patches.steckIssues, 'steck warning')}: a quarter that's over, or a tail too big for its rail`,
+      flags: patches.rackIssues,
+      flagTitle: `${plural(patches.rackIssues, 'rack warning')}: a steck quarter that's over or has different names on its two sides, a tail too big for its rail, or two cables on one panel connector`,
     },
     {
       id: 'gear',
