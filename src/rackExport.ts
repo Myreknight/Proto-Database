@@ -5,10 +5,9 @@ import { gearLabel, gearRu, rackGear } from './gear'
 import { fitText, pdfBytes, PdfPage, type Rgb } from './pdf'
 import { frontRowsUsed, placedIn, rackProblems, topOf } from './racking'
 import { steckSummary } from './stecks'
-import { loadViewSetting, storeViewSetting } from './sorting'
+import { makeAndModel, today } from './text'
 import type { Rack, Show } from './types'
-
-const today = () => new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
+import { loadViewSetting, storeViewSetting } from './viewSettings'
 
 // "Amp Room · 12U rack, 11U used"
 export function rackSummary(show: Show, rack: Rack): string {
@@ -31,8 +30,6 @@ export interface PartRow {
 export function rackParts(show: Show, rack: Rack): PartRow[] {
   const placed = placedIn(show, rack.id).sort((a, b) => topOf(b) - topOf(a) || (a.side === 'front' ? -1 : 1))
   const problems = rackProblems(show, rack)
-  const model = (g: { manufacturer: string; model: string }) =>
-    [g.manufacturer, g.model].map((v) => v.trim()).filter(Boolean).join(' ')
   const rows: PartRow[] = placed.map((p) => {
     const g = p.gear
     const name = g.name.trim()
@@ -41,7 +38,7 @@ export function rackParts(show: Show, rack: Rack): PartRow[] {
       u: p.height > 1 ? `${topOf(p)}–${p.bottom}` : String(p.bottom),
       side: `${p.side === 'front' ? 'Front' : 'Rear'}${p.slot ? ` ${p.slot === 'left' ? 'L' : 'R'}` : ''}`,
       gear: name ? `${name}${g.qty > 1 ? ` ×${g.qty}` : ''}` : g.qty > 1 ? `${g.qty} pcs` : '—',
-      model: g.steck ? steckSummary(g.steck) : model(g),
+      model: g.steck ? steckSummary(g.steck) : makeAndModel(g),
       ru: String(p.height),
       problem: problems.get(g.id) ?? null,
       placed: true,
@@ -54,7 +51,7 @@ export function rackParts(show: Show, rack: Rack): PartRow[] {
       u: '—',
       side: gearRu(show, g) ? 'Unplaced' : 'No size',
       gear: gearLabel(g),
-      model: model(g),
+      model: makeAndModel(g),
       ru: String(gearRu(show, g) ?? ''),
       problem: null,
       placed: false,

@@ -1,7 +1,8 @@
 import { gearLabel } from '../gear'
+import { connectorsText } from '../tails'
+import { plural } from '../text'
 import { ROLES, SCHEDULE, type Gear, type Show, type ShowInfo, type TailConnectors } from '../types'
 import { setIn } from './merge'
-import { connectorsText } from '../tails'
 import { sameValue } from './patch'
 import type { Conflict } from './session'
 
@@ -217,7 +218,7 @@ function describe(show: Show, v: unknown, key: string): string {
     if (key === 'tails') {
       const list = v as { number?: number; name?: string }[]
       const named = list.map((t, i) => `${t.number ?? i + 1}${t.name ? ` ${t.name}` : ''}`)
-      return clip(`${list.length} channel${list.length === 1 ? '' : 's'}: ${named.join(', ')}`)
+      return clip(`${plural(list.length, 'channel')}: ${named.join(', ')}`)
     }
     if (key === 'fits') return clip(v.map((id) => nameOf(show, 'cableTypes', String(id))).join(', '))
     if (key === 'connectors') return clip(connectorsText(v as TailConnectors[]) || '(none)')

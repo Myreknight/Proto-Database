@@ -250,7 +250,8 @@ export function openSession(
     for (const kind of LISTS) {
       const map = items.get(kind)!
       const named = (order![kind] ?? []).filter((id) => map.has(id))
-      const rest = [...map.keys()].filter((id) => !named.includes(id)).sort()
+      const listed = new Set(named)
+      const rest = [...map.keys()].filter((id) => !listed.has(id)).sort()
       raw[kind] = [...named, ...rest].map((id) => ({ ...map.get(id), id }))
     }
     raw.checks = Object.fromEntries(items.get('checks')!)

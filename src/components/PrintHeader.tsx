@@ -14,7 +14,7 @@ export function PrintHeader({ show, title, meta }: { show: Show; title: string; 
         <h1>
           {show.name} · {title}
         </h1>
-        <p>{[show.info.venue, ...meta].filter(Boolean).join(' · ')}</p>
+        <p>{[show.info.venue, ...meta, `Proto Database v${__APP_VERSION__}`].filter(Boolean).join(' · ')}</p>
         {credits.length > 0 && <p className="print-credits">{credits.join(' · ')}</p>}
       </div>
     </header>

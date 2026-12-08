@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { BundlesView } from './components/BundlesView'
 import { CablesView } from './components/CablesView'
 import { CableTypesView } from './components/CableTypesView'
@@ -12,6 +12,7 @@ import { NetworkView } from './components/NetworkView'
 import { RacksView } from './components/RacksView'
 import { ShowSetupView } from './components/ShowSetupView'
 import { MembersDialog } from './components/MembersDialog'
+import { Suggestions } from './components/Suggestions'
 import { TailsView } from './components/TailsView'
 import { MushroomIcon, PixelHud } from './components/PixelDecor'
 import { PresenceBar } from './components/PresenceBar'
@@ -24,16 +25,16 @@ import { cloud, cloudAvailable } from './cloud/firebase'
 import { checkIn, CHECK_IN_MS, checkOut, isHere, peopleHere, sessionId, watchPresence, type Presence } from './cloud/presence'
 import { shareShow } from './cloud/shows'
 import { downloadText, pickTextFile, safeFilename } from './files'
-import { gearNames, patchReport } from './gear'
+import { patchReport } from './gear'
 import { switchesOf } from './network'
 import { pickSwitchLabel } from './switchLabels'
+import { isTyping } from './keyboard'
 import { historyReducer, initHistory, now, typingField } from './history'
 import { loadPrintDoc, printDocForTab, storePrintDoc, type PrintDoc } from './printDocs'
 import {
   bundleLengthMismatchCount,
   flagReversedCount,
   loadStoredShow,
-  locations,
   newCable,
   newShow,
   normalizeShow,
@@ -44,19 +45,12 @@ import { heldStore } from './sync/held'
 import { diffShows } from './sync/patch'
 import { openSession, type Conflict, type Session, type SyncStatus } from './sync/session'
 import { tailsIn } from './tails'
+import { plural } from './text'
 import type { Show } from './types'
 
 export type Update = (fn: (show: Show) => Show) => void
 
 type Tab = 'setup' | 'cables' | 'bundles' | 'racks' | 'gear' | 'network' | 'checks' | 'print' | 'types' | 'tails'
-
-// Whether a key press is going into a text field (where N is just a letter).
-function isTyping(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false
-  if (target.isContentEditable || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') return true
-  if (target.tagName !== 'INPUT') return false
-  return !['checkbox', 'radio', 'button', 'submit', 'range', 'color'].includes((target as HTMLInputElement).type)
-}
 
 // The skins are a per-viewer joke, so they live in browser storage, not the show. ⚡ flips
 // Winamp; the mushroom tucked in the bottom-right corner flips 8-bit.
@@ -119,6 +113,7 @@ export default function App() {
   const [help, setHelp] = useState<HelpPage | null>(null)
   const helpOpen = help !== null
   const [alphaBanner, setAlphaBanner] = useState(() => !alphaRead())
+  const [kept, setKept] = useState(true)
   const [printDoc, setPrintDoc] = useState<PrintDoc>(loadPrintDoc)
   // Shared shows: who's signed in, which shared show is open (null: this device's), and
   // how its syncing is going.
@@ -156,9 +151,11 @@ export default function App() {
     }
   }, [skin])
 
-  // This device's show is kept in the browser; a shared one is kept by Firebase.
+  // This device's show is kept in the browser; a shared one is kept by Firebase. `kept` is
+  // false when the browser couldn't.
   useEffect(() => {
-    if (!sharedId) storeShow(show)
+    // oxlint-disable-next-line react/set-state-in-effect -- storage is outside React, and this is how it says it's full
+    if (!sharedId) setKept(storeShow(show))
   }, [show, sharedId])
   useEffect(() => {
     try {
@@ -177,8 +174,7 @@ export default function App() {
   }, [])
 
   // Which cable ends and patch cells land on which gear ports, shared by every tab.
-  const patches = useMemo(() => patchReport(show), [show])
-  const places = useMemo(() => locations(show), [show])
+  const patches = patchReport(show)
 
   const update: Update = useCallback((fn) => dispatch({ type: 'update', fn, at: now(), field: typingField() }), [])
   const replaceShow = (next: Show) => dispatch({ type: 'replace', show: next, at: now() })
@@ -482,21 +478,21 @@ export default function App() {
       label: 'Bundles',
       count: show.bundles.length,
       flags: bundleIssues,
-      flagTitle: `${bundleIssues} bundle warning(s): lengths that don't match, or ends flagged opposite the rest`,
+      flagTitle: `${plural(bundleIssues, 'bundle warning')}: lengths that don't match, or ends flagged opposite the rest`,
     },
     {
       id: 'racks',
       label: 'Racks',
       count: show.racks.length,
       flags: patches.steckIssues,
-      flagTitle: `${patches.steckIssues} steck warning(s): a quarter that's over, or a tail too big for its rail`,
+      flagTitle: `${plural(patches.steckIssues, 'steck warning')}: a quarter that's over, or a tail too big for its rail`,
     },
     {
       id: 'gear',
       label: 'Gear',
       count: show.gear.filter((g) => !g.steck).length,
       flags: patches.issues,
-      flagTitle: `${patches.issues} patch warning(s): ports a model doesn't list, or two cables on one port`,
+      flagTitle: `${plural(patches.issues, 'patch warning')}: ports a model doesn't list, or two cables on one port`,
     },
     { id: 'network', label: 'Network', count: switchesOf(show).length },
     { id: 'checks', label: 'Checklists' },
@@ -620,6 +616,18 @@ export default function App() {
           </button>
         </div>
       </header>
+
+      {!kept && !sharedId && (
+        <div className="alpha-banner" role="alert">
+          <span>
+            ⚠ <strong>This browser isn't saving your changes.</strong> Its storage is full or blocked, so anything new is
+            lost when you close this page. Save a file now.
+          </span>
+          <button className="primary" onClick={saveShow}>
+            Save file
+          </button>
+        </div>
+      )}
 
       {alphaBanner && (
         <div className="alpha-banner" role="note">
@@ -758,31 +766,7 @@ export default function App() {
         )}
       </main>
 
-      {/* Location fields (racks, bundles) suggest places only. */}
-      <datalist id="locations">
-        {places.map((l) => (
-          <option key={l} value={l} />
-        ))}
-      </datalist>
-      {/* A cable's From/To can be a place or a device's port. */}
-      <datalist id="cable-ends">
-        {[...new Set([...places, ...gearNames(show), ...patches.freePorts])].map((l) => (
-          <option key={l} value={l} />
-        ))}
-      </datalist>
-      {/* Steck slots with room on the side a cable end would take (see steckFaces). */}
-      {(['whole', 'inside', 'outside'] as const).map((face) => (
-        <datalist key={face} id={face === 'whole' ? 'steck-slots' : `steck-slots-${face}`}>
-          {patches.freeSteckSlots[face].map((n) => (
-            <option key={n} value={n} />
-          ))}
-        </datalist>
-      ))}
-      <datalist id="patch-points">
-        {[...gearNames(show), ...patches.freePorts].map((n) => (
-          <option key={n} value={n} />
-        ))}
-      </datalist>
+      <Suggestions show={show} patches={patches} />
 
       {help && <HelpDialog key={help} show={help} onClose={() => setHelp(null)} />}
       {signingIn && <SignInDialog onClose={() => setSigningIn(false)} />}

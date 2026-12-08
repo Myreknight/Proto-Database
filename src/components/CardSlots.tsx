@@ -3,6 +3,7 @@ import { cardChoices, cardIn, fits, isCardModel, plainCard, portsInSlot, removeC
 import { gearLabel, type PatchPoint } from '../gear'
 import { gearModelOf } from '../models'
 import { portKey } from '../ports'
+import { makeAndModel, plural } from '../text'
 import type { Gear, Show } from '../types'
 
 interface Props {
@@ -62,7 +63,7 @@ export function CardSlots({ show, gear, points, update, onOpenGear }: Props) {
   const choose = (slot: string, value: string) => {
     const current = cardIn(show, gear.id, slot)
     const patched = current ? patchedIn(slot, current) : 0
-    if (patched && !confirm(`${patched} cable end(s) are patched to this card's ports; they'll show ⚠ until a card with those ports is back. Change it?`)) return
+    if (patched && !confirm(`${plural(patched, 'cable end is', 'cable ends are')} patched to this card's ports; they'll show ⚠ until a card with those ports is back. Change it?`)) return
     if (!value) update((s) => (current ? removeCard(s, current.id) : s))
     else if (value.startsWith('model:')) {
       const model = show.gearModels.find((m) => m.id === value.slice(6))
@@ -101,7 +102,7 @@ export function CardSlots({ show, gear, points, update, onOpenGear }: Props) {
                     <optgroup label={card ? 'Change to' : 'New card'}>
                       {models.map((m) => (
                         <option key={m.id} value={`model:${m.id}`}>
-                          {[m.manufacturer, m.model].filter(Boolean).join(' ')}
+                          {makeAndModel(m)}
                         </option>
                       ))}
                     </optgroup>

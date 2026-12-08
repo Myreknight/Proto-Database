@@ -7,8 +7,10 @@ import { newId } from './ids'
 import { gearMatcher } from './match'
 import { defaultVlans, layoutFromCsv, normalizeLayout, normalizeSwitchPorts, normalizeVlans } from './network'
 import { placeUnplaced } from './racking'
+import { byName, compareText } from './sorting'
 import { migrateSteckRails, normalizeSteck } from './stecks'
 import { channelCount, fitsFromBefore, normalizeTail, tailAt, tailsFor, withTrunkChannels } from './tails'
+import { plural, sameText } from './text'
 import {
   DEPLOYMENTS,
   GEAR_CATEGORY_NAMES,
@@ -52,7 +54,7 @@ export function seedGearModels(categories: GearCategory[]): GearModel[] {
     id: newId(),
     manufacturer: r.manufacturer,
     model: r.model,
-    categoryId: categories.find((c) => c.name.trim().toLowerCase() === r.category.toLowerCase())?.id ?? null,
+    categoryId: categories.find((c) => sameText(c.name, r.category))?.id ?? null,
     ru: parseRu(r.ru),
     halfWidth: parseHalfWidth(r.width),
     slots: r.slots,
@@ -328,11 +330,13 @@ export function loadStoredShow(): Show {
   return newShow()
 }
 
-export function storeShow(show: Show): void {
+// Keeps the show in this browser. False when it couldn't (storage full or blocked).
+export function storeShow(show: Show): boolean {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(show))
+    return true
   } catch {
-    // Storage blocked or full: the show file is still the source of truth.
+    return false
   }
 }
 
@@ -673,7 +677,7 @@ export function describeLength(cable: Cable): string {
 
 // Places in the show, for location fields: where bundles and racks are, and cable ends
 // that name a place. Ends that name gear ("Switch 1 · 24") are patch points, not places.
-export function locations(show: Show): string[] {
+export function locations(show: Pick<Show, 'cables' | 'bundles' | 'racks' | 'gear'>): string[] {
   const isGear = gearMatcher(show.gear)
   const all = new Set<string>()
   const add = (text: string) => {
@@ -689,7 +693,7 @@ export function locations(show: Show): string[] {
     add(b.to)
   }
   for (const r of show.racks) add(r.location)
-  return [...all].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+  return [...all].sort(compareText)
 }
 
 export function rackById(show: Show, id: string | null): Rack | undefined {
@@ -710,7 +714,7 @@ export function cableRack(show: Show, cable: Cable): Rack | undefined {
 export function ensureRack(show: Show, name: string): { show: Show; rackId: string | null } {
   const trimmed = name.trim()
   if (!trimmed) return { show, rackId: null }
-  const existing = show.racks.find((r) => r.name.trim().toLowerCase() === trimmed.toLowerCase())
+  const existing = show.racks.find((r) => sameText(r.name, trimmed))
   if (existing) return { show, rackId: existing.id }
   const added = addRack(show, { name: trimmed })
   return { show: added.show, rackId: added.rack.id }
@@ -731,8 +735,8 @@ export function rackDeleteMessage(show: Show, rack: Rack): string {
   const cables = rackCables(show, rack.id).length
   const gear = show.gear.filter((g) => g.rackId === rack.id).length
   const kept = [
-    cables ? `${cables} interconnect(s) stay interconnects with no rack` : '',
-    gear ? `${gear} gear entr${gear === 1 ? 'y stays' : 'ies stay'} in the show with no rack` : '',
+    cables ? `${plural(cables, 'interconnect stays an interconnect', 'interconnects stay interconnects')} with no rack` : '',
+    gear ? `${plural(gear, 'gear entry stays', 'gear entries stay')} in the show with no rack` : '',
   ].filter(Boolean)
   return `Delete ${rack.name || 'this rack'}?${kept.length ? ` Its ${kept.join(', and its ')}.` : ''}`
 }
@@ -831,7 +835,7 @@ export function pullList(show: Show): PullSection[] {
   }
   const sorted = [...groups.values()]
     .map((g) => ({ ...g, lines: [...g.lines].sort((a, b) => (a.length ?? -1) - (b.length ?? -1)) }))
-    .sort((a, b) => a.type.name.localeCompare(b.type.name, undefined, { numeric: true }))
+    .sort((a, b) => byName(a.type, b.type))
   return PARTS.map((part) => ({ part, groups: sorted.filter((g) => g.type.part === part) })).filter(
     (section) => section.groups.length > 0,
   )

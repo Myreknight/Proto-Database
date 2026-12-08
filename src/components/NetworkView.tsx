@@ -1,10 +1,13 @@
-import { useState } from 'react'
 import type { Update } from '../App'
 import { defaultListId, gearLabel, newGear, type PatchReport } from '../gear'
+import { fieldKeys } from '../keyboard'
 import { gearModelOf } from '../models'
 import { addVlan, isSwitchModel, removeVlan, setVlan, switchesOf, switchPortList, vlanUse } from '../network'
 import { rackById } from '../show'
+import { compareText } from '../sorting'
+import { makeAndModel, plural } from '../text'
 import type { Show } from '../types'
+import { DraftInput } from './Fields'
 import { SwitchPage } from './SwitchPage'
 
 interface Props {
@@ -20,31 +23,22 @@ interface Props {
 // A VLAN's number, changed when you leave the box (so typing 2 on the way to 20 doesn't
 // renumber anything), and only to a number no other VLAN has.
 function VlanNumber({ id, taken, onSet }: { id: number; taken: (n: number) => boolean; onSet: (n: number) => void }) {
-  const [draft, setDraft] = useState(String(id))
-  const [was, setWas] = useState(id)
-  if (was !== id) {
-    setWas(id)
-    setDraft(String(id))
-  }
-  const n = Number(draft)
-  const ok = Number.isInteger(n) && n >= 1 && n <= 4094 && (n === id || !taken(n))
-  const commit = () => {
-    if (ok && n !== id) onSet(n)
-    else setDraft(String(id))
+  const valid = (text: string) => {
+    const n = Number(text)
+    return Number.isInteger(n) && n >= 1 && n <= 4094 && (n === id || !taken(n))
   }
   return (
-    <input
-      className={ok ? 'vlan-id' : 'vlan-id invalid'}
+    <DraftInput
+      className="vlan-id"
       type="number"
       min="1"
       max="4094"
-      value={draft}
+      value={String(id)}
+      valid={valid}
       disabled={id === 1}
-      title={id === 1 ? 'VLAN 1 is the default; it keeps its number' : ok ? undefined : 'A number from 1 to 4094 that no other VLAN has'}
+      title={id === 1 ? 'VLAN 1 is the default; it keeps its number' : 'A number from 1 to 4094 that no other VLAN has'}
       aria-label={`VLAN ${id} number`}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => e.key === 'Enter' && commit()}
+      onCommit={(text) => onSet(Number(text))}
     />
   )
 }
@@ -57,7 +51,7 @@ export function NetworkView({ show, patches, update, selectedId, onSelect, onOpe
   const selected = switches.find((g) => g.id === selectedId) ?? null
   const switchModels = show.gearModels
     .filter(isSwitchModel)
-    .sort((a, b) => `${a.manufacturer} ${a.model}`.localeCompare(`${b.manufacturer} ${b.model}`, undefined, { numeric: true }))
+    .sort((a, b) => compareText(`${a.manufacturer} ${a.model}`, `${b.manufacturer} ${b.model}`))
 
   if (selected) {
     return (
@@ -102,7 +96,7 @@ export function NetworkView({ show, patches, update, selectedId, onSelect, onOpe
             <option value="">{switchModels.length ? 'Pick a model…' : 'No switch models yet'}</option>
             {switchModels.map((m) => (
               <option key={m.id} value={m.id}>
-                {[m.manufacturer, m.model].filter(Boolean).join(' ')}
+                {makeAndModel(m)}
               </option>
             ))}
           </select>
@@ -148,7 +142,7 @@ export function NetworkView({ show, patches, update, selectedId, onSelect, onOpe
                   return (
                     <tr key={g.id} className="clickable" onClick={() => onSelect(g.id)}>
                       <td className="strong nowrap">{gearLabel(g)}</td>
-                      <td className="nowrap">{[model?.manufacturer, model?.model].filter(Boolean).join(' ')}</td>
+                      <td className="nowrap">{model && makeAndModel(model)}</td>
                       <td className="num">{ports.length || <span className="warn">none listed</span>}</td>
                       <td className="num">{setups.length || ''}</td>
                       <td>
@@ -172,7 +166,7 @@ export function NetworkView({ show, patches, update, selectedId, onSelect, onOpe
             VLANs <span className="muted">({vlans.length})</span>
           </h3>
           <p className="muted small">Each port prints in its VLAN's colour unless it has its own. Renumbering a VLAN moves every port on it.</p>
-          <table className="grid vlans">
+          <table className="grid vlans" onKeyDown={fieldKeys}>
             <thead>
               <tr>
                 <th>ID</th>
@@ -183,10 +177,11 @@ export function NetworkView({ show, patches, update, selectedId, onSelect, onOpe
               </tr>
             </thead>
             <tbody>
-              {vlans.map((v) => {
+              {vlans.map((v, i) => {
                 const n = vlanUse(show, v.id)
                 return (
-                  <tr key={v.id}>
+                  // By its place, so renumbering it doesn't lose your place.
+                  <tr key={i}>
                     <td>
                       <VlanNumber id={v.id} taken={(x) => vlans.some((o) => o.id === x)} onSet={(x) => update((s) => setVlan(s, v.id, { id: x }))} />
                     </td>
@@ -212,9 +207,9 @@ export function NetworkView({ show, patches, update, selectedId, onSelect, onOpe
                         <button
                           className="icon"
                           aria-label={`Delete VLAN ${v.id}`}
-                          title={n ? `${n} port${n === 1 ? '' : 's'} use it` : 'Delete VLAN'}
+                          title={n ? `${plural(n, 'port uses', 'ports use')} it` : 'Delete VLAN'}
                           onClick={() => {
-                            if (n && !confirm(`Delete VLAN ${v.id}${v.name ? ` (${v.name})` : ''}? Its ${n} port${n === 1 ? '' : 's'} go back to VLAN 1, and trunks stop carrying it.`)) return
+                            if (n && !confirm(`Delete VLAN ${v.id}${v.name ? ` (${v.name})` : ''}? Its ${plural(n, 'port goes', 'ports go')} back to VLAN 1, and trunks stop carrying it.`)) return
                             update((s) => removeVlan(s, v.id))
                           }}
                         >

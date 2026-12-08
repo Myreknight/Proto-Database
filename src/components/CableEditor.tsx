@@ -25,10 +25,10 @@ import {
 import { DEPLOYMENTS, type Cable, type Deployment, type Show } from '../types'
 import { CABLE_COLORS, colorName } from '../colors'
 import { categoryById, fieldKey, gearLabel, patchSeries, type PatchPoint, type PatchReport } from '../gear'
+import { fieldKeys } from '../keyboard'
 import { continueSeries, textSeries } from '../ports'
 import { channelText, connectorsAt, runTypes, tailAt, tailsFor, tailSummary, takesTails } from '../tails'
-import { LengthDialog } from './LengthDialog'
-import { PromptDialog } from './PromptDialog'
+import { ExtensionDialog, PromptDialog } from './PromptDialog'
 
 interface Props {
   show: Show
@@ -350,40 +350,6 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
     e.currentTarget.querySelector<HTMLElement>(`[data-swatch="${next}"]`)?.focus()
   }
 
-  // Enter moves to the next field (Shift+Enter, back), so a cable can be filled in without
-  // the mouse; Escape leaves the field, so N starts the next cable. The channels table has
-  // its own Enter (down the column), and notes take Enter as a new line.
-  const editorKeys = (e: KeyboardEvent<HTMLDivElement>) => {
-    const t = e.target as HTMLElement
-    if (t.closest('.tails') || e.metaKey || e.ctrlKey || e.altKey) return
-    if (e.key === 'Escape' && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) {
-      t.blur()
-      return
-    }
-    if (e.key !== 'Enter') return
-    const field =
-      (t instanceof HTMLInputElement && !['checkbox', 'radio', 'button', 'submit', 'color', 'range'].includes(t.type)) ||
-      t instanceof HTMLSelectElement ||
-      t.getAttribute('role') === 'radio'
-    if (!field) return
-    const body = e.currentTarget
-    const back = e.shiftKey
-    const move = () => {
-      const stops = [...body.querySelectorAll<HTMLElement>('input, select, textarea, [role="radio"][tabindex="0"]')].filter(
-        (el) => !(el as HTMLInputElement).disabled && el.tabIndex >= 0 && el.offsetParent !== null,
-      )
-      stops[stops.indexOf(t) + (back ? -1 : 1)]?.focus()
-    }
-    // A field with suggestions lets the browser take the Enter first (picking the
-    // highlighted one), then moves on; anything else moves right away.
-    if (t.hasAttribute('list')) {
-      window.setTimeout(move, 0)
-    } else {
-      e.preventDefault()
-      move()
-    }
-  }
-
   // The path this cable is part of, and what it says about where each piece runs.
   const path = linkedCables(show, cable)
   const where = (c: typeof cable) => {
@@ -423,7 +389,7 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
         </button>
       </div>
 
-      <div className="editor-body" onKeyDown={editorKeys}>
+      <div className="editor-body" onKeyDown={fieldKeys}>
         <label className="field">
           <span>Cable name</span>
           <input
@@ -830,6 +796,7 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
           initial={rack?.name ?? ''}
           suggestions={rackNames}
           confirmLabel="Set rack"
+          cancelLabel="Skip"
           onCancel={() => setAskingRack(false)}
           onConfirm={(name) => {
             setRackByName(name)
@@ -839,8 +806,7 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
       )}
 
       {extending && (
-        <LengthDialog
-          title="Create extension"
+        <ExtensionDialog
           detail={`Adds an extension piece of ${type?.name ?? 'this cable'} to ${cable.name || 'this cable'}.`}
           suggestions={type?.lengths ?? []}
           onCancel={() => setExtending(false)}

@@ -402,10 +402,6 @@ table.grid {
   white-space: nowrap;
 }
 
-.grid.compact th {
-  position: static;
-}
-
 .grid.editable td {
   padding: 3px 4px;
 }
@@ -571,6 +567,10 @@ table.tails {
   width: 380px;
   max-width: calc(100vw - 32px);
   box-shadow: 0 12px 40px rgb(0 0 0 / 0.25);
+}
+
+.dialog:focus {
+  outline: none;
 }
 
 .dialog h2 {
@@ -1930,116 +1930,6 @@ input.linked.port-issue,
   grid-template-columns: minmax(0, 1fr) 110px;
 }
 
-/* Rack elevation */
-
-.elev-details {
-  margin: 4px 0 14px;
-}
-
-.elev-details summary {
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-  margin-bottom: 6px;
-}
-
-.elev-frame {
-  display: grid;
-  grid-template-columns: 26px minmax(0, 1fr);
-  max-width: 380px;
-  border: 2px solid var(--border-strong);
-  border-radius: 4px;
-  background: var(--surface-2);
-  overflow: hidden;
-}
-
-.elev-numbers {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-right: 1px solid var(--border-strong);
-  background: var(--surface);
-}
-
-.elev-numbers li {
-  font-size: 9px;
-  color: var(--muted);
-  text-align: center;
-  line-height: 17px;
-  border-bottom: 1px solid var(--border);
-}
-
-.elev-numbers li.over {
-  color: var(--danger);
-}
-
-.elev-bay {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.elev-unit {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  padding: 0 8px;
-  border: none;
-  border-bottom: 1px solid var(--border-strong);
-  border-radius: 0;
-  background: var(--surface);
-  color: var(--text);
-  font-size: 11px;
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.elev-unit:hover {
-  background: var(--accent-soft);
-}
-
-.elev-name {
-  font-weight: 600;
-}
-
-.elev-model {
-  color: var(--muted);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.elev-ru {
-  margin-left: auto;
-  color: var(--muted);
-}
-
-.elev-free {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--muted);
-  font-size: 11px;
-  background: repeating-linear-gradient(45deg, transparent 0 6px, rgb(127 127 127 / 0.12) 6px 12px);
-}
-
-.elev-limit {
-  position: absolute;
-  left: 0;
-  right: 0;
-  border-top: 2px solid var(--danger);
-}
-
-.case-link {
-  text-align: left;
-  padding: 6px 0;
-}
-
 /* Rack drawings (SVG, in inches) */
 
 .rack-drawing {
@@ -2177,13 +2067,6 @@ input.linked.port-issue,
 
 .ru-note {
   margin: 3px 0 0 60px;
-}
-
-.elev-views {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 6px;
 }
 
 td.center,
@@ -2652,7 +2535,7 @@ button.add-unit {
   white-space: nowrap;
 }
 
-.picker-actions {
+.picker-dialog .dialog-actions {
   align-items: center;
 }
 
@@ -3731,6 +3614,8 @@ button.add-person.add-role {
   width: 28px;
   padding-right: 0;
   cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .grid .pick input {
@@ -3841,7 +3726,7 @@ button.add-person.add-role {
 .switch-svg svg { width: 100%; height: auto; display: block; }
 .switch-ports input:not([type]), .switch-ports .tagged-input { width: 100%; min-width: 90px; }
 .switch-ports .wide-cell { min-width: 200px; }
-.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; border: 1px solid var(--border-strong); }
+.port-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; border: 1px solid var(--border-strong); }
 .vlan-chip { display: inline-block; min-width: 22px; padding: 0 5px; margin-right: 3px; border-radius: 4px; color: #fff; font-size: 11px; text-align: center; }
 .vlan-id { width: 70px; }
 .network-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; }

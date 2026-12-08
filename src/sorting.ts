@@ -2,13 +2,19 @@ export type SortState<K extends string> = { key: K; dir: 1 | -1 } | null
 
 export type SortValue = string | number | null
 
+// Natural order ("2pr" before "12pr"), ignoring case and accents. Made once: working out
+// the rules again for every comparison is what makes sorting slow.
+export const compareText = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }).compare
+
+export const byName = (a: { name: string }, b: { name: string }) => compareText(a.name, b.name)
+
 // Blanks sort last in either direction; text compares naturally ("2pr" before "12pr").
 export function compareValues(a: SortValue, b: SortValue, dir: 1 | -1): number {
   const blankA = a == null || a === ''
   const blankB = b == null || b === ''
   if (blankA || blankB) return blankA === blankB ? 0 : blankA ? 1 : -1
   if (typeof a === 'number' && typeof b === 'number') return (a - b) * dir
-  return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' }) * dir
+  return compareText(String(a), String(b)) * dir
 }
 
 // Clicking a header: ascending, then descending, then back to the original order.
@@ -29,23 +35,4 @@ export function sortItems<T, K extends string>(
     .map((item, index) => ({ item, index }))
     .sort((a, b) => compareValues(value(a.item, sort.key), value(b.item, sort.key), sort.dir) || a.index - b.index)
     .map(({ item }) => item)
-}
-
-// Per-viewer table settings, kept in browser storage rather than the show.
-export function loadViewSetting<T>(key: string, fallback: T): T {
-  try {
-    const raw = JSON.parse(localStorage.getItem(key) ?? 'null')
-    if (raw && typeof raw === 'object') return { ...fallback, ...raw }
-  } catch {
-    // Storage blocked or unreadable: use the fallback.
-  }
-  return fallback
-}
-
-export function storeViewSetting(key: string, value: unknown): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(value))
-  } catch {
-    // Storage blocked: the setting just won't be remembered.
-  }
 }

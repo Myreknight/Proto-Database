@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Update } from '../App'
+import { fieldKeys } from '../keyboard'
 import {
   addExtension,
   bundleExtensions,
@@ -14,8 +15,9 @@ import {
   visibleTails,
 } from '../show'
 import { isTrunkRun, tailAt } from '../tails'
+import { plural } from '../text'
 import type { Bundle, Show } from '../types'
-import { LengthDialog } from './LengthDialog'
+import { ExtensionDialog } from './PromptDialog'
 
 interface Props {
   show: Show
@@ -61,7 +63,7 @@ export function BundlePane({ show, bundle, update, onClose, onOpenCable }: Props
 
   const remove = () => {
     const msg = cables.length
-      ? `Delete ${bundle.name || 'this bundle'}? Its ${cables.length} cable(s) will become loose.`
+      ? `Delete ${bundle.name || 'this bundle'}? Its ${plural(cables.length, 'cable')} will become loose.`
       : `Delete ${bundle.name || 'this bundle'}?`
     if (!confirm(msg)) return
     update((s) => ({
@@ -87,7 +89,7 @@ export function BundlePane({ show, bundle, update, onClose, onOpenCable }: Props
         </button>
       </div>
 
-      <div className="editor-body">
+      <div className="editor-body" onKeyDown={fieldKeys}>
         <label className="field">
           <span>Bundle name</span>
           <input
@@ -161,7 +163,7 @@ export function BundlePane({ show, bundle, update, onClose, onOpenCable }: Props
                   aria-label={`Remove extension ${x.index}`}
                   onClick={() => {
                     const len = x.length != null ? ` (${x.length}')` : ''
-                    if (!confirm(`Remove Ext ${x.index}${len} from ${x.count} cable${x.count === 1 ? '' : 's'}? Its checklist ticks go with it.`)) return
+                    if (!confirm(`Remove Ext ${x.index}${len} from ${plural(x.count, 'cable')}? Its checklist ticks go with it.`)) return
                     update((s) => removeBundleExtension(s, bundle.id, x.index))
                   }}
                 >
@@ -175,12 +177,12 @@ export function BundlePane({ show, bundle, update, onClose, onOpenCable }: Props
         <h3>
           In this bundle{' '}
           <span className="muted">
-            ({cables.length} cable{cables.length === 1 ? '' : 's'} · {totalChannels} channel{totalChannels === 1 ? '' : 's'})
+            ({plural(cables.length, 'cable')} · {plural(totalChannels, 'channel')})
           </span>
         </h3>
         {mismatched > 0 && (
           <p className="flag">
-            ⚠ {mismatched} of {cables.length} cable{cables.length === 1 ? '' : 's'}{' '}
+            ⚠ {mismatched} of {plural(cables.length, 'cable')}{' '}
             {mismatched === 1 ? "doesn't" : "don't"} match the bundle length of {bundle.length}'.
           </p>
         )}
@@ -262,7 +264,7 @@ export function BundlePane({ show, bundle, update, onClose, onOpenCable }: Props
                   {tails.length > 0 && (
                     <details className="bc-tails">
                       <summary className="small">
-                        {tails.length} tail{tails.length === 1 ? '' : 's'} · {named} named
+                        {plural(tails.length, 'tail')} · {named} named
                       </summary>
                       <ol>
                         {tails.map((t) => (
@@ -314,8 +316,7 @@ export function BundlePane({ show, bundle, update, onClose, onOpenCable }: Props
       </div>
 
       {extending && (
-        <LengthDialog
-          title="Create extension"
+        <ExtensionDialog
           detail={`Adds an extension to each of the ${cables.length} cables in ${bundle.name || 'this bundle'}${
             bundle.length != null ? ', and the same length to the bundle' : ''
           }.`}

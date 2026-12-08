@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { flushSync } from 'react-dom'
 import { rackDrawing } from '../drawing'
 import { rackFlow } from '../flow'
+import { LETTER_LANDSCAPE, usePrint } from '../printing'
 import {
   downloadRackDxf,
   downloadRackPdf,
@@ -22,11 +22,6 @@ interface Props {
   onOpenGear: (id: string) => void
 }
 
-// Landscape, one rack per page; the drawing scales to fit.
-const PRINT_PAGE = '@media print { @page { size: letter landscape; margin: 0.4in; } }'
-
-const today = () => new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
-
 function RackSheet({
   show,
   rack,
@@ -44,7 +39,7 @@ function RackSheet({
   const flow = flows ? rackFlow(show, rack) : null
   return (
     <section className="rack-sheet">
-      <PrintHeader show={show} title={`Rack Drawing · ${name}`} meta={[rackSummary(show, rack), date, `Proto Database v${__APP_VERSION__}`]} />
+      <PrintHeader show={show} title={`Rack Drawing · ${name}`} meta={[rackSummary(show, rack), date]} />
       <div className="sheet-head screen-only">
         <h3>
           {name} <span className="muted">· {rackSummary(show, rack)}</span>
@@ -101,28 +96,16 @@ function RackSheet({
 }
 
 export function RackDrawingsView({ show, onOpenGear }: Props) {
-  const [printDate, setPrintDate] = useState('')
+  const { date, print } = usePrint()
   // Whether each rack's flow page prints (and goes into the PDFs).
   const [flows, setFlows] = useState(() => loadRackPrint().flows)
   useEffect(() => storeRackPrint({ flows }), [flows])
 
-  // Stamp the date as printing starts, whether from the button or ⌘P.
-  useEffect(() => {
-    const stamp = () => flushSync(() => setPrintDate(today()))
-    window.addEventListener('beforeprint', stamp)
-    return () => window.removeEventListener('beforeprint', stamp)
-  }, [])
-
-  const print = () => {
-    flushSync(() => setPrintDate(today()))
-    window.print()
-  }
-
   return (
     <section className="pane pull-view drawings-view">
-      <style>{PRINT_PAGE}</style>
+      <style>{LETTER_LANDSCAPE}</style>
       <PrintBar
-        onPrint={print}
+        onPrint={() => print()}
         disabled={show.racks.length === 0}
         actions={
           <button onClick={() => downloadRacksPdf(show)} disabled={show.racks.length === 0}>
@@ -147,7 +130,7 @@ export function RackDrawingsView({ show, onOpenGear }: Props) {
       ) : (
         <div className="drawings-body">
           {show.racks.map((rack) => (
-            <RackSheet key={rack.id} show={show} rack={rack} date={printDate} flows={flows} onOpenGear={onOpenGear} />
+            <RackSheet key={rack.id} show={show} rack={rack} date={date} flows={flows} onOpenGear={onOpenGear} />
           ))}
         </div>
       )}

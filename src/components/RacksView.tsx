@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { Update } from '../App'
 import { newId } from '../ids'
 import { rackGear } from '../gear'
 import { frontRowsUsed, rackProblems } from '../racking'
 import { addRack, rackCables, typeById } from '../show'
-import { loadViewSetting, nextSort, sortItems, storeViewSetting, type SortState, type SortValue } from '../sorting'
+import { nextSort, sortItems, type SortState, type SortValue } from '../sorting'
+import { found, plural } from '../text'
 import type { Rack, Show } from '../types'
+import { useViewSetting } from '../viewSettings'
+import { Search } from './Fields'
 import { RackPage } from './RackPage'
 import { SortHeaders, type SortColumn } from './SortHeaders'
 
@@ -44,11 +47,10 @@ function contents(show: Show, rack: Rack): string {
 
 export function RacksView({ show, update, selectedId, onSelect, onOpenCable, onOpenGear, onOpenPrint }: Props) {
   const [query, setQuery] = useState('')
-  const [view, setView] = useState<{ sort: SortState<SortKey> }>(() => loadViewSetting(VIEW_KEY, { sort: null }))
+  const [view, setView] = useViewSetting<{ sort: SortState<SortKey> }>(VIEW_KEY, { sort: null })
   const selected = show.racks.find((r) => r.id === selectedId) ?? null
   const unracked = show.cables.filter((c) => c.deployment === 'interconnect' && !show.racks.some((r) => r.id === c.rackId))
 
-  useEffect(() => storeViewSetting(VIEW_KEY, view), [view])
 
   // The rack's case goes on the gear list with it.
   const addNewRack = () => {
@@ -57,7 +59,6 @@ export function RacksView({ show, update, selectedId, onSelect, onOpenCable, onO
     onSelect(id)
   }
 
-  const q = query.trim().toLowerCase()
   const allRows = show.racks
     .map((rack) => ({
       rack,
@@ -67,12 +68,8 @@ export function RacksView({ show, update, selectedId, onSelect, onOpenCable, onO
       problems: rackProblems(show, rack).size,
       contents: contents(show, rack),
     }))
-    .filter(
-      ({ rack, cables, gear }) =>
-        !q ||
-        [rack.name, rack.location, ...cables.map((c) => c.name), ...gear.flatMap((g) => [g.name, g.model])].some((v) =>
-          v.toLowerCase().includes(q),
-        ),
+    .filter(({ rack, cables, gear }) =>
+      found(query, [rack.name, rack.location, ...cables.map((c) => c.name), ...gear.flatMap((g) => [g.name, g.model])]),
     )
 
   type Row = (typeof allRows)[number]
@@ -116,13 +113,7 @@ export function RacksView({ show, update, selectedId, onSelect, onOpenCable, onO
           <button className="primary" onClick={addNewRack}>
             Add rack
           </button>
-          <input
-            className="search"
-            type="search"
-            placeholder="Search racks, their gear and interconnects…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+          <Search value={query} onChange={setQuery} placeholder="Search racks, their gear and interconnects…" />
           {unracked.length > 0 && (
             <span className="warn small">
               ⚠ {unracked.length} interconnect{unracked.length === 1 ? " isn't" : "s aren't"} in a rack
@@ -164,7 +155,7 @@ export function RacksView({ show, update, selectedId, onSelect, onOpenCable, onO
                     <td className="num">{gear.reduce((n, g) => n + g.qty, 0) || ''}</td>
                     <td
                       className={problems ? 'num nowrap warn' : 'num nowrap'}
-                      title={problems ? `${problems} unit(s) overlapping or above the top of the rack` : undefined}
+                      title={problems ? `${plural(problems, 'unit')} overlapping or above the top of the rack` : undefined}
                     >
                       {problems > 0 && '⚠ '}
                       {ru || rack.size ? `${ru}${rack.size ? ` / ${rack.size}` : ''}U` : ''}

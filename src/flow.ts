@@ -3,6 +3,7 @@ import { fieldKey, gearLabel, patchReport, type PatchPoint } from './gear'
 import { placedIn, topOf } from './racking'
 import { bundleById } from './show'
 import { connectorsAt } from './tails'
+import { makeAndModel } from './text'
 import type { Cable, Gear, Rack, Show } from './types'
 
 // A rack's signal flow: its devices as boxes with the ports in use, the cables between
@@ -154,7 +155,7 @@ export function rackFlow(show: Show, rack: Rack, opts: { title?: string[] } = {}
   const nodes: Node[] = [...deviceIds, ...steckIds]
     .map((id) => {
       const g = gearById.get(id)!
-      const model = [g.manufacturer, g.model].map((v) => v.trim()).filter(Boolean).join(' ')
+      const model = makeAndModel(g)
       return {
         gearId: id,
         steck: steckIds.includes(id),

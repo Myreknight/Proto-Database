@@ -1,4 +1,5 @@
 import { connectorsFromText, fitsFromBefore, newTail, withConnectors } from './tails'
+import { sameText } from './text'
 import { PARTS, type CableType, type Part, type Show, type TailConnectors } from './types'
 import { newId } from './ids'
 
@@ -139,7 +140,7 @@ export function toCsv(rows: string[][]): string {
 }
 
 function parsePart(value: string): Part {
-  const match = PARTS.find((p) => p.toLowerCase() === value.trim().toLowerCase())
+  const match = PARTS.find((p) => sameText(p, value))
   return match ?? 'Cable'
 }
 
@@ -233,7 +234,7 @@ export function tailsFromCsv(text: string, types: CableType[]): { tails: CableTy
     const fits = list(fitNames)
       .filter(Boolean)
       .flatMap((fit) => {
-        const type = types.find((t) => t.part !== 'Tail' && t.name.trim().toLowerCase() === fit.toLowerCase())
+        const type = types.find((t) => t.part !== 'Tail' && sameText(t.name, fit))
         if (!type) warnings.push(`Row ${i + 2}: no cable type called "${fit}" for ${name} to fit.`)
         return type ? [type.id] : []
       })
@@ -274,7 +275,7 @@ export function tailsToCsv(show: Pick<Show, 'cableTypes'>): string {
 // Puts an imported list into the show's, by name: a match is updated in place (so cables keep
 // pointing at it), a new name is added, and types that aren't in the list are left alone.
 export function mergeCableTypes(current: CableType[], incoming: CableType[]): { types: CableType[]; updated: number; added: number } {
-  const find = (name: string) => current.find((t) => t.name.trim().toLowerCase() === name.trim().toLowerCase())
+  const find = (name: string) => current.find((t) => sameText(t.name, name))
   // The ids incoming types end up with, for the tails that fit them.
   const ids = new Map(incoming.map((t) => [t.id, find(t.name)?.id ?? t.id]))
   const merged = incoming.map((t): CableType => {

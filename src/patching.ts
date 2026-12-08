@@ -6,6 +6,7 @@ import { fieldKey, type PatchPoint, type PatchReport } from './gear'
 import { linkedCables, setTailCells, visibleTails } from './show'
 import { connectorPlace, connectorsAt, tailAt } from './tails'
 import { isSteck } from './stecks'
+import { sameText } from './text'
 import type { Cable, CableType, Gear, Show } from './types'
 
 export type End = 'A' | 'B'
@@ -17,8 +18,6 @@ export type PatchTarget = { gear: Gear; port: string }
 export const targetText = (t: PatchTarget) => `${t.gear.name.trim()} · ${t.port}`
 
 const endField = (end: End) => (end === 'A' ? 'from' : 'to')
-
-const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
 // Where a cable end is plugged now, if picking it would move it: its steck, the gear its
 // From/To names, or other text in its From/To that patching to a port would replace.

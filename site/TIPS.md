@@ -105,18 +105,18 @@ The goal is to enter a whole cable without touching the mouse.
 | ⌘P | Open the Print tab on the printout for the tab you're on (on the Print tab, print) |
 | ⌘Z / ⌘⇧Z | Undo / redo |
 | Enter on a checkbox | Ticks it, same as Space |
-| Esc | Leaves the field you're in, so N works again |
+| Enter / Shift+Enter | Next field / previous field, in every editor and table |
+| Enter in a field with suggestions | Takes the highlighted suggestion, then moves on |
+| Esc | Leaves the field you're in, so N works again, or closes a dialog |
+
+In Notes, Enter starts a new line.
 
 **Cable editor**
 
 | Key | Does |
 | --- | --- |
-| Enter / Shift+Enter | Next field / previous field |
-| Enter in a field with suggestions | Takes the highlighted suggestion, then moves on |
 | Enter on a Steck box | Ticks it and jumps to its rail and slot |
 | Arrow keys on the colors | Pick a color (the colors are one Tab stop) |
-
-In Notes, Enter starts a new line.
 
 A cable from start to finish: **N**, type the name, **Enter**, start typing the cable type's name to pick it, **Enter**, and keep going. When you're done, **Esc**, then **N** for the next one.
 
@@ -166,12 +166,12 @@ A tail is a fan, box or floor box that clips onto a cable's end.
 - **Tails from the gear's side.** A trunk's tail lives in the rack whose steck rail its end is mounted on, so a trunk with End A on one rack's steck and End B on another's has a tail in each. The picker on a unit lists the tails in its rack pair by pair; tails elsewhere show up when you search. Set **Patch [N] in a row** to patch the pair you pick and the next ones onto this port and the next ones, e.g. #1–#8 onto In 1–In 8 in one go. It asks before moving a pair that's already patched, or doubling up a port.
 - **Card slots.** Consoles and I/O racks that take cards list their slots on the model (**Card slots**, like `SD In 1-7, SD Out 1-7` or `RY 1-6, HY 1-2`); a card's model says which kind of slot it fits (**Is a card for**: `SD In`, `RY`, `HY`…). Open a unit and pick a card for each slot (a new one, or a spare); its ports become the unit's ports, so cables patch straight to them. DiGiCo SD cards count on through the slots (the third input card is In 17–24); Yamaha cards are named by slot (`RY3 In 1`). Cards are gear too: they're listed under **Cards** on the gear list, with the unit each is in, so the shop sends them. Make copies of a loaded unit and the copies come loaded.
 - **Gear lists.** Each unit is on one list (a show starts with **Main** and **Production**). Set it with **List** on the unit, next to Category. **Gear → Lists…** renames, reorders, adds and deletes lists. New gear goes on the first list, and so do the racks and steck rails. Group the Gear tab by **List** to see each one.
-- **Change several units at once.** Tick the boxes at the left of the Gear tab: Shift-click ticks a run, and a group's box ticks the whole group. A bar appears at the top. Each field shows what the ticked units share (**Mixed** if they differ). Pick a List, Category or Rack and they all change; type a Manufacturer and press **Enter**. **Fields** adds Model, Qty or a line for the notes to the bar, or takes fields away. One ⌘Z undoes the whole change. **Esc** or **Clear** unticks everything.
+- **Change several units at once.** Tick the boxes at the left of the Gear tab: Shift-click or drag down the boxes to tick a run, and a group's box ticks the whole group. A bar appears at the top. Each field shows what the ticked units share (**Mixed** if they differ). Pick a List, Category or Rack and they all change; type a Manufacturer and press **Enter**. **Fields** adds Model, Qty or a line for the notes to the bar, or takes fields away. One ⌘Z undoes the whole change. **Esc** or **Clear** unticks everything.
 - **Gear → Models** is the model library. Add units from a model there, and use **Make copies** on a unit to get Amp 2, Amp 3 and so on.
 
 ## Racks
 
-- **Adding gear to a rack:** in the picker, click one, Shift-click to select a range, or drag down the list to pick several.
+- **Adding gear to a rack:** in the picker, click one, Shift-click to select a range, or drag down the list to pick several. From the keyboard, **↓** goes into the list and **Space** picks; **↑** from the top goes back to the search box, where **Enter** adds them.
 - **In the drawing:** drag a unit to move it. It snaps to rack units. Drop it on the rear view to move it to the rear rails, and half-width gear picks a side. Click a unit to open it, or use ▲▼ in the gear list to nudge it.
 - **Steck rails are built on the rack page**, not picked from Gear. Click **+ Add steck rail** and set its size (1–4RU). A rail has four quarters, which work like ports for stecks.
 - **Mark the ends first.** Tick **Steck** on a cable end in the cable editor, under From and To. Then click **Place…** on a quarter and pick from the marked ends, with this rack's own first (its interconnects, and cables whose end is at the rack's location). Ends already on a rail show up when you search, to move one.
@@ -186,7 +186,7 @@ A tail is a fan, box or floor box that clips onto a cable's end.
 
 - **A switch is a model with Network switch ticked.** Tick it on a unit (next to the card fields) or in the **Switch** column of Gear → Models. The starter library's switches already are: Generic, Luminex GigaCore, and NETGEAR M4250, M4300 and M4350 (their SFP ports are drafts; check them against the front panel). An older show picks them up with Gear → Models → **Update from starter list**.
 - **The Network tab** lists the show's switches and its **VLANs** (number, name, colour). VLAN 1 is always there. Renumbering a VLAN moves every port on it; deleting one puts its ports back on VLAN 1. **Add a switch** makes a new unit of a switch model (SW 1, SW 2…).
-- **Open a switch** to see its ports drawn the way the label prints. Click a port to pick it, or Shift-click for a run. The bar above the table sets **Mode** (Access or Trunk), **VLAN**, **Tagged VLANs** (a trunk's, typed like `10, 20-30`) and **Colour** for every picked port. Each row in the table does the same for one port. **Esc** unpicks.
+- **Open a switch** to see its ports drawn the way the label prints. Click a port to pick it, Shift-click for a run, or drag down the boxes in the table. The bar above the table sets **Mode** (Access or Trunk), **VLAN**, **Tagged VLANs** (a trunk's, typed like `10, 20-30`) and **Colour** for every picked port. Each row in the table does the same for one port. **Esc** unpicks.
 - **A port's colour** is its VLAN's, unless you give it one of its own (× puts it back). A trunk shows its tagged VLANs as a band of colours.
 - **Label text:** type a few words for a port, or leave it blank and the label prints what's patched there (the other end of the cable).
 - **Front panel** (at the bottom of a switch's page) sets the model's rows, which ports are SFP cages, and wider gaps between groups, for every switch of that model.

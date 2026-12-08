@@ -72,7 +72,6 @@ export function SteckRail({ show, steck, report, update, onOpenCable }: Props) {
             nameAtFocus.current = null
             if (old != null && old.trim() !== steck.name.trim()) update((s) => renameGearLinks(s, steck.id, old))
           }}
-          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           onChange={(e) =>
             update((s) => ({ ...s, gear: s.gear.map((g) => (g.id === steck.id ? { ...g, name: e.target.value } : g)) }))
           }

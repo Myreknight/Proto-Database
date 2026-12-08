@@ -1,18 +1,11 @@
-import { useEffect, useState } from 'react'
-import { flushSync } from 'react-dom'
-import { downloadText, safeFilename } from '../files'
+import { downloadCsv } from '../files'
 import { gearList, gearListsByList, gearListToCsv, type GearListChoice, type GearListSection } from '../gear'
-import { loadViewSetting, storeViewSetting } from '../sorting'
+import { LETTER, usePrint } from '../printing'
+import { plural } from '../text'
 import type { Show } from '../types'
+import { useViewSetting } from '../viewSettings'
 import { PrintBar } from './PrintBar'
 import { PrintHeader } from './PrintHeader'
-
-// Printed on letter paper with normal margins, like the cable list.
-const PRINT_PAGE = '@media print { @page { size: letter; margin: 0.5in; } }'
-
-const today = () => new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 const CHOICE_KEY = 'proto-database:gear-list-print'
 
@@ -61,33 +54,16 @@ function CategorySection({ section }: { section: GearListSection }) {
 // The show's gear, totaled by model within each category: the list that goes to the shop.
 // It prints all the gear, one gear list (Main, Production…), or all of it split by list.
 export function GearListView({ show }: { show: Show }) {
-  const [printDate, setPrintDate] = useState('')
-  const [stored, setChoice] = useState<GearListChoice>(() => loadViewSetting(CHOICE_KEY, { choice: 'all' as GearListChoice }).choice)
-  useEffect(() => storeViewSetting(CHOICE_KEY, { choice: stored }), [stored])
+  const { date, print } = usePrint()
+  const [{ choice: stored }, setView] = useViewSetting<{ choice: GearListChoice }>(CHOICE_KEY, { choice: 'all' })
   const lists = show.info.gearLists
   // A list that's since been deleted falls back to all the gear.
   const choice: GearListChoice = stored === 'all' || stored === 'by-list' || lists.some((l) => l.id === stored) ? stored : 'all'
   const list = lists.find((l) => l.id === choice)
 
-  // Stamp the date as printing starts, whether from the button or ⌘P.
-  useEffect(() => {
-    const stamp = () => flushSync(() => setPrintDate(today()))
-    window.addEventListener('beforeprint', stamp)
-    return () => window.removeEventListener('beforeprint', stamp)
-  }, [])
-
-  const print = () => {
-    flushSync(() => setPrintDate(today()))
-    window.print()
-  }
-
   const title = list ? `${list.name.trim() || 'Unnamed list'} Gear List` : 'Gear List'
   const exportCsv = () =>
-    downloadText(
-      `${safeFilename(show.name)} ${choice === 'by-list' ? 'Gear Lists' : title}.csv`,
-      gearListToCsv(show, choice),
-      'text/csv',
-    )
+    downloadCsv(show, choice === 'by-list' ? 'Gear Lists' : title, gearListToCsv(show, choice))
 
   const byList = choice === 'by-list' ? gearListsByList(show) : []
   const sections = choice === 'by-list' ? [] : gearList(show, choice === 'all' ? undefined : choice)
@@ -95,9 +71,9 @@ export function GearListView({ show }: { show: Show }) {
 
   return (
     <section className="pane pull-view">
-      <style>{PRINT_PAGE}</style>
+      <style>{LETTER}</style>
       <PrintBar
-        onPrint={print}
+        onPrint={() => print()}
         disabled={total === 0}
         actions={
           <button onClick={exportCsv} disabled={total === 0}>
@@ -108,7 +84,7 @@ export function GearListView({ show }: { show: Show }) {
         {lists.length > 0 && (
           <label className="inline-select">
             <span className="muted">List</span>
-            <select value={choice} onChange={(e) => setChoice(e.target.value)} aria-label="Which gear to print">
+            <select value={choice} onChange={(e) => setView({ choice: e.target.value })} aria-label="Which gear to print">
               <option value="all">All gear</option>
               <option value="by-list">All, by list</option>
               {lists.map((l) => (
@@ -136,7 +112,7 @@ export function GearListView({ show }: { show: Show }) {
         </div>
       ) : (
         <div className="pull-body">
-          <PrintHeader show={show} title={title} meta={[printDate, plural(total, 'piece'), `Proto Database v${__APP_VERSION__}`]} />
+          <PrintHeader show={show} title={title} meta={[date, plural(total, 'piece')]} />
           {choice === 'by-list'
             ? byList.map((x) => (
                 <section key={x.list?.id ?? 'none'} className="pull-list">

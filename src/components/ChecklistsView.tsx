@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import { flushSync } from 'react-dom'
+import { useState } from 'react'
 import type { Update } from '../App'
 import {
   STEPS,
@@ -10,12 +9,14 @@ import {
   type CheckGroup,
   type ChecklistKind,
 } from '../checklists'
-import { loadViewSetting, storeViewSetting } from '../sorting'
+import { LETTER, usePrint } from '../printing'
+import { found, plural } from '../text'
 import type { CheckStep, Show } from '../types'
+import { useViewSetting } from '../viewSettings'
+import { Search } from './Fields'
 import { PrintBar } from './PrintBar'
 import { PrintHeader } from './PrintHeader'
-
-const PRINT_PAGE = '@media print { @page { size: letter; margin: 0.5in; } }'
+import { TickSome } from './Ticks'
 
 const KINDS: { id: ChecklistKind; label: string; hint: string }[] = [
   { id: 'cables', label: 'Cables', hint: "Cables that aren't in a bundle. Every piece, extensions included." },
@@ -26,61 +27,33 @@ const KINDS: { id: ChecklistKind; label: string; hint: string }[] = [
 // Which checklist is showing, shared by the Checklists tab and its page on the Print tab.
 const KIND_KEY = 'proto-database:checklist-kind'
 
-function loadKind(): ChecklistKind {
-  const { kind } = loadViewSetting<{ kind: string }>(KIND_KEY, { kind: 'cables' })
-  return KINDS.find((k) => k.id === kind)?.id ?? 'cables'
-}
-
-const today = () => new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
 const now = () => new Date().toISOString()
 
 const when = (iso: string | undefined) =>
   iso ? new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''
 
-// A checkbox that shows "some but not all" for a group.
-function GroupCheck({ done, total, label, onChange }: { done: number; total: number; label: string; onChange: (on: boolean) => void }) {
-  return (
-    <input
-      type="checkbox"
-      aria-label={label}
-      checked={total > 0 && done === total}
-      ref={(el) => {
-        if (el) el.indeterminate = done > 0 && done < total
-      }}
-      onChange={(e) => onChange(e.target.checked)}
-    />
-  )
-}
-
 // On its own tab it's where steps get ticked off, and Print… jumps to its page on the
 // Print tab (onOpenPrint); on the Print tab, Print… prints it.
 export function ChecklistsView({ show, update, onOpenPrint }: { show: Show; update: Update; onOpenPrint?: () => void }) {
-  const [kind, setKind] = useState<ChecklistKind>(loadKind)
+  const [view, setView] = useViewSetting<{ kind: string }>(KIND_KEY, { kind: 'cables' })
+  const kindInfo = KINDS.find((k) => k.id === view.kind) ?? KINDS[0]
+  const kind = kindInfo.id
   const [query, setQuery] = useState('')
   const [hideDone, setHideDone] = useState(false)
-  const [printDate, setPrintDate] = useState('')
-
-  useEffect(() => storeViewSetting(KIND_KEY, { kind }), [kind])
-
-  useEffect(() => {
-    const stamp = () => flushSync(() => setPrintDate(today()))
-    window.addEventListener('beforeprint', stamp)
-    return () => window.removeEventListener('beforeprint', stamp)
-  }, [])
+  const { date, print } = usePrint()
 
   const steps = STEPS[kind]
   const groups = checklist(show, kind)
   const allItems = groups.flatMap((g) => g.items)
   const complete = (key: string) => steps.every((step) => isDone(show, key, step))
 
-  const q = query.trim().toLowerCase()
   const visible: CheckGroup[] = groups
     .map((g) => ({
       ...g,
       items: g.items.filter(
         (item) =>
           (!hideDone || !complete(item.key)) &&
-          (!q || [item.cable.name, item.type, item.location, g.title].some((v) => v.toLowerCase().includes(q))),
+          found(query, [item.cable.name, item.type, item.location, g.title]),
       ),
     }))
     .filter((g) => g.items.length > 0)
@@ -90,36 +63,24 @@ export function ChecklistsView({ show, update, onOpenPrint }: { show: Show; upda
     update((s) => setChecks(s, keys, step, done, at))
   }
 
-  const print = () => {
-    flushSync(() => setPrintDate(today()))
-    window.print()
-  }
-
-  const kindInfo = KINDS.find((k) => k.id === kind)!
   const doneCount = allItems.filter((i) => complete(i.key)).length
 
   return (
     <section className="pane checklist-view">
-      <style>{PRINT_PAGE}</style>
+      <style>{LETTER}</style>
       <PrintBar
-        onPrint={onOpenPrint ?? print}
+        onPrint={onOpenPrint ?? (() => print())}
         disabled={allItems.length === 0}
         title={onOpenPrint ? 'Opens this checklist on the Print tab' : undefined}
       >
         <div className="segmented">
           {KINDS.map((k) => (
-            <button key={k.id} className={kind === k.id ? 'active' : ''} onClick={() => setKind(k.id)}>
+            <button key={k.id} className={kind === k.id ? 'active' : ''} onClick={() => setView({ kind: k.id })}>
               {k.label}
             </button>
           ))}
         </div>
-        <input
-          className="search"
-          type="search"
-          placeholder="Search cables, types, locations…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
+        <Search value={query} onChange={setQuery} placeholder="Search cables, types, locations…" />
         <label className="check inline">
           <input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} />
           Hide completed
@@ -156,11 +117,7 @@ export function ChecklistsView({ show, update, onOpenPrint }: { show: Show; upda
           </div>
         )}
 
-        <PrintHeader
-          show={show}
-          title={`${kindInfo.label} Checklist`}
-          meta={[printDate, `${doneCount}/${allItems.length} complete`, `Proto Database v${__APP_VERSION__}`]}
-        />
+        <PrintHeader show={show} title={`${kindInfo.label} Checklist`} meta={[date, `${doneCount}/${allItems.length} complete`]} />
 
         {allItems.length === 0 ? (
           <div className="empty">
@@ -200,15 +157,15 @@ export function ChecklistsView({ show, update, onOpenPrint }: { show: Show; upda
                       <strong>{g.title}</strong>
                       <span className="muted">
                         {' · '}
-                        {g.items.length} item{g.items.length === 1 ? '' : 's'}
+                        {plural(g.items.length, 'item')}
                         {g.bundle?.length != null && ` · ${g.bundle.length}'`}
                       </span>
                     </td>
                     {steps.map((step) => (
                       <td key={step} className="step">
-                        <GroupCheck
+                        <TickSome
                           done={keys.filter((k) => isDone(show, k, step)).length}
-                          total={keys.length}
+                          of={keys.length}
                           label={`${STEP_LABELS[step]}: all of ${g.title}`}
                           onChange={(on) => toggle(keys, step, on)}
                         />

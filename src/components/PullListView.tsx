@@ -1,14 +1,11 @@
-import { useEffect, useState } from 'react'
-import { flushSync } from 'react-dom'
 import { toCsv } from '../csv'
-import { downloadText, safeFilename } from '../files'
+import { downloadCsv } from '../files'
+import { LETTER, usePrint } from '../printing'
 import { pullList, type PullGroup } from '../show'
+import { plural } from '../text'
 import type { Part, Show } from '../types'
 import { PrintBar } from './PrintBar'
 import { PrintHeader } from './PrintHeader'
-
-// Printed on letter paper with normal margins (label sheets print edge to edge).
-const PRINT_PAGE = '@media print { @page { size: letter; margin: 0.5in; } }'
 
 const SECTION_TITLES: Record<Part, string> = {
   Cable: 'Cables',
@@ -17,8 +14,6 @@ const SECTION_TITLES: Record<Part, string> = {
   Adapter: 'Adapters',
 }
 
-const today = () => new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
-
 function Section({ title, groups, tails }: { title: string; groups: PullGroup[]; tails?: boolean }) {
   if (groups.length === 0) return null
   const pieces = groups.reduce((n, g) => n + g.quantity, 0)
@@ -26,9 +21,7 @@ function Section({ title, groups, tails }: { title: string; groups: PullGroup[];
     <section className="pull-section">
       <h3>
         {title}{' '}
-        <span className="muted">
-          ({pieces} piece{pieces === 1 ? '' : 's'})
-        </span>
+        <span className="muted">({plural(pieces, 'piece')})</span>
       </h3>
       <table className="grid pull">
         {tails ? (
@@ -98,23 +91,12 @@ export function PullListView({ show }: { show: Show }) {
   const sections = pullList(show)
   const empty = sections.length === 0
   const total = sections.flatMap((s) => s.groups).reduce((n, g) => n + g.quantity, 0)
-  const [printDate, setPrintDate] = useState('')
-
-  // Stamp the date as printing starts, whether from the button or ⌘P.
-  useEffect(() => {
-    const stamp = () => flushSync(() => setPrintDate(today()))
-    window.addEventListener('beforeprint', stamp)
-    return () => window.removeEventListener('beforeprint', stamp)
-  }, [])
-
-  const print = () => {
-    flushSync(() => setPrintDate(today()))
-    window.print()
-  }
+  const { date, print } = usePrint()
 
   const exportCsv = () =>
-    downloadText(
-      `${safeFilename(show.name)} Cable List.csv`,
+    downloadCsv(
+      show,
+      'Cable List',
       toCsv([
         ['Section', 'Type', 'Part', 'End A', 'End B', 'Length (ft)', 'Qty', 'Extensions'],
         ...sections.flatMap(({ part, groups }) =>
@@ -134,14 +116,13 @@ export function PullListView({ show }: { show: Show }) {
           ),
         ),
       ]),
-      'text/csv',
     )
 
   return (
     <section className="pane pull-view">
-      <style>{PRINT_PAGE}</style>
+      <style>{LETTER}</style>
       <PrintBar
-        onPrint={print}
+        onPrint={() => print()}
         disabled={empty}
         actions={
           <button onClick={exportCsv} disabled={empty}>
@@ -150,7 +131,7 @@ export function PullListView({ show }: { show: Show }) {
         }
       >
         <span className="muted">
-          {total} piece{total === 1 ? '' : 's'}. Updates as cables are added, including extensions and the
+          {plural(total, 'piece')}. Updates as cables are added, including extensions and the
           tails on each trunk.
         </span>
       </PrintBar>
@@ -162,11 +143,7 @@ export function PullListView({ show }: { show: Show }) {
         </div>
       ) : (
         <div className="pull-body">
-          <PrintHeader
-            show={show}
-            title="Cable List"
-            meta={[printDate, `${total} pieces`, `Proto Database v${__APP_VERSION__}`]}
-          />
+          <PrintHeader show={show} title="Cable List" meta={[date, plural(total, 'piece')]} />
           {sections.map(({ part, groups }) => (
             <Section key={part} title={SECTION_TITLES[part]} groups={groups} tails={part === 'Tail'} />
           ))}

@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { Update } from '../App'
 import { newId } from '../ids'
 import { bundleFlags, bundleLengthMismatch, cableContents } from '../show'
-import { loadViewSetting, nextSort, sortItems, storeViewSetting, type SortState, type SortValue } from '../sorting'
+import { nextSort, sortItems, type SortState, type SortValue } from '../sorting'
+import { found, plural } from '../text'
 import type { Bundle, Show } from '../types'
+import { useViewSetting } from '../viewSettings'
 import { BundlePane } from './BundlePane'
+import { Search } from './Fields'
 import { SortHeaders, type SortColumn } from './SortHeaders'
 
 interface Props {
@@ -32,10 +35,9 @@ const VIEW_KEY = 'proto-database:bundle-view'
 
 export function BundlesView({ show, update, selectedId, onSelect, onOpenCable, onOpenPrint }: Props) {
   const [query, setQuery] = useState('')
-  const [view, setView] = useState<{ sort: SortState<SortKey> }>(() => loadViewSetting(VIEW_KEY, { sort: null }))
+  const [view, setView] = useViewSetting<{ sort: SortState<SortKey> }>(VIEW_KEY, { sort: null })
   const selected = show.bundles.find((b) => b.id === selectedId) ?? null
 
-  useEffect(() => storeViewSetting(VIEW_KEY, view), [view])
 
   const addBundle = () => {
     const bundle: Bundle = { id: newId(), name: '', from: '', to: '', length: null, notes: '' }
@@ -43,7 +45,6 @@ export function BundlesView({ show, update, selectedId, onSelect, onOpenCable, o
     onSelect(bundle.id)
   }
 
-  const q = query.trim().toLowerCase()
   const allRows = show.bundles
     .map((bundle) => {
       const cables = show.cables.filter((c) => c.bundleId === bundle.id)
@@ -55,11 +56,7 @@ export function BundlesView({ show, update, selectedId, onSelect, onOpenCable, o
         flags: bundleFlags(show, bundle.id),
       }
     })
-    .filter(
-      ({ bundle, cables }) =>
-        !q ||
-        [bundle.name, bundle.from, bundle.to, ...cables.map((c) => c.name)].some((v) => v.toLowerCase().includes(q)),
-    )
+    .filter(({ bundle, cables }) => found(query, [bundle.name, bundle.from, bundle.to, ...cables.map((c) => c.name)]))
 
   type Row = (typeof allRows)[number]
   const sortValue = (row: Row, key: SortKey): SortValue => {
@@ -89,13 +86,7 @@ export function BundlesView({ show, update, selectedId, onSelect, onOpenCable, o
           <button className="primary" onClick={addBundle}>
             Add bundle
           </button>
-          <input
-            className="search"
-            type="search"
-            placeholder="Search bundles and their cables…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+          <Search value={query} onChange={setQuery} placeholder="Search bundles and their cables…" />
           <span className="spacer" />
           <button onClick={onOpenPrint} title="Opens the bundle sheets on the Print tab">
             Print bundle sheets…
@@ -130,7 +121,7 @@ export function BundlesView({ show, update, selectedId, onSelect, onOpenCable, o
                     <td className="nowrap">
                       {bundle.length != null ? `${bundle.length}'` : ''}
                       {flagged > 0 && (
-                        <span className="warn" title={`${flagged} cable length(s) don't match`}>
+                        <span className="warn" title={`${plural(flagged, "cable length doesn't", "cable lengths don't")} match`}>
                           {' '}
                           ⚠ {flagged}
                         </span>

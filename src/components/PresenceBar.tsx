@@ -1,4 +1,5 @@
 import { initials, personColor, type Presence } from '../cloud/presence'
+import { plural } from '../text'
 
 // Who else has the shared show open, as a row of initials by the Shared chip. Hovering
 // one says who it is and which tab they're on; clicking opens Members.
@@ -12,7 +13,7 @@ export function PresenceBar({ people, onOpen }: { people: Presence[]; onOpen: ()
       className="presence-bar"
       onClick={onOpen}
       title={`Here now:\n${names}`}
-      aria-label={`${people.length} other ${people.length === 1 ? 'person' : 'people'} here now: ${people.map((p) => p.name || p.email).join(', ')}`}
+      aria-label={`${plural(people.length, 'other person', 'other people')} here now: ${people.map((p) => p.name || p.email).join(', ')}`}
     >
       {shown.map((p) => (
         <span key={p.uid} className="presence-face" style={{ background: personColor(p.uid) }}>

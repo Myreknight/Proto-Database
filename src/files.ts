@@ -1,11 +1,19 @@
-export function downloadText(filename: string, text: string, mime: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: mime }))
+function download(filename: string, content: BlobPart, mime: string): void {
+  const url = URL.createObjectURL(new Blob([content], { type: mime }))
   const a = document.createElement('a')
   a.href = url
   a.download = filename
   a.click()
   URL.revokeObjectURL(url)
 }
+
+export const downloadText = (filename: string, text: string, mime: string) => download(filename, text, mime)
+
+export const downloadBytes = (filename: string, bytes: Uint8Array, mime: string) => download(filename, bytes as BlobPart, mime)
+
+// "My Show Cable Types.csv"
+export const downloadCsv = (show: { name: string }, what: string, csv: string) =>
+  download(`${safeFilename(show.name)} ${what}.csv`, csv, 'text/csv')
 
 export function pickTextFile(accept: string): Promise<string | null> {
   return new Promise((resolve) => {
@@ -21,15 +29,8 @@ export function pickTextFile(accept: string): Promise<string | null> {
   })
 }
 
+export const pickCsv = () => pickTextFile('.csv,text/csv')
+
 export function safeFilename(name: string): string {
   return name.trim().replace(/[\\/:*?"<>|]+/g, '-') || 'Untitled Show'
-}
-
-export function downloadBytes(filename: string, bytes: Uint8Array, mime: string): void {
-  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: mime }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  URL.revokeObjectURL(url)
 }

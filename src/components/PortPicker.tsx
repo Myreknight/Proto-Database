@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Update } from '../App'
 import { gearPorts, type PatchReport } from '../gear'
 import {
@@ -16,9 +16,14 @@ import {
   type FanEnd,
   type PatchTarget,
 } from '../patching'
+import { findIn, type PickGroup } from '../picking'
 import { portKey } from '../ports'
 import { bundleById, rackById, typeById } from '../show'
+import { byName } from '../sorting'
+import { andList, found, plural } from '../text'
 import type { Cable, Show } from '../types'
+import { Dialog } from './Dialog'
+import { PickerList, PickerSearch } from './PickerList'
 import { PointLink } from './PortMap'
 
 interface Props {
@@ -38,19 +43,9 @@ type Row =
   | { key: string; kind: 'cable'; cable: Cable; ends: { end: End; fan?: FanEnd }[] }
   | { key: string; kind: 'fan'; fan: FanEnd }
 
-interface Group {
-  title: string
-  rows: Row[]
-  // Listed only while searching, so they don't bury the rack's own.
-  searchOnly?: boolean
-}
-
-const byName = (a: Cable, b: Cable) => a.name.localeCompare(b.name, undefined, { numeric: true })
-
 // "#3 to Amp 2 · In A, #4 to Amp 2 · In B and 2 more"
 function listOf(items: string[]): string {
-  const shown = items.length > 4 ? [...items.slice(0, 3), `${items.length - 3} more`] : items
-  return shown.length > 1 ? `${shown.slice(0, -1).join(', ')} and ${shown[shown.length - 1]}` : (shown[0] ?? '')
+  return andList(items.length > 4 ? [...items.slice(0, 3), `${items.length - 3} more`] : items)
 }
 
 // "#3", or "Connector 3"
@@ -74,16 +69,6 @@ export function PortPicker({ show, report, target, update, onClose, onOpenCable 
   const rack = rackById(show, target.gear.rackId)
   const rackName = rack?.name || 'this rack'
 
-  // Focus goes back to the port it was opened from, so the arrow keys carry on from there.
-  // Noted while rendering, before the search box takes focus.
-  const [opener] = useState(() => document.activeElement)
-  useEffect(
-    () => () => {
-      if (opener instanceof HTMLElement) opener.focus()
-    },
-    [opener],
-  )
-
   // What's on a port now, one per plug.
   const on = (t: PatchTarget) =>
     (report.byGear.get(t.gear.id) ?? []).filter(
@@ -103,7 +88,7 @@ export function PortPicker({ show, report, target, update, onClose, onOpenCable 
   const fanRow = (f: FanEnd): Row => ({ key: `${f.cable.id}-${f.end}`, kind: 'fan', fan: f })
   const interconnects = show.cables.filter((c) => c.deployment === 'interconnect').sort(byName)
   const tails = fans.filter((f) => f.cable.deployment !== 'interconnect').sort((a, b) => byName(a.cable, b.cable))
-  const groups: Group[] = rack
+  const groups: PickGroup<Row>[] = rack
     ? [
         { title: `Interconnects in ${rackName}`, rows: interconnects.filter((c) => c.rackId === rack.id).map(cableRow) },
         { title: `Tails in ${rackName}`, rows: tails.filter((f) => f.rackId === rack.id).map(fanRow) },
@@ -115,20 +100,13 @@ export function PortPicker({ show, report, target, update, onClose, onOpenCable 
         { title: 'Tails', rows: tails.map(fanRow), searchOnly: true },
       ]
 
-  const q = query.trim().toLowerCase()
-  const has = (values: string[]) => !q || values.some((v) => v.toLowerCase().includes(q))
   const matches = (row: Row) => {
     const c = row.kind === 'cable' ? row.cable : row.fan.cable
     const own = [c.name, typeById(show, c.typeId)?.name ?? '']
-    if (row.kind === 'cable') return has([...own, c.from, c.to, c.steckAAt, c.steckBAt])
-    return has([...own, row.fan.tail?.name ?? '', ...row.fan.cells.flatMap((cell) => [cell.label, cell.text])])
+    if (row.kind === 'cable') return found(query, [...own, c.from, c.to, c.steckAAt, c.steckBAt])
+    return found(query, [...own, row.fan.tail?.name ?? '', ...row.fan.cells.flatMap((cell) => [cell.label, cell.text])])
   }
-  const shown = groups
-    .map((g) => {
-      const waiting = g.searchOnly && !q
-      return { ...g, hidden: waiting ? g.rows.length : 0, rows: waiting ? [] : g.rows.filter(matches) }
-    })
-    .filter((g) => g.rows.length > 0 || g.hidden > 0)
+  const shown = findIn(groups, query, matches)
   const anyFans = shown.some((g) => g.rows.some((r) => r.kind === 'fan' || r.ends.some((e) => e.fan)))
 
   // A whole cable end. Moving it off somewhere else, or an interconnect out of another
@@ -183,31 +161,6 @@ export function PortPicker({ show, report, target, update, onClose, onOpenCable 
     if (said.length && !confirm(`${said.join(' ')} ${question}`)) return
     update((s) => plugCells(s, fan, cell.index, targets))
     onClose()
-  }
-
-  const options = (from: HTMLElement) => [
-    ...(from.closest('.dialog')?.querySelectorAll<HTMLButtonElement>('.pp-option:not(:disabled)') ?? []),
-  ]
-
-  const onSearchKey = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      options(e.currentTarget)[0]?.focus()
-    } else if (e.key === 'Enter') {
-      e.preventDefault()
-      options(e.currentTarget)[0]?.click()
-    }
-  }
-
-  const onListKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
-    const list = options(e.currentTarget)
-    const from = list.indexOf(e.target as HTMLButtonElement)
-    if (from < 0) return
-    e.preventDefault()
-    const next = from + (e.key === 'ArrowDown' ? 1 : -1)
-    if (next < 0) e.currentTarget.closest('.dialog')?.querySelector<HTMLInputElement>('.pp-search')?.focus()
-    else list[Math.min(next, list.length - 1)].focus()
   }
 
   const option = (key: string, title: string, now: string, already: boolean, onPick: () => void) => (
@@ -268,89 +221,53 @@ export function PortPicker({ show, report, target, update, onClose, onOpenCable 
   }
 
   return (
-    <div className="dialog-backdrop" onMouseDown={onClose}>
-      <div
-        className="dialog port-picker"
-        role="dialog"
-        aria-label={`Patch to ${label}`}
-        onMouseDown={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.key === 'Escape' && onClose()}
-      >
-        <h2>Patch to {label}</h2>
+    <Dialog title={`Patch to ${label}`} className="port-picker" onClose={onClose} actions={<button onClick={onClose}>Done</button>}>
+      {here.length > 0 && (
+        <div className="pp-here">
+          <span className="small strong">Here now</span>
+          {here.map((p) => (
+            <div key={p.slot} className="pp-here-row">
+              <PointLink point={p} onOpenCable={onOpenCable} />
+              {p.issue && <span className="warn small">⚠ {p.issue}</span>}
+              <button className="small" onClick={() => update((s) => unplugPoint(s, p))}>
+                Unplug
+              </button>
+            </div>
+          ))}
+          <p className="muted small">Patching another end here too makes it a Y, which warns but is allowed.</p>
+        </div>
+      )}
 
-        {here.length > 0 && (
-          <div className="pp-here">
-            <span className="small strong">Here now</span>
-            {here.map((p) => (
-              <div key={p.slot} className="pp-here-row">
-                <PointLink point={p} onOpenCable={onOpenCable} />
-                {p.issue && <span className="warn small">⚠ {p.issue}</span>}
-                <button className="small" onClick={() => update((s) => unplugPoint(s, p))}>
-                  Unplug
-                </button>
-              </div>
-            ))}
-            <p className="muted small">Patching another end here too makes it a Y, which warns but is allowed.</p>
-          </div>
+      <div className="pp-search-row">
+        <PickerSearch value={query} onChange={setQuery} placeholder="Search interconnects and tails…" />
+        {anyFans && (
+          <label className="pp-run" title="Patch the pair you pick and the next ones onto this port and the next ones">
+            Patch
+            <input
+              type="number"
+              min={1}
+              max={99}
+              value={run}
+              onChange={(e) => setRun(Math.max(1, Math.min(99, Math.floor(Number(e.target.value) || 1))))}
+            />
+            in a row
+          </label>
         )}
-
-        <div className="pp-search-row">
-          <input
-            className="pp-search"
-            type="search"
-            autoFocus
-            placeholder="Search interconnects and tails…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={onSearchKey}
-          />
-          {anyFans && (
-            <label className="pp-run" title="Patch the pair you pick and the next ones onto this port and the next ones">
-              Patch
-              <input
-                type="number"
-                min={1}
-                max={99}
-                value={run}
-                onChange={(e) => setRun(Math.max(1, Math.min(99, Math.floor(Number(e.target.value) || 1))))}
-              />
-              in a row
-            </label>
-          )}
-        </div>
-        {anyFans && run > 1 && (
-          <p className="muted small pp-run-hint">
-            The pair you pick and the {run - 1} after it go onto {targetText(target)} and the {run - 1} ports after it.
-          </p>
-        )}
-
-        <div className="pp-list" onKeyDown={onListKey}>
-          {shown.length === 0 ? (
-            <p className="muted small pad">
-              {q
-                ? `Nothing matches “${query}”.`
-                : 'No interconnects or tails yet. Set a cable’s deployment to Interconnect to patch it from here.'}
-            </p>
-          ) : (
-            shown.map((g) => (
-              <section key={g.title}>
-                <h3>{g.title}</h3>
-                {g.hidden > 0 ? (
-                  <p className="muted small pad">
-                    {g.hidden} tail end{g.hidden === 1 ? '' : 's'} elsewhere. Type to search them.
-                  </p>
-                ) : (
-                  g.rows.map(rowView)
-                )}
-              </section>
-            ))
-          )}
-        </div>
-
-        <div className="dialog-actions">
-          <button onClick={onClose}>Done</button>
-        </div>
       </div>
-    </div>
+      {anyFans && run > 1 && (
+        <p className="muted small pp-run-hint">
+          The pair you pick and the {run - 1} after it go onto {targetText(target)} and the {run - 1} ports after it.
+        </p>
+      )}
+
+      <PickerList
+        groups={shown}
+        query={query}
+        empty="No interconnects or tails yet. Set a cable’s deployment to Interconnect to patch it from here."
+        hidden={(n) => `${plural(n, 'tail end')} elsewhere. Type to search them.`}
+      >
+        {(rows) => rows.map(rowView)}
+      </PickerList>
+    </Dialog>
   )
 }

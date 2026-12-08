@@ -2,7 +2,6 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { downloadText, safeFilename } from '../files'
 import { gearLabel, type PatchReport } from '../gear'
 import { switchesOf } from '../network'
-import { loadViewSetting, storeViewSetting } from '../sorting'
 import {
   AREA_PRESETS,
   buildLabelSvg,
@@ -16,7 +15,9 @@ import {
   SWITCH_PICK_KEY,
   type SwitchLabelStyle,
 } from '../switchLabels'
+import { plural } from '../text'
 import type { Show } from '../types'
+import { useViewSetting } from '../viewSettings'
 import { LengthInput } from './LengthInput'
 import { PrintBar } from './PrintBar'
 
@@ -26,9 +27,8 @@ type Opt<T extends string> = [T, string][]
 // into an area of its own size (on top of the switch, a blank panel), scaled to fit.
 export function SwitchLabelsView({ show, patches }: { show: Show; patches: PatchReport }) {
   const [style, setStyle] = useState<SwitchLabelStyle>(loadLabelStyle)
-  const [stored, setPick] = useState<string>(() => loadViewSetting(SWITCH_PICK_KEY, { id: 'all' }).id)
+  const [{ id: stored }, setPick] = useViewSetting(SWITCH_PICK_KEY, { id: 'all' })
   useEffect(() => storeLabelStyle(style), [style])
-  useEffect(() => storeViewSetting(SWITCH_PICK_KEY, { id: stored }), [stored])
 
   const switches = switchesOf(show)
   const pick = switches.some((g) => g.id === stored) ? stored : 'all'
@@ -97,7 +97,7 @@ export function SwitchLabelsView({ show, patches }: { show: Show; patches: Patch
     ? ''
     : fit
       ? [
-          `${chosen.length} label${chosen.length === 1 ? '' : 's'}, ${lengthText(style.areaW, units)} × ${lengthText(style.areaH, units)}`,
+          `${plural(chosen.length, 'label')}, ${lengthText(style.areaW, units)} × ${lengthText(style.areaH, units)}`,
           scales.length
             ? `scaled to ${pct(Math.min(...scales))}${Math.max(...scales) - Math.min(...scales) > 0.005 ? `–${pct(Math.max(...scales))}` : ''}`
             : '',
@@ -106,7 +106,7 @@ export function SwitchLabelsView({ show, patches }: { show: Show; patches: Patch
           .filter(Boolean)
           .join(', ') + '. Print at 100% (Actual size); the cut line should measure that size.'
       : [
-          `${labels.length} label${labels.length === 1 ? '' : 's'}${whole ? `, ${lengthText(whole.w, units)} × ${lengthText(whole.h, units)}` : ''}`,
+          `${plural(labels.length, 'label')}${whole ? `, ${lengthText(whole.w, units)} × ${lengthText(whole.h, units)}` : ''}`,
           split ? `split to fit ${style.paper} ${style.orient} (${across} across)` : '',
         ]
           .filter(Boolean)
@@ -126,7 +126,7 @@ export function SwitchLabelsView({ show, patches }: { show: Show; patches: Patch
       >
         <label className="inline-select">
           <span className="muted">Switch</span>
-          <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Which switch's labels to print">
+          <select value={pick} onChange={(e) => setPick({ id: e.target.value })} aria-label="Which switch's labels to print">
             <option value="all">All switches</option>
             {switches.map((g) => (
               <option key={g.id} value={g.id}>

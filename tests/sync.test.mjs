@@ -1,0 +1,142 @@
+// Two people in a shared show, with an in-memory stand-in for Firebase between them.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { after, before, beforeEach, describe, test } from 'node:test'
+import { copy, load, tails } from './app.mjs'
+
+// The session listens for the connection coming and going.
+globalThis.window ??= { addEventListener() {}, removeEventListener() {} }
+const { openSession, showOps } = await load('sync/session')
+const { diffShows } = await load('sync/patch')
+
+function server() {
+  const db = { show: null, order: {}, items: {} }
+  const watching = { show: [], order: [], items: {} }
+  const log = []
+  const watch = (list, cb, now) => {
+    list.push(cb)
+    setTimeout(now)
+    return () => {}
+  }
+  const docs = (kind) => Object.entries(db.items[kind] ?? {}).map(([id, data]) => ({ id, data: copy(data) }))
+  return {
+    log,
+    watchShow: (cb) => watch(watching.show, cb, () => cb(copy(db.show), true)),
+    watchOrder: (cb) => watch(watching.order, cb, () => cb(copy(db.order), true)),
+    watchItems: (kind, cb) => watch((watching.items[kind] ??= []), cb, () => cb(docs(kind), true)),
+    async commit(ops) {
+      log.push(copy(ops))
+      for (const op of ops) {
+        if (op.target === 'show') {
+          db.show = { ...db.show, ...copy(op.set) }
+          watching.show.forEach((cb) => cb(copy(db.show), true))
+        } else if (op.target === 'order') {
+          Object.assign(db.order, copy(op.set))
+          watching.order.forEach((cb) => cb(copy(db.order), true))
+        } else {
+          const list = (db.items[op.kind] ??= {})
+          if (op.removed) delete list[op.id]
+          else list[op.id] = op.whole ? copy(op.data) : { ...list[op.id], ...copy(op.data) }
+          const data = list[op.id] ? copy(list[op.id]) : null
+          for (const cb of watching.items[op.kind] ?? []) cb([{ id: op.id, data }], true)
+        }
+      }
+    },
+  }
+}
+
+function person(backend, by) {
+  const p = { show: null, errors: [], conflicts: [] }
+  p.session = openSession(
+    backend,
+    {
+      show: (s) => (p.show = s),
+      status: (s) => (p.status = s),
+      error: (e) => p.errors.push(e),
+      conflicts: (list) => (p.conflicts = list),
+    },
+    { by, isOnline: () => true },
+  )
+  p.edit = (fn) => {
+    const next = fn(p.show)
+    p.session.push(diffShows(p.show, next))
+    p.show = next
+  }
+  p.editType = (id, fn) => p.edit((s) => ({ ...s, cableTypes: s.cableTypes.map((t) => (t.id === id ? fn(t, s) : t)) }))
+  p.type = (id) => p.show.cableTypes.find((t) => t.id === id)
+  return p
+}
+
+// Longer than the session waits before sending what you typed.
+const settle = () => new Promise((done) => setTimeout(done, 900))
+
+describe('two people in a shared show', () => {
+  // Saved before tails said what they fit.
+  const saved = JSON.parse(readFileSync(new URL('fixtures/show-before-tails.json', import.meta.url), 'utf8'))
+  const backend = server()
+  let a, b, tail, run
+  const xlrs = (count) => (t) => tails.withConnectors(t, [{ count, connector: 'XLR3-M', channels: 1 }])
+
+  before(async () => {
+    await backend.commit(showOps({ ...saved, checks: saved.checks ?? {} }))
+    backend.log.length = 0
+    a = person(backend, 'a')
+    b = person(backend, 'b')
+    await settle()
+    tail = tails.tailsIn(a.show)[0]
+    run = tails.runTypes(a.show).find((t) => !tail.tail.fits.includes(t.id))
+  })
+  beforeEach(() => (backend.log.length = 0))
+  after(() => {
+    a.session.close()
+    b.session.close()
+  })
+
+  test('an older show opens, and opening it sends nothing', () => {
+    assert.ok(!saved.cableTypes.some((t) => t.tail))
+    assert.ok(tails.tailsIn(a.show).every((t) => t.tail.connectors.length))
+    assert.deepEqual(a.show, b.show)
+    assert.equal(a.status.state, 'synced')
+  })
+
+  test('a change sends only the fields it changed', async () => {
+    a.editType(tail.id, xlrs(7))
+    await settle()
+    assert.equal(backend.log.length, 1)
+    assert.equal(backend.log[0].length, 1)
+    assert.deepEqual(Object.keys(backend.log[0][0].data).sort(), ['_by', 'channels', 'endB', 'tail'])
+    assert.equal(tails.tailChannels(b.type(tail.id)), 7)
+  })
+
+  test('changing different parts of one tail at once keeps both', async () => {
+    a.editType(tail.id, xlrs(9))
+    b.editType(tail.id, (t, s) => tails.fitTail(s, t, run.id))
+    await settle()
+    for (const p of [a, b]) {
+      assert.equal(tails.tailChannels(p.type(tail.id)), 9)
+      assert.ok(p.type(tail.id).tail.fits.includes(run.id))
+      assert.deepEqual(p.conflicts, [])
+    }
+  })
+
+  test('adding and deleting', async () => {
+    a.edit((s) => ({ ...s, cableTypes: [{ ...tails.newTail(s, [run.id]), id: 'new', name: 'New tail' }, ...s.cableTypes] }))
+    await settle()
+    assert.equal(b.show.cableTypes[0].id, 'new')
+    assert.ok(b.type('new').tail.fits.includes(run.id))
+    b.edit((s) => ({ ...s, cableTypes: s.cableTypes.filter((t) => t.id !== 'new') }))
+    await settle()
+    assert.equal(a.type('new'), undefined)
+    assert.deepEqual(a.show, b.show)
+  })
+
+  test('changing the same name at once leaves one to decide', async () => {
+    a.editType(tail.id, (t) => ({ ...t, name: 'Mine' }))
+    b.editType(tail.id, (t) => ({ ...t, name: 'Yours' }))
+    await settle()
+    assert.equal(a.conflicts.length + b.conflicts.length, 1)
+    assert.equal(a.type(tail.id).name, b.type(tail.id).name)
+  })
+
+  test('nothing went wrong on the way', () => assert.deepEqual([...a.errors, ...b.errors], []))
+})

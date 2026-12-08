@@ -2,6 +2,8 @@ import type { User } from 'firebase/auth'
 import { useEffect, useState } from 'react'
 import { accountError, resendVerification } from '../cloud/account'
 import { acceptInvite, declineInvite, watchInvites, watchMyShows, type SharedShow } from '../cloud/shows'
+import { plural } from '../text'
+import { Dialog } from './Dialog'
 
 interface Props {
   user: User | null
@@ -57,145 +59,12 @@ export function ShowsDialog(props: Props) {
   const sorted = [...(shows ?? [])].sort((a, b) => (b.updatedAt?.getTime() ?? 0) - (a.updatedAt?.getTime() ?? 0))
 
   return (
-    <div className="dialog-backdrop" onMouseDown={onClose}>
-      <div
-        className="dialog shows-dialog"
-        role="dialog"
-        aria-label="Shows"
-        onMouseDown={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.key === 'Escape' && onClose()}
-      >
-        <h2>Shows</h2>
-
-        <h3>On this device</h3>
-        <div className="shows-row">
-          <span className="grow">
-            <strong>{deviceName || 'Untitled Show'}</strong>
-            <span className="muted small"> · only here, saved as files</span>
-          </span>
-          {openId == null ? (
-            <span className="muted small">Open</span>
-          ) : (
-            <button onClick={onOpenDevice}>Open</button>
-          )}
-        </div>
-
-        <h3>Shared</h3>
-        {!user ? (
-          <div className="shows-row">
-            <span className="grow muted small">Sign in to work on shows with other people.</span>
-            <button className="primary" onClick={onSignIn}>
-              Sign in
-            </button>
-          </div>
-        ) : shows == null ? (
-          <p className="muted small">Loading…</p>
-        ) : (
-          <>
-            {sorted.length === 0 && <p className="muted small">No shared shows yet.</p>}
-            {sorted.map((s) => {
-              const people = Object.keys(s.members).length
-              const role = s.members[user.uid]?.role
-              return (
-                <div key={s.id} className="shows-row">
-                  <span className="grow">
-                    <strong>{s.name || 'Untitled Show'}</strong>
-                    <span className="muted small">
-                      {' · '}
-                      {role === 'owner' ? 'yours' : 'editor'} · {people} {people === 1 ? 'person' : 'people'}
-                      {s.updatedAt && ` · ${when(s.updatedAt)}`}
-                    </span>
-                  </span>
-                  {openId === s.id ? (
-                    <span className="muted small">Open</span>
-                  ) : (
-                    <button onClick={() => onOpenShared(s.id)}>Open</button>
-                  )}
-                </div>
-              )
-            })}
-            {sharing ? (
-              <div className="shows-row">
-                <span className="grow small">
-                  Share <strong>{deviceName || 'Untitled Show'}</strong>? It goes online with you as its owner; then
-                  invite people from Members. The copy on this device stays as it is.
-                </span>
-                <button className="primary" disabled={busy} autoFocus onClick={() => void act(onShareDevice)}>
-                  {busy ? 'Sharing…' : 'Share it'}
-                </button>
-                <button disabled={busy} onClick={() => setSharing(false)}>
-                  Cancel
-                </button>
-              </div>
-            ) : (
-              <div className="shows-row">
-                <span className="grow muted small">
-                  Puts the show on this device online, with you as its owner, so you can invite people to it.
-                </span>
-                <button disabled={busy} onClick={() => setSharing(true)}>
-                  Share this device's show
-                </button>
-              </div>
-            )}
-          </>
-        )}
-
-        {user && (
-          <>
-            <h3>Invitations</h3>
-            {!verified ? (
-              <div className="shows-row">
-                <span className="grow muted small">
-                  Confirm your email ({user.email}) to see shows you're invited to: open the link we emailed you, then
-                  check again.
-                </span>
-                <button
-                  disabled={busy}
-                  onClick={() => void act(async () => {
-                    await resendVerification()
-                    setNote('Sent. Check your inbox (and spam).')
-                  })}
-                >
-                  Resend
-                </button>
-                <button disabled={busy} onClick={() => void act(recheck)}>
-                  Check again
-                </button>
-              </div>
-            ) : invites.length === 0 ? (
-              <p className="muted small">None right now.</p>
-            ) : (
-              invites.map((s) => {
-                const by = s.invites[(user.email ?? '').toLowerCase()]?.by
-                return (
-                  <div key={s.id} className="shows-row">
-                    <span className="grow">
-                      <strong>{s.name || 'Untitled Show'}</strong>
-                      {by && <span className="muted small"> · from {by}</span>}
-                    </span>
-                    <button
-                      className="primary"
-                      disabled={busy}
-                      onClick={() => void act(async () => {
-                        await acceptInvite(s.id, user)
-                        onOpenShared(s.id)
-                      })}
-                    >
-                      Join
-                    </button>
-                    <button disabled={busy} onClick={() => void act(() => declineInvite(s.id, user))}>
-                      Decline
-                    </button>
-                  </div>
-                )
-              })
-            )}
-          </>
-        )}
-
-        {error && <p className="warn small">⚠ {error}</p>}
-        {note && <p className="small">{note}</p>}
-        <div className="dialog-actions">
+    <Dialog
+      title="Shows"
+      className="shows-dialog"
+      onClose={onClose}
+      actions={
+        <>
           {user && (
             <span className="grow muted small">
               Signed in as {user.email}.{' '}
@@ -204,9 +73,140 @@ export function ShowsDialog(props: Props) {
               </button>
             </span>
           )}
-          <button onClick={onClose}>Done</button>
-        </div>
+          <button autoFocus onClick={onClose}>
+            Done
+          </button>
+        </>
+      }
+    >
+      <h3>On this device</h3>
+      <div className="shows-row">
+        <span className="grow">
+          <strong>{deviceName || 'Untitled Show'}</strong>
+          <span className="muted small"> · only here, saved as files</span>
+        </span>
+        {openId == null ? (
+          <span className="muted small">Open</span>
+        ) : (
+          <button onClick={onOpenDevice}>Open</button>
+        )}
       </div>
-    </div>
+
+      <h3>Shared</h3>
+      {!user ? (
+        <div className="shows-row">
+          <span className="grow muted small">Sign in to work on shows with other people.</span>
+          <button className="primary" onClick={onSignIn}>
+            Sign in
+          </button>
+        </div>
+      ) : shows == null ? (
+        <p className="muted small">Loading…</p>
+      ) : (
+        <>
+          {sorted.length === 0 && <p className="muted small">No shared shows yet.</p>}
+          {sorted.map((s) => {
+            const people = Object.keys(s.members).length
+            const role = s.members[user.uid]?.role
+            return (
+              <div key={s.id} className="shows-row">
+                <span className="grow">
+                  <strong>{s.name || 'Untitled Show'}</strong>
+                  <span className="muted small">
+                    {' · '}
+                    {role === 'owner' ? 'yours' : 'editor'} · {plural(people, 'person', 'people')}
+                    {s.updatedAt && ` · ${when(s.updatedAt)}`}
+                  </span>
+                </span>
+                {openId === s.id ? (
+                  <span className="muted small">Open</span>
+                ) : (
+                  <button onClick={() => onOpenShared(s.id)}>Open</button>
+                )}
+              </div>
+            )
+          })}
+          {sharing ? (
+            <div key="ask" className="shows-row">
+              <span className="grow small">
+                Share <strong>{deviceName || 'Untitled Show'}</strong>? It goes online with you as its owner; then
+                invite people from Members. The copy on this device stays as it is.
+              </span>
+              <button className="primary" disabled={busy} autoFocus onClick={() => void act(onShareDevice)}>
+                {busy ? 'Sharing…' : 'Share it'}
+              </button>
+              <button disabled={busy} onClick={() => setSharing(false)}>
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <div className="shows-row">
+              <span className="grow muted small">
+                Puts the show on this device online, with you as its owner, so you can invite people to it.
+              </span>
+              <button disabled={busy} onClick={() => setSharing(true)}>
+                Share this device's show
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      {user && (
+        <>
+          <h3>Invitations</h3>
+          {!verified ? (
+            <div className="shows-row">
+              <span className="grow muted small">
+                Confirm your email ({user.email}) to see shows you're invited to: open the link we emailed you, then
+                check again.
+              </span>
+              <button
+                disabled={busy}
+                onClick={() => void act(async () => {
+                  await resendVerification()
+                  setNote('Sent. Check your inbox (and spam).')
+                })}
+              >
+                Resend
+              </button>
+              <button disabled={busy} onClick={() => void act(recheck)}>
+                Check again
+              </button>
+            </div>
+          ) : invites.length === 0 ? (
+            <p className="muted small">None right now.</p>
+          ) : (
+            invites.map((s) => {
+              const by = s.invites[(user.email ?? '').toLowerCase()]?.by
+              return (
+                <div key={s.id} className="shows-row">
+                  <span className="grow">
+                    <strong>{s.name || 'Untitled Show'}</strong>
+                    {by && <span className="muted small"> · from {by}</span>}
+                  </span>
+                  <button
+                    className="primary"
+                    disabled={busy}
+                    onClick={() => void act(async () => {
+                      await acceptInvite(s.id, user)
+                      onOpenShared(s.id)
+                    })}
+                  >
+                    Join
+                  </button>
+                  <button disabled={busy} onClick={() => void act(() => declineInvite(s.id, user))}>
+                    Decline
+                  </button>
+                </div>
+              )
+            })
+          )}
+        </>
+      )}
+
+      {error && <p className="warn small">⚠ {error}</p>}
+      {note && <p className="small">{note}</p>}
+    </Dialog>
   )
 }

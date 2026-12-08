@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
 import type { Update } from '../App'
 import { batchEditGear, type GearBatch } from '../gear'
-import { loadViewSetting, storeViewSetting } from '../sorting'
+import { common } from '../picking'
+import { plural } from '../text'
 import type { Gear, Show } from '../types'
+import { useViewSetting } from '../viewSettings'
+import { BatchSelect, BatchText } from './BatchFields'
 
 interface Props {
   show: Show
@@ -28,116 +30,13 @@ const FIELDS: { id: Field; label: string }[] = [
 
 const FIELDS_KEY = 'proto-database:gear-batch-fields'
 const SHOWN: Field[] = ['list', 'manufacturer', 'category', 'rack']
-const MIXED = '__mixed'
-
-// The value every unit shares, or MIXED.
-function common<T>(units: Gear[], get: (g: Gear) => T): T | typeof MIXED {
-  const first = get(units[0])
-  return units.every((g) => get(g) === first) ? first : MIXED
-}
-
-// A text box that changes every ticked unit when you press Enter (or click Set).
-function BatchText({
-  label,
-  value,
-  list,
-  type = 'text',
-  clearAfter,
-  placeholder,
-  onSet,
-}: {
-  label: string
-  value: string | typeof MIXED
-  list?: string
-  type?: 'text' | 'number'
-  clearAfter?: boolean
-  placeholder?: string
-  onSet: (value: string) => void
-}) {
-  const start = value === MIXED ? '' : value
-  const [draft, setDraft] = useState(start)
-  // A new selection (or someone else's change) starts the box over.
-  const [was, setWas] = useState(start)
-  if (was !== start) {
-    setWas(start)
-    setDraft(start)
-  }
-  const dirty = clearAfter ? draft.trim() !== '' : draft !== start
-  const set = () => {
-    if (!dirty) return
-    onSet(draft)
-    if (clearAfter) setDraft('')
-  }
-  return (
-    <label className="batch-field">
-      <span className="muted small">{label}</span>
-      <span className="batch-input">
-        <input
-          type={type}
-          min={type === 'number' ? 1 : undefined}
-          list={list}
-          value={draft}
-          placeholder={value === MIXED ? 'Mixed' : placeholder}
-          aria-label={`${label} for the selected gear`}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              e.stopPropagation()
-              set()
-            }
-          }}
-        />
-        {dirty && (
-          <button type="button" className="small" onClick={set}>
-            Set
-          </button>
-        )}
-      </span>
-    </label>
-  )
-}
-
-// A menu that changes every ticked unit as soon as you pick.
-function BatchSelect({
-  label,
-  value,
-  options,
-  onSet,
-}: {
-  label: string
-  value: string | typeof MIXED
-  options: { value: string; label: string }[]
-  onSet: (value: string) => void
-}) {
-  return (
-    <label className="batch-field">
-      <span className="muted small">{label}</span>
-      <select value={value} aria-label={`${label} for the selected gear`} onChange={(e) => onSet(e.target.value)}>
-        {value === MIXED && (
-          <option value={MIXED} disabled>
-            Mixed
-          </option>
-        )}
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  )
-}
 
 // The bar over the gear table while units are ticked: each field shows what they share
 // ("Mixed" if they differ), and changing it changes them all, as one undo step. Which
 // fields it offers is up to you (Fields).
 export function GearBatchBar({ show, units, hidden, update, onClear }: Props) {
-  const [shown, setShown] = useState<Field[]>(() => {
-    const stored = loadViewSetting<{ fields: Field[] }>(FIELDS_KEY, { fields: SHOWN }).fields
-    return Array.isArray(stored) ? FIELDS.map((f) => f.id).filter((id) => stored.includes(id)) : SHOWN
-  })
-  useEffect(() => storeViewSetting(FIELDS_KEY, { fields: shown }), [shown])
+  const [{ fields }, setView] = useViewSetting<{ fields: Field[] }>(FIELDS_KEY, { fields: SHOWN })
+  const shown = Array.isArray(fields) ? FIELDS.map((f) => f.id).filter((id) => fields.includes(id)) : SHOWN
 
   const ids = units.map((g) => g.id)
   const apply = (change: GearBatch) => update((s) => batchEditGear(s, ids, change))
@@ -199,8 +98,8 @@ export function GearBatchBar({ show, units, hidden, update, onClear }: Props) {
         return (
           <BatchSelect
             key={id}
-            label={cards ? `Rack (not the ${cards} card${cards === 1 ? '' : 's'})` : 'Rack'}
-            value={rackable.length ? common(rackable, (g) => g.rackId ?? '') : MIXED}
+            label={cards ? `Rack (not the ${plural(cards, 'card')})` : 'Rack'}
+            value={common(rackable, (g) => g.rackId ?? '')}
             options={[
               ...show.racks.map((r) => ({ value: r.id, label: r.name || 'Unnamed rack' })),
               { value: '', label: 'Not in a rack' },
@@ -215,10 +114,7 @@ export function GearBatchBar({ show, units, hidden, update, onClear }: Props) {
             key={id}
             label="Qty"
             type="number"
-            value={(() => {
-              const q = common(units, (g) => g.qty)
-              return q === MIXED ? MIXED : String(q)
-            })()}
+            value={common(units, (g) => String(g.qty))}
             onSet={(v) => apply({ qty: Number(v) })}
           />
         )
@@ -256,9 +152,7 @@ export function GearBatchBar({ show, units, hidden, update, onClear }: Props) {
                 type="checkbox"
                 checked={shown.includes(f.id)}
                 onChange={(e) =>
-                  setShown((list) =>
-                    e.target.checked ? FIELDS.map((x) => x.id).filter((x) => x === f.id || list.includes(x)) : list.filter((x) => x !== f.id),
-                  )
+                  setView({ fields: e.target.checked ? [...shown, f.id] : shown.filter((x) => x !== f.id) })
                 }
               />
               {f.label}
