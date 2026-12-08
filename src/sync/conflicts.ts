@@ -63,6 +63,8 @@ const FIELDS: Record<string, string> = {
   steckB: 'Steck at B',
   steckAAt: 'Steck A at',
   steckBAt: 'Steck B at',
+  panelA: 'Panel at A',
+  panelB: 'Panel at B',
   linkId: 'Linked cables',
   linkOrder: 'Place in the link',
   notes: 'Notes',

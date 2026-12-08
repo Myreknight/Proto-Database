@@ -1,17 +1,20 @@
 import type { DrawBox, DrawLine, DrawText, Drawing } from './drawing'
 import { fieldKey, gearLabel, patchReport, type PatchPoint } from './gear'
-import { placedIn, topOf } from './racking'
-import { bundleById } from './show'
-import { connectorsAt } from './tails'
+import { rackedPanels } from './panels'
+import { placedIn, rackable, topOf } from './racking'
+import { bundleById, visibleTails } from './show'
+import { connectorPlace, connectorsAt } from './tails'
 import { makeAndModel } from './text'
 import type { Cable, Gear, Rack, Show } from './types'
 
 // A rack's signal flow: its devices as boxes with the ports in use, the cables between
-// them, and where each cable leaves the rack, at a steck slot or out to a bundle line.
+// them, and where each cable leaves the rack: at a steck slot, its panel, or out to a bundle
+// line.
 // Laid out in the same units as rack drawings, so it shows, prints and exports the same way.
 
 type End =
   | { kind: 'device'; gearId: string; port: string }
+  // A steck rail's slot, or a connector on a panel.
   | { kind: 'steck'; gearId: string; row: string }
   | { kind: 'out'; group: string }
 
@@ -44,11 +47,12 @@ function fit(text: string, width: number, size: number): string {
 }
 
 // Every cable that touches the rack, as lines from one end to the other: device to
-// device inside the rack, or from a device to where the cable leaves (its steck slot in
-// this rack, or out to its bundle).
+// device inside the rack, or from a device to where the cable leaves (its panel or steck
+// slot in this rack, or out to its bundle).
 function flowEdges(show: Show, rack: Rack): Edge[] {
   const report = patchReport(show)
   const inRack = (g: Gear) => g.rackId === rack.id
+  const panels = rackedPanels(show).filter(inRack)
   const edges: Edge[] = []
   for (const cable of show.cables) {
     const ends = (['A', 'B'] as const).map((end) => {
@@ -64,7 +68,8 @@ function flowEdges(show: Show, rack: Rack): Edge[] {
       // One per plug: a From and Patch A cell on the same connector are the same.
       const devices = all.filter((p, i) => inRack(p.gear) && all.findIndex((x) => x.slot === p.slot) === i)
       const steckPoint = report.byField.get(fieldKey(cable.id, `steck${end}`))
-      return { end, all, devices, steck: steckPoint && inRack(steckPoint.gear) ? steckPoint : undefined }
+      const panel = panels.find((g) => g.panel?.cableId === cable.id && g.panel.end === end)
+      return { end, all, devices, panel, steck: steckPoint && inRack(steckPoint.gear) ? steckPoint : undefined }
     })
     const [a, b] = ends
     const device = (p: PatchPoint): End => ({ kind: 'device', gearId: p.gear.id, port: p.port ?? '' })
@@ -84,6 +89,13 @@ function flowEdges(show: Show, rack: Rack): Edge[] {
     if (!inside) continue
     const other = inside === a ? b : a
     const steck = inside.steck ?? other.steck
+    const panel = inside.panel ?? other.panel
+    // Through a panel: each device's own connector on it.
+    const onPanel = (p: PatchPoint, g: Gear): End => {
+      const connectors = connectorsAt(show, cable, g.panel!.end)
+      const i = Number(p.field.split('-')[1])
+      return { kind: 'steck', gearId: g.id, row: connectors[i] ? connectorPlace(connectors, i, visibleTails(show, cable)) : name }
+    }
     let exit: End
     let exitLabel = ''
     if (steck) {
@@ -101,7 +113,8 @@ function flowEdges(show: Show, rack: Rack): Edge[] {
       exitLabel = where ? `${name} ${arrow} ${where}` : name
     }
     for (const p of inside.devices) {
-      edges.push(inside === a ? { cable, from: device(p), to: exit, exitLabel } : { cable, from: exit, to: device(p), exitLabel })
+      const out = panel ? onPanel(p, panel) : exit
+      edges.push(inside === a ? { cable, from: device(p), to: out, exitLabel } : { cable, from: out, to: device(p), exitLabel })
     }
   }
   return edges
@@ -122,7 +135,7 @@ interface Node {
 export function rackFlow(show: Show, rack: Rack, opts: { title?: string[] } = {}): Drawing | null {
   const edges = flowEdges(show, rack)
   if (!edges.length) return null
-  const gearById = new Map(show.gear.map((g) => [g.id, g]))
+  const gearById = new Map(rackable(show).map((g) => [g.id, g]))
   const nodeIds = (kind: 'device' | 'steck') =>
     [...new Set(edges.flatMap((e) => [e.from, e.to]).filter((x) => x.kind === kind).map((x) => (x as { gearId: string }).gearId))]
   const steckIds = nodeIds('steck')

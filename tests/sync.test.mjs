@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, beforeEach, describe, test } from 'node:test'
-import { copy, load, tails } from './app.mjs'
+import { copy, load, panels, racking, show, tails } from './app.mjs'
 
 // The session listens for the connection coming and going.
 globalThis.window ??= { addEventListener() {}, removeEventListener() {} }
@@ -136,6 +136,33 @@ describe('two people in a shared show', () => {
     await settle()
     assert.equal(a.conflicts.length + b.conflicts.length, 1)
     assert.equal(a.type(tail.id).name, b.type(tail.id).name)
+  })
+
+  test('starter tails and cable types added to it reach everyone', async () => {
+    assert.equal(a.show.cableTypes.some((t) => t.tail?.ru), false)
+    a.edit((s) => ({ ...s, cableTypes: [...s.cableTypes, ...show.missingStarters(s)] }))
+    await settle()
+    assert.ok(b.show.cableTypes.some((t) => t.name === '15pr XLR-M Panel'))
+    assert.deepEqual([show.missingStarters(b.show), a.show.cableTypes], [[], b.show.cableTypes])
+  })
+
+  test('a panel put in a rack is there for everyone, and moves for everyone', async () => {
+    const panel = a.show.cableTypes.find((t) => t.name === '19pr XLR-M Panel')
+    const cable = a.show.cables.find((c) => c.typeId === panel.tail.fits[0])
+    a.edit((s) => ({ ...s, racks: [...s.racks, { id: 'pr', name: 'Panel Rack', location: '', size: 10, notes: '' }] }))
+    a.edit((s) => racking.setTail(s, cable.id, 'B', panel.id))
+    a.edit((s) => racking.setPanelRack(s, cable.id, 'B', 'pr'))
+    await settle()
+    const spot = (p) => panels.rackedPanels(p.show).map((g) => [g.rackId, g.rackU, g.rackSide])
+    assert.deepEqual(spot(b), [['pr', 9, 'front']])
+    // Different things about where it is, changed at once.
+    a.edit((s) => racking.setRackPosition(s, panels.panelId(cable.id, 'B'), { rackU: 1 }))
+    b.edit((s) => racking.setRackPosition(s, panels.panelId(cable.id, 'B'), { rackSide: 'rear' }))
+    await settle()
+    for (const p of [a, b]) assert.deepEqual(spot(p), [['pr', 1, 'rear']])
+    b.edit((s) => show.deleteRack(s, 'pr'))
+    await settle()
+    for (const p of [a, b]) assert.deepEqual([spot(p), panels.looseCount(p.show)], [[], 1])
   })
 
   test('nothing went wrong on the way', () => assert.deepEqual([...a.errors, ...b.errors], []))

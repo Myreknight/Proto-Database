@@ -32,6 +32,7 @@ import { pickSwitchLabel } from './switchLabels'
 import { isTyping } from './keyboard'
 import { historyReducer, initHistory, now, typingField } from './history'
 import { loadPrintDoc, printDocForTab, storePrintDoc, type PrintDoc } from './printDocs'
+import { rackable } from './racking'
 import {
   bundleLengthMismatchCount,
   flagReversedCount,
@@ -479,11 +480,11 @@ export default function App() {
     setTab('tails')
   }
 
-  // A steck isn't on the Gear tab, so opening one goes to its rack.
+  // Steck rails and panels aren't on the Gear tab, so opening one goes to its rack.
   const openGear = (id: string) => {
-    const steck = show.gear.find((g) => g.id === id && g.steck)
-    if (steck?.rackId) {
-      openRack(steck.rackId)
+    const built = rackable(show).find((g) => g.id === id && (g.steck || g.panel))
+    if (built?.rackId) {
+      openRack(built.rackId)
       return
     }
     setSelectedGearId(id)

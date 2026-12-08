@@ -1,4 +1,4 @@
-import { connectorsFromText, fitsFromBefore, newTail, withConnectors } from './tails'
+import { connectorsFromText, fitsFromBefore, newTail, withConnectors, withRu } from './tails'
 import { sameText } from './text'
 import { PARTS, type CableType, type Part, type Show, type TailConnectors } from './types'
 import { newId } from './ids'
@@ -6,7 +6,7 @@ import { newId } from './ids'
 export const CABLE_TYPE_HEADERS = ['Name', 'Part', 'End A', 'End B', 'Standard Lengths (ft)', 'Notes']
 
 // Fits, and (for a tail with a mix of connectors) the three after it, are lists: "8;4".
-export const TAIL_HEADERS = ['Name', 'Fits', 'Tails', 'Connector', 'Channels Each', 'Plugs In With', 'Notes']
+export const TAIL_HEADERS = ['Name', 'Fits', 'Tails', 'Connector', 'Channels Each', 'Plugs In With', 'Panel RU', 'Notes']
 
 export const GEAR_MODEL_HEADERS = ['Manufacturer', 'Model', 'Category', 'RU', 'Width', 'Slots', 'Card', 'Numbering', 'Switch', 'SFP', 'Ports', 'Notes']
 
@@ -197,7 +197,7 @@ export function cableTypesFromCsv(text: string): { types: CableType[]; warnings:
       endB,
       lengths: parseLengths(get(idx.lengths)),
       notes: get(idx.notes),
-      tail: part === 'Tail' ? { connectors: connectorsFromText(endB, channels), fits: [] } : null,
+      tail: part === 'Tail' ? { connectors: connectorsFromText(endB, channels), fits: [], ru: null } : null,
     })
   })
   return { types: types.map((t) => (t.tail ? { ...t, tail: { ...t.tail, fits: fitsFromBefore(t, types) } } : t)), warnings }
@@ -221,7 +221,7 @@ export function tailsFromCsv(text: string, types: CableType[]): { tails: CableTy
   const seen = new Set<string>()
   const tails: CableType[] = []
   rows.slice(1).forEach((r, i) => {
-    const [name, fitNames, counts, connectors, each, plug, notes] = idx.map((j) => (j >= 0 ? (r[j] ?? '').trim() : ''))
+    const [name, fitNames, counts, connectors, each, plug, ru, notes] = idx.map((j) => (j >= 0 ? (r[j] ?? '').trim() : ''))
     if (!name) {
       warnings.push(`Row ${i + 2}: no name, skipped.`)
       return
@@ -246,7 +246,7 @@ export function tailsFromCsv(text: string, types: CableType[]): { tails: CableTy
       channels: n(es[k]),
     }))
     const tail = newTail({ cableTypes: types }, fits)
-    tails.push({ ...withConnectors(tail, groups), name, endA: plug || tail.endA, notes })
+    tails.push({ ...withRu(withConnectors(tail, groups), parseRu(ru)), name, endA: plug || tail.endA, notes })
   })
   return { tails, warnings }
 }
@@ -266,6 +266,7 @@ export function tailsToCsv(show: Pick<Show, 'cableTypes'>): string {
           groups.map((g) => g.connector).join(';'),
           groups.map((g) => g.channels).join(';'),
           t.endA,
+          t.tail?.ru ? String(t.tail.ru) : '',
           t.notes,
         ]
       }),
@@ -285,7 +286,7 @@ export function mergeCableTypes(current: CableType[], incoming: CableType[]): { 
       ...t,
       id: old?.id ?? t.id,
       channels: t.tail || !old ? t.channels : old.channels,
-      tail: t.tail && { ...t.tail, fits: fits.length ? fits : (old?.tail?.fits ?? []) },
+      tail: t.tail && { ...t.tail, fits: fits.length ? fits : (old?.tail?.fits ?? []), ru: t.tail.ru ?? old?.tail?.ru ?? null },
     }
   })
   const byId = new Map(merged.map((t) => [t.id, t]))

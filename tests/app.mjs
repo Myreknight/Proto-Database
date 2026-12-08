@@ -25,6 +25,9 @@ export const csv = await load('csv')
 export const network = await load('network')
 export const history = await load('history')
 export const stored = await load('stored')
+export const panels = await load('panels')
+export const racking = await load('racking')
+export const rackExport = await load('rackExport')
 
 // What saving to a file and opening it again leaves.
 export const copy = (value) => JSON.parse(JSON.stringify(value))

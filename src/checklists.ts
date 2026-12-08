@@ -1,4 +1,5 @@
 import { genderOf } from './labels'
+import { endPlace } from './panels'
 import { bundleById, cableGroups, rackById, rackCables, typeById } from './show'
 import { tailAt } from './tails'
 import type { Bundle, Cable, CableType, CheckStep, Show } from './types'
@@ -18,7 +19,7 @@ export const STEP_LABELS: Record<CheckStep, string> = {
   tested: 'Tested',
 }
 
-// One physical thing to prep: a piece of cable (main or extension) or a tail (fan or box).
+// One physical thing to prep: a piece of cable (main or extension) or a tail (fan, box or panel).
 export interface CheckItem {
   key: string
   cable: Cable
@@ -90,7 +91,7 @@ export function bundleChecklist(show: Show): CheckGroup[] {
 const tailGender = (tail: CableType) =>
   [...new Set((tail.tail?.connectors ?? []).map((c) => genderOf(c.connector)).filter(Boolean))].join(' / ')
 
-// One row per fan or box, not per pair. The key includes the tail type, so swapping
+// One row per tail, not per pair. The key includes the tail type, so swapping
 // a cable's tail for a different one starts that tail's checklist over.
 function tailItems(show: Show, cable: Cable): CheckItem[] {
   return (['A', 'B'] as const).flatMap((end) => {
@@ -103,7 +104,7 @@ function tailItems(show: Show, cable: Cable): CheckItem[] {
         piece: `End ${end}`,
         type: tail.name,
         detail: tailGender(tail),
-        location: (end === 'A' ? cable.from : cable.to) || '',
+        location: endPlace(show, cable, end),
       },
     ]
   })

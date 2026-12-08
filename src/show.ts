@@ -6,10 +6,11 @@ import { cableTypesFromCsv, gearModelsFromCsv, parseHalfWidth, parseNumbering, p
 import { newId } from './ids'
 import { gearMatcher } from './match'
 import { defaultVlans, layoutFromCsv, normalizeLayout, normalizeSwitchPorts, normalizeVlans } from './network'
+import { rackedPanels, setPanel } from './panels'
 import { placeUnplaced } from './racking'
 import { byName, compareText } from './sorting'
 import { migrateSteckRails, normalizeSteck } from './stecks'
-import { channelCount, fitsFromBefore, normalizeTail, tailAt, tailsFor, withTrunkChannels } from './tails'
+import { channelCount, fitsFromBefore, normalizeTail, tailAt, tailsFor, tailsIn, withTrunkChannels } from './tails'
 import { plural, sameText } from './text'
 import {
   DEPLOYMENTS,
@@ -24,6 +25,7 @@ import {
   type GearCategory,
   type GearList,
   type GearModel,
+  type PanelSpot,
   type Part,
   type Rack,
   type Segment,
@@ -36,6 +38,21 @@ import {
 export function seedCableTypes(): CableType[] {
   const { types } = cableTypesFromCsv(seedCsv)
   return withTrunkChannels([...types, ...tailsFromCsv(seedTailsCsv, types).tails])
+}
+
+// The starter tails a show doesn't have (by name), and the cable types they fit that it
+// doesn't have either: what its tails can be updated with.
+export function missingStarters(show: Pick<Show, 'cableTypes'>): CableType[] {
+  const starters = seedCableTypes()
+  const own = (t: CableType) => show.cableTypes.find((x) => sameText(x.name, t.name))
+  const missing = tailsIn({ cableTypes: starters }).filter((t) => !own(t))
+  const fitted = new Set(missing.flatMap((t) => t.tail?.fits ?? []))
+  const types = starters.filter((t) => fitted.has(t.id))
+  const ids = new Map(types.map((t) => [t.id, own(t)?.id ?? t.id]))
+  return [
+    ...types.filter((t) => !own(t)),
+    ...missing.map((t) => ({ ...t, tail: t.tail && { ...t.tail, fits: t.tail.fits.map((id) => ids.get(id) ?? id) } })),
+  ]
 }
 
 export function seedGearCategories(): GearCategory[] {
@@ -162,7 +179,7 @@ function normalizeCableTypes(raw: Partial<CableType>[]): CableType[] {
     endB: t.endB ?? '',
     lengths: Array.isArray(t.lengths) ? t.lengths : [],
     notes: t.notes ?? '',
-    tail: tail && { connectors: tail.connectors, fits: tail.fits ?? [] },
+    tail: tail && { connectors: tail.connectors, fits: tail.fits ?? [], ru: tail.ru },
   }))
   // Tails from before they listed what they fit take what they used to be offered on.
   return withTrunkChannels(
@@ -205,6 +222,14 @@ export function normalizeShow(raw: unknown): Show {
     }
     return rack.id
   }
+  const panelSpot = (raw: Partial<PanelSpot> | null | undefined): PanelSpot | null =>
+    raw?.rackId && racks.some((r) => r.id === raw.rackId)
+      ? {
+          rackId: raw.rackId,
+          rackU: typeof raw.rackU === 'number' && raw.rackU >= 1 ? Math.floor(raw.rackU) : null,
+          rackSide: raw.rackSide === 'rear' ? 'rear' : 'front',
+        }
+      : null
   const cables = (s.cables ?? []).map((c) => {
     const bundleId = c.bundleId && bundleIds.has(c.bundleId) ? c.bundleId : null
     const segments = c.segments?.length
@@ -238,6 +263,8 @@ export function normalizeShow(raw: unknown): Show {
       steckB: c.steckB === true,
       steckAAt: typeof c.steckAAt === 'string' ? c.steckAAt : '',
       steckBAt: typeof c.steckBAt === 'string' ? c.steckBAt : '',
+      panelA: panelSpot(c.panelA),
+      panelB: panelSpot(c.panelB),
       linkId: typeof c.linkId === 'string' ? c.linkId : null,
       linkOrder: typeof c.linkOrder === 'number' ? c.linkOrder : 0,
       notes: c.notes ?? '',
@@ -368,6 +395,8 @@ export function newCable(show: Show, overrides: Partial<Cable> = {}): Cable {
     steckB: false,
     steckAAt: '',
     steckBAt: '',
+    panelA: null,
+    panelB: null,
     linkId: null,
     linkOrder: 0,
     notes: '',
@@ -404,11 +433,13 @@ export function setTailCells(show: Show, cable: Cable, field: TailField, rows: n
 export function duplicateCable(cable: Cable): Cable {
   return {
     ...cable,
-    // A copy starts outside any linked path, and not in the original's steck slots.
+    // A copy starts outside any linked path, and not in the original's steck slots or racks.
     linkId: null,
     linkOrder: 0,
     steckAAt: '',
     steckBAt: '',
+    panelA: null,
+    panelB: null,
     id: newId(),
     name: cable.name ? `${cable.name} copy` : '',
     segments: cable.segments.map((g) => ({ ...g, id: newId() })),
@@ -712,21 +743,25 @@ export function updateRack(show: Show, rackId: string, changes: Partial<Omit<Rac
 export function rackDeleteMessage(show: Show, rack: Rack): string {
   const cables = rackCables(show, rack.id).length
   const gear = show.gear.filter((g) => g.rackId === rack.id).length
+  const panels = rackedPanels(show).filter((g) => g.rackId === rack.id).length
   const kept = [
     cables ? `${plural(cables, 'interconnect stays an interconnect', 'interconnects stay interconnects')} with no rack` : '',
     gear ? `${plural(gear, 'gear entry stays', 'gear entries stay')} in the show with no rack` : '',
+    panels ? `${plural(panels, 'panel stays on its cable', 'panels stay on their cables')} with no rack` : '',
   ].filter(Boolean)
   return `Delete ${rack.name || 'this rack'}?${kept.length ? ` Its ${kept.join(', and its ')}.` : ''}`
 }
 
-// Deletes a rack. Its interconnects and gear stay in the show, with no rack.
+// Deletes a rack. Its interconnects, gear and panels stay in the show, with no rack.
 export function deleteRack(show: Show, rackId: string): Show {
   const rack = show.racks.find((r) => r.id === rackId)
   if (!rack) return show
+  const panels = rackedPanels(show).filter((g) => g.rackId === rackId)
+  const emptied = panels.reduce((s, g) => setPanel(s, g.panel!.cableId, g.panel!.end, null), show)
   return {
     ...show,
     racks: show.racks.filter((r) => r.id !== rackId),
-    cables: show.cables.map((c) => (c.rackId === rackId ? { ...c, rackId: null } : c)),
+    cables: emptied.cables.map((c) => (c.rackId === rackId ? { ...c, rackId: null } : c)),
     gear: show.gear.map((g) => (g.rackId === rackId ? { ...g, rackId: null, rackU: null, rackSlot: null } : g)),
   }
 }

@@ -29,6 +29,8 @@ export interface TailSpec {
   connectors: TailConnectors[]
   // Cable type ids. A cable's tail menus offer the tails that fit its type.
   fits: string[]
+  // How many rack units tall, for a panel that mounts in a rack; null for a fan or a box.
+  ru: number | null
 }
 
 // A run of matching connectors on a tail: 19 XLR3-M, or 2 NL4 carrying 2 channels each.
@@ -86,11 +88,21 @@ export interface Cable {
   // ("SR 1 · 3") so it links to the rail and its slot.
   steckAAt: string
   steckBAt: string
+  // Where the panel on each end is mounted, when the tail there is one (see panels.ts).
+  panelA: PanelSpot | null
+  panelB: PanelSpot | null
   // Cables that make up one signal path (interconnect → steck → bundled cable → steck →
   // interconnect) share a link id; linkOrder is this cable's place in that path.
   linkId: string | null
   linkOrder: number
   notes: string
+}
+
+// Where a panel sits: its rack, the bottom rack unit it's on, and which rails.
+export interface PanelSpot {
+  rackId: string
+  rackU: number | null
+  rackSide: RackSide
 }
 
 export interface Bundle {
@@ -156,6 +168,8 @@ export interface Gear {
   notes: string
   // Set when this is a steck rail built into a rack rather than a unit of gear (see stecks.ts).
   steck: SteckBuild | null
+  // Set when this stands in for a panel on a cable's end (see panels.ts); never saved.
+  panel?: { cableId: string; end: 'A' | 'B'; ru: number }
   // Set when this is a card in another unit's slot (see cards.ts).
   host: GearHost | null
   // Which of the show's gear lists it's on (Main, Production…), or none.

@@ -2,10 +2,11 @@ import { useState } from 'react'
 import type { Update } from '../App'
 import { newId } from '../ids'
 import { rackGear } from '../gear'
+import { looseCount } from '../panels'
 import { frontRowsUsed, rackProblems } from '../racking'
 import { addRack, rackCables, typeById } from '../show'
 import { nextSort, sortItems, type SortState, type SortValue } from '../sorting'
-import { found, plural } from '../text'
+import { andList, found, plural } from '../text'
 import type { Rack, Show } from '../types'
 import { useViewSetting } from '../viewSettings'
 import { Search } from './Fields'
@@ -49,8 +50,8 @@ export function RacksView({ show, update, selectedId, onSelect, onOpenCable, onO
   const [query, setQuery] = useState('')
   const [view, setView] = useViewSetting<{ sort: SortState<SortKey> }>(VIEW_KEY, { sort: null })
   const selected = show.racks.find((r) => r.id === selectedId) ?? null
-  const unracked = show.cables.filter((c) => c.deployment === 'interconnect' && !show.racks.some((r) => r.id === c.rackId))
-
+  const unracked = show.cables.filter((c) => c.deployment === 'interconnect' && !show.racks.some((r) => r.id === c.rackId)).length
+  const loose = looseCount(show)
 
   // The rack's case goes on the gear list with it.
   const addNewRack = () => {
@@ -114,9 +115,10 @@ export function RacksView({ show, update, selectedId, onSelect, onOpenCable, onO
             Add rack
           </button>
           <Search value={query} onChange={setQuery} placeholder="Search racks, their gear and interconnects…" />
-          {unracked.length > 0 && (
+          {unracked + loose > 0 && (
             <span className="warn small">
-              ⚠ {unracked.length} interconnect{unracked.length === 1 ? " isn't" : "s aren't"} in a rack
+              ⚠ {andList([unracked ? plural(unracked, 'interconnect') : '', loose ? plural(loose, 'panel') : ''].filter(Boolean))}{' '}
+              {unracked + loose === 1 ? "isn't" : "aren't"} in a rack
             </span>
           )}
           <span className="spacer" />

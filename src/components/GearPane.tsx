@@ -27,6 +27,7 @@ import type { Gear, Show } from '../types'
 import { PointLink, PortMap } from './PortMap'
 import { PortPicker } from './PortPicker'
 import { PromptDialog } from './PromptDialog'
+import { RackSelect } from './RackSelect'
 import { CardSlots } from './CardSlots'
 import { cardsIn, deleteWithCards, isCardModel, plainCard } from '../cards'
 
@@ -42,8 +43,6 @@ interface Props {
   onOpenGear: (id: string) => void
   onOpenSwitch: (id: string) => void
 }
-
-const NEW_RACK = '__new-rack__'
 
 export function GearPane({ show, gear, points, report, update, onClose, onOpenCable, onOpenRack, onOpenGear, onOpenSwitch }: Props) {
   const [askingRack, setAskingRack] = useState(false)
@@ -321,22 +320,13 @@ export function GearPane({ show, gear, points, report, update, onClose, onOpenCa
                 </>
               )}
             </span>
-            <select
-              value={gear.rackId ?? ''}
-              onChange={(e) =>
-                e.target.value === NEW_RACK
-                  ? setAskingRack(true)
-                  : update((s) => setGearRack(s, gear.id, e.target.value || null))
-              }
-            >
-              <option value="">Not in a rack</option>
-              {show.racks.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name || 'Unnamed rack'}
-                </option>
-              ))}
-              <option value={NEW_RACK}>+ New rack…</option>
-            </select>
+            <RackSelect
+              racks={show.racks}
+              value={gear.rackId}
+              none="Not in a rack"
+              onPick={(rackId) => update((s) => setGearRack(s, gear.id, rackId))}
+              onNew={() => setAskingRack(true)}
+            />
           </label>
           <label className="field">
             <span title="Rack units, shared by every unit of this model. 1U is 1.75 in.">RU</span>

@@ -1,8 +1,13 @@
 import { gearModelOf, gearRu } from './models'
+import { panelAt, panelId, panelSpot, rackedPanels, setPanel } from './panels'
+import type { End } from './tails'
 import type { Gear, Rack, RackSide, RackSlot, Show } from './types'
 
 // One rack unit, per EIA-310.
 export const INCHES_PER_U = 1.75
+
+// Everything that goes in racks: the show's gear, and the panels on its cables.
+export const rackable = (show: Show): Gear[] => [...show.gear, ...rackedPanels(show)]
 
 export function isHalfWidth(show: Show, g: Gear): boolean {
   return gearModelOf(show, g)?.halfWidth ?? false
@@ -28,7 +33,7 @@ export interface Placed {
 export const topOf = (p: Pick<Placed, 'bottom' | 'height'>) => p.bottom + p.height - 1
 
 export function placedIn(show: Show, rackId: string): Placed[] {
-  return show.gear.flatMap((g) => {
+  return rackable(show).flatMap((g) => {
     if (g.rackId !== rackId || g.rackU == null) return []
     const height = stackHeight(show, g)
     if (!height) return []
@@ -63,21 +68,29 @@ export function findSpot(show: Show, rack: Rack, g: Gear, side: RackSide): { u: 
   return { u: highest + 1, slot: slots[0] }
 }
 
+// Changes where something's mounted.
+function mount(show: Show, id: string, changes: Partial<Pick<Gear, 'rackId' | 'rackU' | 'rackSide' | 'rackSlot'>>): Show {
+  const panel = rackedPanels(show).find((g) => g.id === id)
+  if (!panel?.panel) return { ...show, gear: show.gear.map((g) => (g.id === id ? { ...g, ...changes } : g)) }
+  const { rackId, rackU, rackSide } = { ...panel, ...changes }
+  return setPanel(show, panel.panel.cableId, panel.panel.end, rackId ? { rackId, rackU, rackSide } : null)
+}
+
 // Gives a unit in a rack a spot if it has a rack size and none yet.
 export function placeGear(show: Show, gearId: string): Show {
-  const g = show.gear.find((u) => u.id === gearId)
+  const g = rackable(show).find((u) => u.id === gearId)
   const rack = g?.rackId ? show.racks.find((r) => r.id === g.rackId) : undefined
   if (!g || !rack || g.rackU != null) return show
   const spot = findSpot(show, rack, g, g.rackSide)
   if (!spot) return show
-  return { ...show, gear: show.gear.map((u) => (u.id === gearId ? { ...u, rackU: spot.u, rackSlot: spot.slot } : u)) }
+  return mount(show, gearId, { rackU: spot.u, rackSlot: spot.slot })
 }
 
 // Places every unit in a rack (or all racks) that has a size but no spot, in list order,
 // so a rack listed top to bottom fills from the top down.
 export function placeUnplaced(show: Show, rackId?: string): Show {
   let next = show
-  for (const g of show.gear) {
+  for (const g of rackable(show)) {
     if (g.rackId && (!rackId || g.rackId === rackId) && g.rackU == null) next = placeGear(next, g.id)
   }
   return next
@@ -85,11 +98,31 @@ export function placeUnplaced(show: Show, rackId?: string): Show {
 
 // Puts a unit in a rack (or takes it out, with null) and finds it a spot.
 export function setGearRack(show: Show, gearId: string, rackId: string | null): Show {
+  const next = mount(show, gearId, { rackId, rackU: null, rackSlot: null })
+  return rackId ? placeGear(next, gearId) : next
+}
+
+// The same, for the panel on a cable's end.
+export function setPanelRack(show: Show, cableId: string, end: End, rackId: string | null): Show {
+  const next = setPanel(show, cableId, end, rackId ? { rackId, rackU: null, rackSide: 'front' } : null)
+  return rackId ? placeGear(next, panelId(cableId, end)) : next
+}
+
+// Puts a tail on a cable's end, or takes it off (null). A panel goes in the rack of the one
+// it replaces, else an interconnect's own.
+export function setTail(show: Show, cableId: string, end: End, tailId: string | null): Show {
+  const cable = show.cables.find((c) => c.id === cableId)
+  if (!cable) return show
   const next = {
     ...show,
-    gear: show.gear.map((g) => (g.id === gearId ? { ...g, rackId, rackU: null, rackSlot: null } : g)),
+    cables: show.cables.map((c) => (c.id !== cableId ? c : end === 'A' ? { ...c, tailATypeId: tailId } : { ...c, tailBTypeId: tailId })),
   }
-  return rackId ? placeGear(next, gearId) : next
+  const ru = show.cableTypes.find((t) => t.id === tailId)?.tail?.ru
+  const was = panelAt(show, cable, end)?.tail?.ru
+  // One the same size stays right where it was.
+  if (ru && ru === was) return next
+  const rackId = was ? panelSpot(cable, end)?.rackId : cable.deployment === 'interconnect' ? cable.rackId : null
+  return setPanelRack(next, cableId, end, (ru && rackId) || null)
 }
 
 export function setRackPosition(
@@ -97,12 +130,12 @@ export function setRackPosition(
   gearId: string,
   changes: Partial<Pick<Gear, 'rackU' | 'rackSide' | 'rackSlot'>>,
 ): Show {
-  return { ...show, gear: show.gear.map((g) => (g.id === gearId ? { ...g, ...changes } : g)) }
+  return mount(show, gearId, changes)
 }
 
 // Moves a unit up or down one rack unit (not below U1).
 export function nudgeGear(show: Show, gearId: string, step: 1 | -1): Show {
-  const g = show.gear.find((u) => u.id === gearId)
+  const g = rackable(show).find((u) => u.id === gearId)
   if (!g || g.rackU == null) return show
   return setRackPosition(show, gearId, { rackU: Math.max(1, g.rackU + step) })
 }

@@ -21,7 +21,7 @@ import { TickSome } from './Ticks'
 const KINDS: { id: ChecklistKind; label: string; hint: string }[] = [
   { id: 'cables', label: 'Cables', hint: "Cables that aren't in a bundle. Every piece, extensions included." },
   { id: 'bundles', label: 'Bundles', hint: 'Every piece in each bundle. Tick a bundle row to check a step for the whole bundle. For one page per bundle to set out on the floor, see Print → Bundle Sheets.' },
-  { id: 'tails', label: 'Tails', hint: 'One row per tail (fan or box) on each cable, not per channel.' },
+  { id: 'tails', label: 'Tails', hint: 'One row per tail (fan, box or panel) on each cable, not per channel.' },
 ]
 
 // Which checklist is showing, shared by the Checklists tab and its page on the Print tab.
@@ -127,7 +127,7 @@ export function ChecklistsView({ show, update, onOpenPrint }: { show: Show; upda
                 ? 'Cables that are loose or interconnects show up here.'
                 : kind === 'bundles'
                   ? 'Cables in bundles show up here.'
-                  : 'Trunks with a fan or box on an end show up here.'}
+                  : 'Cables with a tail on an end show up here.'}
             </p>
           </div>
         ) : visible.length === 0 ? (
