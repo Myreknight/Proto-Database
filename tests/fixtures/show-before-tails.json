@@ -1,0 +1,4953 @@
+{
+"format": "proto-database-show",
+"formatVersion": 1,
+"name": "Show from before tails",
+"info": {
+"venue": "",
+"dates": {
+"prep": {
+"start": "",
+"end": ""
+},
+"loadIn": {
+"start": "",
+"end": ""
+},
+"tech": {
+"start": "",
+"end": ""
+},
+"previews": {
+"start": "",
+"end": ""
+},
+"open": {
+"start": "",
+"end": ""
+},
+"close": {
+"start": "",
+"end": ""
+},
+"extension": {
+"start": "",
+"end": ""
+}
+},
+"logo": null,
+"team": {
+"designer": [],
+"associate": [],
+"assistant": [],
+"productionAudio": [],
+"a1": [],
+"a2": []
+},
+"hiddenRoles": [],
+"customRoles": [],
+"gearLists": [
+{
+"id": "main",
+"name": "Main"
+},
+{
+"id": "production",
+"name": "Production"
+}
+],
+"vlans": [
+{
+"id": 1,
+"name": "Default",
+"color": "#7a8394"
+}
+]
+},
+"cableTypes": [
+{
+"id": "97adb62f-e5f3-4e7d-beda-909c755b402c",
+"name": "XLR3",
+"part": "Cable",
+"channels": 1,
+"endA": "XLR3-F",
+"endB": "XLR3-M",
+"lengths": [
+25,
+50,
+75,
+100,
+150,
+200,
+250
+],
+"notes": "Mic/line. Also used for comms party line and LTC"
+},
+{
+"id": "5b089444-814c-4234-abe2-f47adad9112e",
+"name": "1/4in TRS",
+"part": "Cable",
+"channels": 1,
+"endA": "1/4in TRS",
+"endB": "1/4in TRS",
+"lengths": [
+3,
+6,
+10,
+25
+],
+"notes": "Balanced line"
+},
+{
+"id": "473ce1cc-d1e6-460b-acae-67fb604e276c",
+"name": "1/4in TS",
+"part": "Cable",
+"channels": 1,
+"endA": "1/4in TS",
+"endB": "1/4in TS",
+"lengths": [
+10,
+15,
+20
+],
+"notes": "Instrument / unbalanced"
+},
+{
+"id": "51f5b2fc-3c50-4184-8f69-e5a1e204dfff",
+"name": "1/4in TRS to XLR3-M",
+"part": "Cable",
+"channels": 1,
+"endA": "1/4in TRS",
+"endB": "XLR3-M",
+"lengths": [
+3,
+6,
+10,
+25
+],
+"notes": ""
+},
+{
+"id": "8d694e65-be1c-4e2c-b749-fa41607cf998",
+"name": "1/4in TRS to XLR3-F",
+"part": "Cable",
+"channels": 1,
+"endA": "1/4in TRS",
+"endB": "XLR3-F",
+"lengths": [
+3,
+6,
+10,
+25
+],
+"notes": ""
+},
+{
+"id": "de1f75fc-ef44-4e1a-8af1-71fad3f4db50",
+"name": "TT Patch",
+"part": "Cable",
+"channels": 1,
+"endA": "TT",
+"endB": "TT",
+"lengths": [
+1,
+2,
+3
+],
+"notes": "Bantam patch bay"
+},
+{
+"id": "6fb14432-be31-4045-943f-f1665421a35a",
+"name": "RCA",
+"part": "Cable",
+"channels": 2,
+"endA": "RCA x2",
+"endB": "RCA x2",
+"lengths": [
+3,
+6,
+10
+],
+"notes": "Stereo pair"
+},
+{
+"id": "a15a0bbf-1425-4a68-861a-5d64aae898db",
+"name": "3.5mm TRS to XLR3-M x2",
+"part": "Cable",
+"channels": 2,
+"endA": "3.5mm TRS",
+"endB": "XLR3-M x2",
+"lengths": [
+3,
+6,
+10
+],
+"notes": "Computer / playback out"
+},
+{
+"id": "87405ff1-4bdc-4305-b351-6fe673b6525c",
+"name": "XLR3 Turnaround F-F",
+"part": "Adapter",
+"channels": 1,
+"endA": "XLR3-F",
+"endB": "XLR3-F",
+"lengths": [],
+"notes": ""
+},
+{
+"id": "03610895-d355-4c33-8620-934ce56fbeb8",
+"name": "XLR3 Turnaround M-M",
+"part": "Adapter",
+"channels": 1,
+"endA": "XLR3-M",
+"endB": "XLR3-M",
+"lengths": [],
+"notes": ""
+},
+{
+"id": "957b0d53-e5c5-4b60-8c4c-283898f9ff59",
+"name": "3pr Mult",
+"part": "Trunk",
+"channels": 3,
+"endA": "Multipin",
+"endB": "Multipin",
+"lengths": [
+25,
+50,
+75,
+100,
+150,
+200,
+250
+],
+"notes": ""
+},
+{
+"id": "5d6ad15c-7a5f-4928-8f3a-4fbd5dd06dde",
+"name": "3pr XLR-M Tail",
+"part": "Tail",
+"channels": 3,
+"endA": "Multipin",
+"endB": "XLR3-M x3",
+"lengths": [],
+"notes": ""
+},
+{
+"id": "2a8c5617-a84d-465c-b6fe-5d9fed6cfebf",
+"name": "3pr XLR-F Tail",
+"part": "Tail",
+"channels": 3,
+"endA": "Multipin",
+"endB": "XLR3-F x3",
+"lengths": [],
+"notes": ""
+},
+{
+"id": "3e64db71-ca94-4c4e-85c9-f7f66218b30c",
+"name": "6pr Mult",
+"part": "Trunk",
+"channels": 6,
+"endA": "Multipin",
+"endB": "Multipin",
+"lengths": [
+25,
+50,
+75,
+100,
+150,
+200,
+250
+],
+"notes": ""
+},
+{
+"id": "fc96979b-2a65-47ec-874d-58ef27600d05",
+"name": "6pr XLR-M Tail",
+"part": "Tail",
+"channels": 6,
+"endA": "Multipin",
+"endB": "XLR3-M x6",
+"lengths": [],
+"notes": ""
+},
+{
+"id": "0ab6cbcd-12b0-4582-849c-bcd7c2ccc6e2",
+"name": "6pr XLR-F Tail",
+"part": "Tail",
+"channels": 6,
+"endA": "Multipin",
+"endB": "XLR3-F x6",
+"lengths": [],
+"notes": ""
+},
+{
+"id": "e83c4480-f655-4529-bccc-03f8a36a11d2",
+"name": "9pr Mult",
+"part": "Trunk",
+"channels": 9,
+"endA": "Multipin",
+"endB": "Multipin",
+"lengths": [
+25,
+50,
+75,
+100,
+150,
+200,
+250
+],
+"notes": ""
+},
+{
+"id": "5592f5ab-643a-48a3-ae42-4b7d156d9ee0",
+"name": "9pr XLR-M Tail",
+"part": "Tail",
+"channels": 9,
+"endA": "Multipin",
+"endB": "XLR3-M x9",
+"lengths": [],
+"notes": ""
+},
+{
+"id": "6f5dce26-25b3-42f4-9204-c627fac44f85",
+"name": "9pr XLR-F Tail",
+"part": "Tail",
+"channels": 9,
+"endA": "Multipin",
+"endB": "XLR3-F x9",
+"lengths": [],
+"notes": ""
+},
+{
+"id": "1d0d37f6-6c26-4801-a134-e614e09c7314",
+"name": "11pr Mult",
+"part": "Trunk",
+"channels": 11,
+"endA": "Multipin",
+"endB": "Multipin",
+"lengths": [
+25,
+50,
+75,
+100,
+150,
+200,
+250
+],
+"notes": ""
+},
+{
+"id": "80f09864-12df-413e-8745-e49ee263e08e",
+"name": "11pr XLR-M Tail",
+"part": "Tail",
+"channels": 11,
+"endA": "Multipin",
+"endB": "XLR3-M x11",
+"lengths": [],
+"notes": ""
+},
+{
+"id": "300c96a1-8069-4abb-9020-d58923713ac8",
+"name": "11pr XLR-F Tail",
+"part": "Tail",
+"channels": 11,
+"endA": "Multipin",
+"endB": "XLR3-F x11",
+"lengths": [],
+"notes": ""
+},
+{
+"id": "89b61424-09f0-4172-8087-f124259653e1",
+"name": "12pr Mult",
+"part": "Trunk",
+"channels": 12,
+"endA": "Multipin",
+"endB": "Multipin",
+"lengths": [
+25,
+50,
+75,
+100,
+150,
+200,
+250
+],
+"notes": "e.g. DT12"
+},
+{
+"id": "c7f1d6b5-99cc-4bbc-b57f-868695440162",
+"name": "12pr XLR-M Tail",
+"part": "Tail",
+"channels": 12,
+"endA": "Multipin",
+"endB": "XLR3-M x12",
+"lengths": [],
+"notes": ""
+},
+{
+"id": "7daa1370-5230-4275-8860-7a155f7c3f8e",
+"name": "12pr XLR-F Tail",
+"part": "Tail",
+"channels": 12,
+"endA": "Multipin",
+"endB": "XLR3-F x12",
+"lengths": [],
+"notes": ""
+},
+{
+"id": "e3b47bb7-0482-43aa-bb43-4499f9cb5b81",
+"name": "16pr Mult",
+"part": "Trunk",
+"channels": 16,
+"endA": "Multipin",
+"endB": "Multipin",
+"lengths": [
+25,
+50,
+75,
+100,
+150,
+200,
+250
+],
+"notes": ""
+},
+{
+"id": "5069f0a2-538a-483b-9f16-ea1bca3ce0b1",
+"name": "16pr XLR-M Tail",
+"part": "Tail",
+"channels": 16,
+"endA": "Multipin",
+"endB": "XLR3-M x16",
+"lengths": [],
+"notes": ""
+},
+{
+"id": "89150c6c-1f00-479a-808d-e81b1b833839",
+"name": "16pr XLR-F Tail",
+"part": "Tail",
+"channels": 16,
+"endA": "Multipin",
+"endB": "XLR3-F x16",
+"lengths": [],
+"notes": ""
+},
+{
+"id": "c563885d-f9bd-478a-9389-126284bb3f7f",
+"name": "19pr Mult",
+"part": "Trunk",
+"channels": 19,
+"endA": "Multipin",
+"endB": "Multipin",
+"lengths": [
+25,
+50,
+75,
+100,
+150,
+200,
+250
+],
+"notes": ""
+},
+{
+"id": "ced8b925-1863-4673-ba09-d1b29263ce5a",
+"name": "19pr XLR-M Tail",
+"part": "Tail",
+"channels": 19,
+"endA": "Multipin",
+"endB": "XLR3-M x19",
+"lengths": [],
+"notes": ""
+},
+{
+"id": "73cf43af-1227-46f7-8749-0373b4782815",
+"name": "19pr XLR-F Tail",
+"part": "Tail",
+"channels": 19,
+"endA": "Multipin",
+"endB": "XLR3-F x19",
+"lengths": [],
+"notes": ""
+},
+{
+"id": "3e1a7930-32a6-476c-b02d-fa7c16f828c3",
+"name": "3pr XLR-F Stage Box Tail",
+"part": "Tail",
+"channels": 3,
+"endA": "Multipin",
+"endB": "XLR3-F x3 (Box)",
+"lengths": [],
+"notes": "Box/panel instead of a fan"
+},
+{
+"id": "ca6231be-f705-4ea7-8189-cf01e32e0f86",
+"name": "6pr XLR-F Stage Box Tail",
+"part": "Tail",
+"channels": 6,
+"endA": "Multipin",
+"endB": "XLR3-F x6 (Box)",
+"lengths": [],
+"notes": "Box/panel instead of a fan"
+},
+{
+"id": "cf1a3759-ae5d-4c0e-8896-fef10a047383",
+"name": "9pr XLR-F Stage Box Tail",
+"part": "Tail",
+"channels": 9,
+"endA": "Multipin",
+"endB": "XLR3-F x9 (Box)",
+"lengths": [],
+"notes": "Box/panel instead of a fan"
+},
+{
+"id": "771c46dd-ebe5-436b-9ffa-d1661bc3fb4e",
+"name": "11pr XLR-F Stage Box Tail",
+"part": "Tail",
+"channels": 11,
+"endA": "Multipin",
+"endB": "XLR3-F x11 (Box)",
+"lengths": [],
+"notes": "Box/panel instead of a fan"
+},
+{
+"id": "1ebb6cc2-36aa-4054-8ded-b637b8d07b54",
+"name": "12pr XLR-F Stage Box Tail",
+"part": "Tail",
+"channels": 12,
+"endA": "Multipin",
+"endB": "XLR3-F x12 (Box)",
+"lengths": [],
+"notes": "Box/panel instead of a fan"
+},
+{
+"id": "7b982204-383b-4fe9-a970-39d12801432b",
+"name": "19pr XLR-F Stage Box Tail",
+"part": "Tail",
+"channels": 19,
+"endA": "Multipin",
+"endB": "XLR3-F x19 (Box)",
+"lengths": [],
+"notes": "Box/panel instead of a fan"
+},
+{
+"id": "4c624a9b-9ec1-4d25-ac5a-e5db85150f8f",
+"name": "3pr XLR-M Stage Box Tail",
+"part": "Tail",
+"channels": 3,
+"endA": "Multipin",
+"endB": "XLR3-M x3 (Box)",
+"lengths": [],
+"notes": "Box/panel instead of a fan"
+},
+{
+"id": "8e13e11f-6ea8-4201-b279-69aec38d6a98",
+"name": "6pr XLR-M Stage Box Tail",
+"part": "Tail",
+"channels": 6,
+"endA": "Multipin",
+"endB": "XLR3-M x6 (Box)",
+"lengths": [],
+"notes": "Box/panel instead of a fan"
+},
+{
+"id": "167f4ece-cc62-4f84-b59f-187d722f3de3",
+"name": "9pr XLR-M Stage Box Tail",
+"part": "Tail",
+"channels": 9,
+"endA": "Multipin",
+"endB": "XLR3-M x9 (Box)",
+"lengths": [],
+"notes": "Box/panel instead of a fan"
+},
+{
+"id": "758d4a33-8dda-467f-9f5f-308d902cf89a",
+"name": "11pr XLR-M Stage Box Tail",
+"part": "Tail",
+"channels": 11,
+"endA": "Multipin",
+"endB": "XLR3-M x11 (Box)",
+"lengths": [],
+"notes": "Box/panel instead of a fan"
+},
+{
+"id": "506e5dd4-5399-447b-a393-a8514546ee17",
+"name": "12pr XLR-M Stage Box Tail",
+"part": "Tail",
+"channels": 12,
+"endA": "Multipin",
+"endB": "XLR3-M x12 (Box)",
+"lengths": [],
+"notes": "Box/panel instead of a fan"
+},
+{
+"id": "614d704f-f0a7-437a-9751-8c574d72c536",
+"name": "19pr XLR-M Stage Box Tail",
+"part": "Tail",
+"channels": 19,
+"endA": "Multipin",
+"endB": "XLR3-M x19 (Box)",
+"lengths": [],
+"notes": "Box/panel instead of a fan"
+},
+{
+"id": "420eecd4-4b85-46f7-bdde-677fdc5931e6",
+"name": "RG6",
+"part": "Cable",
+"channels": 1,
+"endA": "BNC",
+"endB": "BNC",
+"lengths": [
+5,
+10,
+15,
+25,
+50,
+100,
+150,
+200,
+250
+],
+"notes": ""
+},
+{
+"id": "90340d36-aa8e-499f-9b4e-8215fb9ad4dc",
+"name": "NL2",
+"part": "Cable",
+"channels": 1,
+"endA": "NL2",
+"endB": "NL2",
+"lengths": [
+5,
+10,
+15,
+25,
+50,
+100,
+150,
+200,
+250
+],
+"notes": ""
+},
+{
+"id": "ece438d8-0dea-4237-80ff-80ac3ecd1e56",
+"name": "NL4",
+"part": "Trunk",
+"channels": 2,
+"endA": "NL4",
+"endB": "NL4",
+"lengths": [
+5,
+10,
+15,
+25,
+50,
+100,
+150,
+200,
+250
+],
+"notes": "2 circuits (1+/1- and 2+/2-)"
+},
+{
+"id": "997468c7-9a5f-4572-bf16-bf9a39c0f855",
+"name": "NL8",
+"part": "Trunk",
+"channels": 4,
+"endA": "NL8",
+"endB": "NL8",
+"lengths": [
+5,
+10,
+15,
+25,
+50,
+100,
+150,
+200,
+250
+],
+"notes": "4 circuits"
+},
+{
+"id": "b8affa93-9e5d-4fff-b250-d8000cc34769",
+"name": "NL4 Coupler",
+"part": "Adapter",
+"channels": 2,
+"endA": "NL4",
+"endB": "NL4",
+"lengths": [],
+"notes": "Joins two NL4 cables"
+},
+{
+"id": "8e9202a6-faaf-4925-b535-43c57b75fec4",
+"name": "NL4 to 2x NL2 Tail",
+"part": "Tail",
+"channels": 2,
+"endA": "NL4",
+"endB": "NL2 x2",
+"lengths": [],
+"notes": "1 circuit per NL2"
+},
+{
+"id": "cff81aac-d203-4284-8449-a9100b4a6a75",
+"name": "NL8 to 2x NL4 Tail",
+"part": "Tail",
+"channels": 4,
+"endA": "NL8",
+"endB": "NL4 x2",
+"lengths": [],
+"notes": "2 circuits per NL4"
+},
+{
+"id": "715a6245-d380-4f9e-8573-2a927c55ef23",
+"name": "NL8 to 4x NL2 Tail",
+"part": "Tail",
+"channels": 4,
+"endA": "NL8",
+"endB": "NL2 x4",
+"lengths": [],
+"notes": "1 circuit per NL2"
+},
+{
+"id": "b3375384-ac6c-4c1c-b279-95a02607d5d9",
+"name": "VEAM Composite",
+"part": "Cable",
+"channels": 1,
+"endA": "VEAM",
+"endB": "VEAM",
+"lengths": [
+10,
+25,
+50,
+100
+],
+"notes": "AC + audio + RMS for self-powered speakers (e.g. Meyer)"
+},
+{
+"id": "cfbc3fe6-7ec6-425c-8761-1a3f609db911",
+"name": "Combo XLR3 + powerCON",
+"part": "Cable",
+"channels": 1,
+"endA": "XLR3-F + NEMA 5-15P",
+"endB": "XLR3-M + powerCON (blue)",
+"lengths": [
+5,
+10,
+15,
+25,
+50,
+100,
+150,
+200,
+250
+],
+"notes": "Self-powered speaker feed"
+},
+{
+"id": "db50fd8a-6913-4c9a-9055-df1c32a615bc",
+"name": "Combo XLR3 + TRUE1",
+"part": "Cable",
+"channels": 1,
+"endA": "XLR3-F + NEMA 5-15P",
+"endB": "XLR3-M + TRUE1 (F)",
+"lengths": [
+5,
+10,
+15,
+25,
+50,
+100,
+150,
+200,
+250
+],
+"notes": "Self-powered speaker feed"
+},
+{
+"id": "985afb2e-d3a8-49c1-92ef-26abf5014d77",
+"name": "AES/EBU XLR",
+"part": "Cable",
+"channels": 2,
+"endA": "XLR3-F",
+"endB": "XLR3-M",
+"lengths": [
+3,
+10,
+25,
+50,
+100
+],
+"notes": "110 ohm. 2 audio channels per cable"
+},
+{
+"id": "aaf0e326-48b5-47b4-acfc-ef3a5fcd4008",
+"name": "DB25 Analog",
+"part": "Cable",
+"channels": 8,
+"endA": "DB25",
+"endB": "DB25",
+"lengths": [
+3,
+6,
+10
+],
+"notes": "Tascam pinout"
+},
+{
+"id": "b5f5da45-5843-4454-bbf2-0098583a392f",
+"name": "DB25 to XLR3-M",
+"part": "Cable",
+"channels": 8,
+"endA": "DB25",
+"endB": "XLR3-M x8",
+"lengths": [
+3,
+6,
+10
+],
+"notes": "Tascam pinout breakout"
+},
+{
+"id": "1c11b800-deea-4f35-9e18-dfadd8488f7f",
+"name": "DB25 to XLR3-F",
+"part": "Cable",
+"channels": 8,
+"endA": "DB25",
+"endB": "XLR3-F x8",
+"lengths": [
+3,
+6,
+10
+],
+"notes": "Tascam pinout breakout"
+},
+{
+"id": "afa694de-be34-4f43-a2f9-ddd754617f08",
+"name": "DB25 AES",
+"part": "Cable",
+"channels": 8,
+"endA": "DB25",
+"endB": "DB25",
+"lengths": [
+3,
+6,
+10
+],
+"notes": "AES59 pinout. 8 AES lines = 16 audio channels"
+},
+{
+"id": "b5dce799-08f4-40ca-8ccf-653c65b34dc2",
+"name": "MADI Coax",
+"part": "Cable",
+"channels": 1,
+"endA": "BNC",
+"endB": "BNC",
+"lengths": [
+3,
+10,
+25,
+50,
+100
+],
+"notes": "75 ohm"
+},
+{
+"id": "9bb3a045-29cc-4ffa-83c4-3b1ab3877056",
+"name": "MADI Optical",
+"part": "Cable",
+"channels": 1,
+"endA": "SC Duplex",
+"endB": "SC Duplex",
+"lengths": [
+3,
+10,
+25,
+50,
+100
+],
+"notes": "Multi-mode"
+},
+{
+"id": "952173e9-c33f-4366-acf3-5d0919f98c8d",
+"name": "Word Clock",
+"part": "Cable",
+"channels": 1,
+"endA": "BNC",
+"endB": "BNC",
+"lengths": [
+1,
+3,
+10,
+25
+],
+"notes": "75 ohm"
+},
+{
+"id": "f0fc0d8c-279e-4c1f-ae2e-0a233aa2b1dc",
+"name": "Euroblock to XLR3-M",
+"part": "Cable",
+"channels": 1,
+"endA": "Euroblock",
+"endB": "XLR3-M",
+"lengths": [
+1,
+3,
+6
+],
+"notes": "Rack I/O pigtail"
+},
+{
+"id": "d8468312-8196-40d6-91b9-bb11472ef1ee",
+"name": "Euroblock to XLR3-F",
+"part": "Cable",
+"channels": 1,
+"endA": "Euroblock",
+"endB": "XLR3-F",
+"lengths": [
+1,
+3,
+6
+],
+"notes": "Rack I/O pigtail"
+},
+{
+"id": "42654570-3d09-4766-b593-dc6d617e519a",
+"name": "Cat6 etherCON",
+"part": "Cable",
+"channels": 1,
+"endA": "etherCON",
+"endB": "etherCON",
+"lengths": [
+5,
+10,
+15,
+25,
+50,
+100,
+150,
+200,
+250
+],
+"notes": "Max 328ft (100m)"
+},
+{
+"id": "1d4f2221-7ed7-4553-ada1-4e48a96d0125",
+"name": "Cat6 RJ45 Patch",
+"part": "Cable",
+"channels": 1,
+"endA": "RJ45",
+"endB": "RJ45",
+"lengths": [
+3,
+5,
+10,
+15,
+25,
+50
+],
+"notes": "Rack patching"
+},
+{
+"id": "eb238183-5abf-4dcb-8a98-748fe0ec52cb",
+"name": "etherCON Barrel",
+"part": "Adapter",
+"channels": 1,
+"endA": "etherCON",
+"endB": "etherCON",
+"lengths": [],
+"notes": ""
+},
+{
+"id": "fda8957b-38e3-499a-aca5-36db3f785d57",
+"name": "Fiber opticalCON DUO",
+"part": "Cable",
+"channels": 2,
+"endA": "opticalCON DUO",
+"endB": "opticalCON DUO",
+"lengths": [
+25,
+50,
+100,
+150,
+250,
+500
+],
+"notes": "Set single-mode or multi-mode"
+},
+{
+"id": "a1098fdc-de46-4faa-9d8a-8570cbfbfc6b",
+"name": "Fiber opticalCON QUAD",
+"part": "Cable",
+"channels": 4,
+"endA": "opticalCON QUAD",
+"endB": "opticalCON QUAD",
+"lengths": [
+25,
+50,
+100,
+150,
+250,
+500
+],
+"notes": "Set single-mode or multi-mode"
+},
+{
+"id": "46ba9d61-4e03-4fac-9999-6637c1e5eed5",
+"name": "Fiber LC Duplex Patch",
+"part": "Cable",
+"channels": 2,
+"endA": "LC Duplex",
+"endB": "LC Duplex",
+"lengths": [
+1,
+3,
+6,
+10
+],
+"notes": ""
+},
+{
+"id": "e6637fb3-8247-4204-949c-1aa9e82a3ecb",
+"name": "USB A-B",
+"part": "Cable",
+"channels": 1,
+"endA": "USB-A",
+"endB": "USB-B",
+"lengths": [
+3,
+6,
+10
+],
+"notes": ""
+},
+{
+"id": "85c2fe8d-c74e-4109-9d12-95bdc61ce422",
+"name": "USB-C",
+"part": "Cable",
+"channels": 1,
+"endA": "USB-C",
+"endB": "USB-C",
+"lengths": [
+3,
+6
+],
+"notes": ""
+},
+{
+"id": "01928181-2d3f-4961-894f-23ecbdd308f8",
+"name": "MIDI",
+"part": "Cable",
+"channels": 1,
+"endA": "DIN5",
+"endB": "DIN5",
+"lengths": [
+3,
+5,
+10,
+15,
+25
+],
+"notes": ""
+},
+{
+"id": "afffa250-ecc5-48e9-a1ce-ee0b6c51fae2",
+"name": "RS-232",
+"part": "Cable",
+"channels": 1,
+"endA": "DB9-F",
+"endB": "DB9-M",
+"lengths": [
+3,
+5,
+10,
+15,
+25
+],
+"notes": "Show control"
+},
+{
+"id": "2cea69ec-e1e4-4fe0-996b-418b66be2891",
+"name": "RG8X",
+"part": "Cable",
+"channels": 1,
+"endA": "BNC",
+"endB": "BNC",
+"lengths": [
+10,
+25,
+50,
+100
+],
+"notes": "Antenna coax. Loss depends on length"
+},
+{
+"id": "2bfe996e-a202-4ff0-8389-0db96ebfe16e",
+"name": "RG58",
+"part": "Cable",
+"channels": 1,
+"endA": "BNC",
+"endB": "BNC",
+"lengths": [
+1,
+3,
+10,
+25
+],
+"notes": "Short antenna runs and jumpers"
+},
+{
+"id": "5ff59fb1-65ae-47af-a232-8273003cc775",
+"name": "RG213",
+"part": "Cable",
+"channels": 1,
+"endA": "N",
+"endB": "N",
+"lengths": [
+5,
+10,
+15,
+25,
+50,
+100,
+150,
+200,
+250
+],
+"notes": "Low-loss long runs"
+},
+{
+"id": "fda828d4-120d-41d6-bc38-8461a515f954",
+"name": "LMR-400",
+"part": "Cable",
+"channels": 1,
+"endA": "N",
+"endB": "N",
+"lengths": [
+25,
+50,
+100,
+150
+],
+"notes": "Lowest loss"
+},
+{
+"id": "90aec1bf-de0f-4c40-a55f-a7d2c800ad2f",
+"name": "BNC Barrel",
+"part": "Adapter",
+"channels": 1,
+"endA": "BNC",
+"endB": "BNC",
+"lengths": [],
+"notes": ""
+},
+{
+"id": "5c9c3afc-c2fa-488a-8cf1-cf0f892a28af",
+"name": "N to BNC Adapter",
+"part": "Adapter",
+"channels": 1,
+"endA": "N",
+"endB": "BNC",
+"lengths": [],
+"notes": ""
+},
+{
+"id": "6174f05a-212e-4c92-9ea5-f9b8ccdd93b6",
+"name": "XLR4 Headset Extension",
+"part": "Cable",
+"channels": 1,
+"endA": "XLR4-F",
+"endB": "XLR4-M",
+"lengths": [
+10,
+25
+],
+"notes": "Comms"
+},
+{
+"id": "e44864bb-3974-4e96-bf8c-38bf5d877a7b",
+"name": "HDMI",
+"part": "Cable",
+"channels": 1,
+"endA": "HDMI",
+"endB": "HDMI",
+"lengths": [
+3,
+6,
+10,
+25
+],
+"notes": ""
+},
+{
+"id": "87a4e9f5-2f85-45f6-9c34-0760e9bd0476",
+"name": "Edison 5-15",
+"part": "Cable",
+"channels": 1,
+"endA": "NEMA 5-15P",
+"endB": "NEMA 5-15R",
+"lengths": [
+3,
+6,
+10,
+25,
+50,
+100
+],
+"notes": ""
+},
+{
+"id": "db2a95b7-77e2-4163-90bd-688d1d8a73cc",
+"name": "Edison 5-20",
+"part": "Cable",
+"channels": 1,
+"endA": "NEMA 5-20P",
+"endB": "NEMA 5-20R",
+"lengths": [
+3,
+6,
+10,
+25,
+50,
+100
+],
+"notes": ""
+},
+{
+"id": "a45c899c-0aed-4dfb-babf-d1f7dcdbb439",
+"name": "Edison Quad Box",
+"part": "Cable",
+"channels": 4,
+"endA": "NEMA 5-15P",
+"endB": "NEMA 5-15R x4",
+"lengths": [
+10,
+25,
+50
+],
+"notes": ""
+},
+{
+"id": "3f6a3380-bff3-43b7-a16c-41020ca7d4b9",
+"name": "IEC C13 Power Cord",
+"part": "Cable",
+"channels": 1,
+"endA": "NEMA 5-15P",
+"endB": "IEC C13",
+"lengths": [
+3,
+6,
+10
+],
+"notes": ""
+},
+{
+"id": "505d1fd9-4070-47d2-b178-f8d12718596e",
+"name": "IEC C14-C13 Jumper",
+"part": "Cable",
+"channels": 1,
+"endA": "IEC C14",
+"endB": "IEC C13",
+"lengths": [
+1,
+2,
+3,
+6
+],
+"notes": "Rack power"
+},
+{
+"id": "f8de3909-8f78-4380-b096-74f188bedadd",
+"name": "IEC C20-C19 Jumper",
+"part": "Cable",
+"channels": 1,
+"endA": "IEC C20",
+"endB": "IEC C19",
+"lengths": [
+1,
+2,
+3,
+6
+],
+"notes": "Rack power"
+},
+{
+"id": "d906aa6c-a30c-4bbe-9ca8-273bb1a565d5",
+"name": "Edison to powerCON",
+"part": "Cable",
+"channels": 1,
+"endA": "NEMA 5-15P",
+"endB": "powerCON (blue)",
+"lengths": [
+3,
+6,
+10,
+25,
+50
+],
+"notes": ""
+},
+{
+"id": "f9fcd27e-b10b-4d0c-b3f0-c9adb9afd1b7",
+"name": "powerCON Link",
+"part": "Cable",
+"channels": 1,
+"endA": "powerCON (grey)",
+"endB": "powerCON (blue)",
+"lengths": [
+5,
+10,
+15,
+25,
+50,
+100,
+150,
+200,
+250
+],
+"notes": ""
+},
+{
+"id": "5e9bcc83-9bc3-4fcd-9b95-6f117d6db428",
+"name": "Edison to TRUE1",
+"part": "Cable",
+"channels": 1,
+"endA": "NEMA 5-15P",
+"endB": "TRUE1 (F)",
+"lengths": [
+3,
+6,
+10,
+25,
+50
+],
+"notes": ""
+},
+{
+"id": "283a898c-aeee-44ac-ba54-1e97f979926c",
+"name": "TRUE1 Link",
+"part": "Cable",
+"channels": 1,
+"endA": "TRUE1 (M)",
+"endB": "TRUE1 (F)",
+"lengths": [
+3,
+6,
+10,
+25
+],
+"notes": ""
+},
+{
+"id": "42f32779-bacb-4402-9059-b5c896d43756",
+"name": "L5-20 Twistlock",
+"part": "Cable",
+"channels": 1,
+"endA": "L5-20P",
+"endB": "L5-20R",
+"lengths": [
+10,
+25,
+50,
+100
+],
+"notes": ""
+},
+{
+"id": "d7a6ae0c-302a-4364-a32a-36af03805840",
+"name": "L5-30 Twistlock",
+"part": "Cable",
+"channels": 1,
+"endA": "L5-30P",
+"endB": "L5-30R",
+"lengths": [
+10,
+25,
+50,
+100
+],
+"notes": ""
+},
+{
+"id": "456103fe-5f29-4fbe-93b2-7ebbe6a407c4",
+"name": "L6-30 Twistlock",
+"part": "Cable",
+"channels": 1,
+"endA": "L6-30P",
+"endB": "L6-30R",
+"lengths": [
+10,
+25,
+50,
+100
+],
+"notes": "208V"
+},
+{
+"id": "56b6adcf-bee3-4023-8090-9f4dbf02c42b",
+"name": "L21-30 Twistlock",
+"part": "Cable",
+"channels": 1,
+"endA": "L21-30P",
+"endB": "L21-30R",
+"lengths": [
+5,
+10,
+15,
+25,
+50,
+100,
+150,
+200,
+250
+],
+"notes": "3-phase"
+},
+{
+"id": "773dd6ae-c1da-46f4-8809-3b8539f2c68b",
+"name": "Socapex Power Mult",
+"part": "Trunk",
+"channels": 6,
+"endA": "Socapex 19-pin",
+"endB": "Socapex 19-pin",
+"lengths": [
+25,
+50,
+100,
+150
+],
+"notes": "6 circuits"
+},
+{
+"id": "2a0ba255-b96b-40b7-9e7d-409c1d8196e4",
+"name": "Socapex Breakout Tail",
+"part": "Tail",
+"channels": 6,
+"endA": "Socapex 19-pin",
+"endB": "NEMA 5-20R x6",
+"lengths": [],
+"notes": ""
+},
+{
+"id": "d1193b60-7fe3-4a83-9be3-d82366b2f266",
+"name": "Cam-Lok Feeder",
+"part": "Cable",
+"channels": 1,
+"endA": "Cam-Lok",
+"endB": "Cam-Lok",
+"lengths": [
+25,
+50,
+100
+],
+"notes": "Only if audio owns its distro. Set of 5 (L1 L2 L3 N G)"
+}
+],
+"cables": [
+{
+"id": "65a82af5-3fbb-4c71-9341-322880dd7398",
+"name": "XLR3#0",
+"typeId": "97adb62f-e5f3-4e7d-beda-909c755b402c",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "44cc2aae-41df-4871-97a7-20cd63cf55c4",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "c1b45ce9-0cbc-497c-a16c-3af0792bc6b9",
+"name": "1/4in TRS#2",
+"typeId": "5b089444-814c-4234-abe2-f47adad9112e",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "b4431bbf-0b55-4558-91c1-0fb31cdfaa9e",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "57fea55c-1e94-40e6-a732-aac30a9409a5",
+"name": "1/4in TS#4",
+"typeId": "473ce1cc-d1e6-460b-acae-67fb604e276c",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "42292f18-36dc-4c7d-81fa-9747c4a1f856",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "2688da6c-43c8-4c46-b594-a21b30bd8875",
+"name": "1/4in TRS to XLR3-M#6",
+"typeId": "51f5b2fc-3c50-4184-8f69-e5a1e204dfff",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "b3564f89-6755-4135-af44-85e7fa03688b",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "1380f056-22a9-4812-815e-5a3575e5c06e",
+"name": "1/4in TRS to XLR3-F#8",
+"typeId": "8d694e65-be1c-4e2c-b749-fa41607cf998",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "bf0d4bb3-31d5-4750-ace3-95dbe6e84877",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "81586eb2-a271-45d6-a678-3433d82d08d1",
+"name": "TT Patch#10",
+"typeId": "de1f75fc-ef44-4e1a-8af1-71fad3f4db50",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "64e96f3a-be6d-4fcd-a148-24f52ddb010a",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "31f241ca-df47-4361-93c1-253a83d970de",
+"name": "RCA#12",
+"typeId": "6fb14432-be31-4045-943f-f1665421a35a",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "ce34e9ce-cfd7-44ff-a3e8-28e30eb9b24f",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "a38dee57-7d90-43e6-8741-452944dae144",
+"name": "3.5mm TRS to XLR3-M x2#14",
+"typeId": "a15a0bbf-1425-4a68-861a-5d64aae898db",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "e67316a9-abb1-4989-87fb-56a3d7bb51ab",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "b6b6f8ce-96ea-4c0e-b39d-a6a8adb5a6b3",
+"name": "3pr Mult#16",
+"typeId": "957b0d53-e5c5-4b60-8c4c-283898f9ff59",
+"tailATypeId": "2a8c5617-a84d-465c-b6fe-5d9fed6cfebf",
+"tailBTypeId": "5d6ad15c-7a5f-4928-8f3a-4fbd5dd06dde",
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "8c05f95e-d24d-4f5a-bf54-7a134c8c5143",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+},
+{
+"number": 3,
+"name": "n3",
+"patchA": "Amp 1 \u00b7 In 3",
+"patchB": "B3"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "6a0775de-f4d3-409c-9029-c8024a3b4dfd",
+"name": "6pr Mult#18",
+"typeId": "3e64db71-ca94-4c4e-85c9-f7f66218b30c",
+"tailATypeId": "0ab6cbcd-12b0-4582-849c-bcd7c2ccc6e2",
+"tailBTypeId": "fc96979b-2a65-47ec-874d-58ef27600d05",
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "fefe5ee4-989b-48b1-b308-29f688670d47",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+},
+{
+"number": 3,
+"name": "n3",
+"patchA": "Amp 1 \u00b7 In 3",
+"patchB": "B3"
+},
+{
+"number": 4,
+"name": "n4",
+"patchA": "",
+"patchB": "B4"
+},
+{
+"number": 5,
+"name": "n5",
+"patchA": "Amp 1 \u00b7 In 5",
+"patchB": "B5"
+},
+{
+"number": 6,
+"name": "n6",
+"patchA": "",
+"patchB": "B6"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "12a657af-ef07-4d7f-a493-2373fc458dbd",
+"name": "9pr Mult#20",
+"typeId": "e83c4480-f655-4529-bccc-03f8a36a11d2",
+"tailATypeId": "6f5dce26-25b3-42f4-9204-c627fac44f85",
+"tailBTypeId": "5592f5ab-643a-48a3-ae42-4b7d156d9ee0",
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "de39cc1e-8668-4ff4-a87f-f06ad845bd38",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+},
+{
+"number": 3,
+"name": "n3",
+"patchA": "Amp 1 \u00b7 In 3",
+"patchB": "B3"
+},
+{
+"number": 4,
+"name": "n4",
+"patchA": "",
+"patchB": "B4"
+},
+{
+"number": 5,
+"name": "n5",
+"patchA": "Amp 1 \u00b7 In 5",
+"patchB": "B5"
+},
+{
+"number": 6,
+"name": "n6",
+"patchA": "",
+"patchB": "B6"
+},
+{
+"number": 7,
+"name": "n7",
+"patchA": "Amp 1 \u00b7 In 7",
+"patchB": "B7"
+},
+{
+"number": 8,
+"name": "n8",
+"patchA": "",
+"patchB": "B8"
+},
+{
+"number": 9,
+"name": "n9",
+"patchA": "Amp 1 \u00b7 In 9",
+"patchB": "B9"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "b2362007-cc39-418d-9a93-bcee11121050",
+"name": "11pr Mult#22",
+"typeId": "1d0d37f6-6c26-4801-a134-e614e09c7314",
+"tailATypeId": "300c96a1-8069-4abb-9020-d58923713ac8",
+"tailBTypeId": "80f09864-12df-413e-8745-e49ee263e08e",
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "b4a235d2-de24-48c9-affc-137cdf2ad43e",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+},
+{
+"number": 3,
+"name": "n3",
+"patchA": "Amp 1 \u00b7 In 3",
+"patchB": "B3"
+},
+{
+"number": 4,
+"name": "n4",
+"patchA": "",
+"patchB": "B4"
+},
+{
+"number": 5,
+"name": "n5",
+"patchA": "Amp 1 \u00b7 In 5",
+"patchB": "B5"
+},
+{
+"number": 6,
+"name": "n6",
+"patchA": "",
+"patchB": "B6"
+},
+{
+"number": 7,
+"name": "n7",
+"patchA": "Amp 1 \u00b7 In 7",
+"patchB": "B7"
+},
+{
+"number": 8,
+"name": "n8",
+"patchA": "",
+"patchB": "B8"
+},
+{
+"number": 9,
+"name": "n9",
+"patchA": "Amp 1 \u00b7 In 9",
+"patchB": "B9"
+},
+{
+"number": 10,
+"name": "n10",
+"patchA": "",
+"patchB": "B10"
+},
+{
+"number": 11,
+"name": "n11",
+"patchA": "Amp 1 \u00b7 In 11",
+"patchB": "B11"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "305fbf3c-b225-445d-9b24-9d4232d49e24",
+"name": "12pr Mult#24",
+"typeId": "89b61424-09f0-4172-8087-f124259653e1",
+"tailATypeId": "7daa1370-5230-4275-8860-7a155f7c3f8e",
+"tailBTypeId": "c7f1d6b5-99cc-4bbc-b57f-868695440162",
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "5645c981-f709-4e74-9ea2-7d6bc67cff8f",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+},
+{
+"number": 3,
+"name": "n3",
+"patchA": "Amp 1 \u00b7 In 3",
+"patchB": "B3"
+},
+{
+"number": 4,
+"name": "n4",
+"patchA": "",
+"patchB": "B4"
+},
+{
+"number": 5,
+"name": "n5",
+"patchA": "Amp 1 \u00b7 In 5",
+"patchB": "B5"
+},
+{
+"number": 6,
+"name": "n6",
+"patchA": "",
+"patchB": "B6"
+},
+{
+"number": 7,
+"name": "n7",
+"patchA": "Amp 1 \u00b7 In 7",
+"patchB": "B7"
+},
+{
+"number": 8,
+"name": "n8",
+"patchA": "",
+"patchB": "B8"
+},
+{
+"number": 9,
+"name": "n9",
+"patchA": "Amp 1 \u00b7 In 9",
+"patchB": "B9"
+},
+{
+"number": 10,
+"name": "n10",
+"patchA": "",
+"patchB": "B10"
+},
+{
+"number": 11,
+"name": "n11",
+"patchA": "Amp 1 \u00b7 In 11",
+"patchB": "B11"
+},
+{
+"number": 12,
+"name": "n12",
+"patchA": "",
+"patchB": "B12"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "a984fba2-c0cd-4703-9773-42cae327f531",
+"name": "16pr Mult#26",
+"typeId": "e3b47bb7-0482-43aa-bb43-4499f9cb5b81",
+"tailATypeId": "89150c6c-1f00-479a-808d-e81b1b833839",
+"tailBTypeId": "5069f0a2-538a-483b-9f16-ea1bca3ce0b1",
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "5009ccdc-b772-4258-b5e5-e975114482d1",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+},
+{
+"number": 3,
+"name": "n3",
+"patchA": "Amp 1 \u00b7 In 3",
+"patchB": "B3"
+},
+{
+"number": 4,
+"name": "n4",
+"patchA": "",
+"patchB": "B4"
+},
+{
+"number": 5,
+"name": "n5",
+"patchA": "Amp 1 \u00b7 In 5",
+"patchB": "B5"
+},
+{
+"number": 6,
+"name": "n6",
+"patchA": "",
+"patchB": "B6"
+},
+{
+"number": 7,
+"name": "n7",
+"patchA": "Amp 1 \u00b7 In 7",
+"patchB": "B7"
+},
+{
+"number": 8,
+"name": "n8",
+"patchA": "",
+"patchB": "B8"
+},
+{
+"number": 9,
+"name": "n9",
+"patchA": "Amp 1 \u00b7 In 9",
+"patchB": "B9"
+},
+{
+"number": 10,
+"name": "n10",
+"patchA": "",
+"patchB": "B10"
+},
+{
+"number": 11,
+"name": "n11",
+"patchA": "Amp 1 \u00b7 In 11",
+"patchB": "B11"
+},
+{
+"number": 12,
+"name": "n12",
+"patchA": "",
+"patchB": "B12"
+},
+{
+"number": 13,
+"name": "n13",
+"patchA": "Amp 1 \u00b7 In 13",
+"patchB": "B13"
+},
+{
+"number": 14,
+"name": "n14",
+"patchA": "",
+"patchB": "B14"
+},
+{
+"number": 15,
+"name": "n15",
+"patchA": "Amp 1 \u00b7 In 15",
+"patchB": "B15"
+},
+{
+"number": 16,
+"name": "n16",
+"patchA": "",
+"patchB": "B16"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "09747a40-94a0-4dd4-a84e-959f3a98a916",
+"name": "19pr Mult#28",
+"typeId": "c563885d-f9bd-478a-9389-126284bb3f7f",
+"tailATypeId": "73cf43af-1227-46f7-8749-0373b4782815",
+"tailBTypeId": "ced8b925-1863-4673-ba09-d1b29263ce5a",
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "01c5e9f9-ea50-4cab-b81e-763ad791d97a",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+},
+{
+"number": 3,
+"name": "n3",
+"patchA": "Amp 1 \u00b7 In 3",
+"patchB": "B3"
+},
+{
+"number": 4,
+"name": "n4",
+"patchA": "",
+"patchB": "B4"
+},
+{
+"number": 5,
+"name": "n5",
+"patchA": "Amp 1 \u00b7 In 5",
+"patchB": "B5"
+},
+{
+"number": 6,
+"name": "n6",
+"patchA": "",
+"patchB": "B6"
+},
+{
+"number": 7,
+"name": "n7",
+"patchA": "Amp 1 \u00b7 In 7",
+"patchB": "B7"
+},
+{
+"number": 8,
+"name": "n8",
+"patchA": "",
+"patchB": "B8"
+},
+{
+"number": 9,
+"name": "n9",
+"patchA": "Amp 1 \u00b7 In 9",
+"patchB": "B9"
+},
+{
+"number": 10,
+"name": "n10",
+"patchA": "",
+"patchB": "B10"
+},
+{
+"number": 11,
+"name": "n11",
+"patchA": "Amp 1 \u00b7 In 11",
+"patchB": "B11"
+},
+{
+"number": 12,
+"name": "n12",
+"patchA": "",
+"patchB": "B12"
+},
+{
+"number": 13,
+"name": "n13",
+"patchA": "Amp 1 \u00b7 In 13",
+"patchB": "B13"
+},
+{
+"number": 14,
+"name": "n14",
+"patchA": "",
+"patchB": "B14"
+},
+{
+"number": 15,
+"name": "n15",
+"patchA": "Amp 1 \u00b7 In 15",
+"patchB": "B15"
+},
+{
+"number": 16,
+"name": "n16",
+"patchA": "",
+"patchB": "B16"
+},
+{
+"number": 17,
+"name": "n17",
+"patchA": "Amp 1 \u00b7 In 17",
+"patchB": "B17"
+},
+{
+"number": 18,
+"name": "n18",
+"patchA": "",
+"patchB": "B18"
+},
+{
+"number": 19,
+"name": "n19",
+"patchA": "Amp 1 \u00b7 In 19",
+"patchB": "B19"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "0a0dd77e-a4b5-4353-a789-408f3fe28da4",
+"name": "RG6#30",
+"typeId": "420eecd4-4b85-46f7-bdde-677fdc5931e6",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "e25d028a-85eb-438a-9dce-d562f98d28c8",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "f0c80b13-e764-47c3-8c5d-0ef4fd68aa01",
+"name": "NL2#32",
+"typeId": "90340d36-aa8e-499f-9b4e-8215fb9ad4dc",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "cff93c6b-2d83-4f5f-8189-5ea656d24ce1",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "ebcb88ba-5401-4133-9e9e-0802aa80a3ce",
+"name": "NL4#34",
+"typeId": "ece438d8-0dea-4237-80ff-80ac3ecd1e56",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "93cb23bd-511e-4afd-90f0-c1b8cfd2d664",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "b7add261-10b6-4220-9651-460b55d2c382",
+"name": "NL8#36",
+"typeId": "997468c7-9a5f-4572-bf16-bf9a39c0f855",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "6ac4a6da-fb66-4bb5-b4d3-649331fb047e",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+},
+{
+"number": 3,
+"name": "n3",
+"patchA": "Amp 1 \u00b7 In 3",
+"patchB": "B3"
+},
+{
+"number": 4,
+"name": "n4",
+"patchA": "",
+"patchB": "B4"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "c3d54cb5-153d-4e7e-8d9d-acd2b90d440c",
+"name": "VEAM Composite#38",
+"typeId": "b3375384-ac6c-4c1c-b279-95a02607d5d9",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "c328ee59-44e7-4a40-92c4-b69f971b7bf2",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "bea29568-47c0-4408-ac15-69b0dbed17c8",
+"name": "Combo XLR3 + powerCON#40",
+"typeId": "cfbc3fe6-7ec6-425c-8761-1a3f609db911",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "6440959d-2cd1-411a-a1b1-c65ceaf50208",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "bb3903c7-4f09-490f-8dd4-d1ce51e80743",
+"name": "Combo XLR3 + TRUE1#42",
+"typeId": "db50fd8a-6913-4c9a-9055-df1c32a615bc",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "4b9154fa-3d29-4245-8da4-45a120dd5239",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "aeabdf03-8273-4361-9e7c-448981b93ca6",
+"name": "AES/EBU XLR#44",
+"typeId": "985afb2e-d3a8-49c1-92ef-26abf5014d77",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "0a8927b5-2796-481a-ab7f-7522e9d553c4",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "b4401e5c-fa1a-4443-b16e-763d53c40c39",
+"name": "DB25 Analog#46",
+"typeId": "aaf0e326-48b5-47b4-acfc-ef3a5fcd4008",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "6794b14b-024d-44f2-ae4e-8ff65165596c",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+},
+{
+"number": 3,
+"name": "n3",
+"patchA": "Amp 1 \u00b7 In 3",
+"patchB": "B3"
+},
+{
+"number": 4,
+"name": "n4",
+"patchA": "",
+"patchB": "B4"
+},
+{
+"number": 5,
+"name": "n5",
+"patchA": "Amp 1 \u00b7 In 5",
+"patchB": "B5"
+},
+{
+"number": 6,
+"name": "n6",
+"patchA": "",
+"patchB": "B6"
+},
+{
+"number": 7,
+"name": "n7",
+"patchA": "Amp 1 \u00b7 In 7",
+"patchB": "B7"
+},
+{
+"number": 8,
+"name": "n8",
+"patchA": "",
+"patchB": "B8"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "8127d9a6-0de0-4f2b-9657-5a4467ba36c1",
+"name": "DB25 to XLR3-M#48",
+"typeId": "b5f5da45-5843-4454-bbf2-0098583a392f",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "0c8b0759-92e4-4d8e-84c6-22193dacc3a9",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+},
+{
+"number": 3,
+"name": "n3",
+"patchA": "Amp 1 \u00b7 In 3",
+"patchB": "B3"
+},
+{
+"number": 4,
+"name": "n4",
+"patchA": "",
+"patchB": "B4"
+},
+{
+"number": 5,
+"name": "n5",
+"patchA": "Amp 1 \u00b7 In 5",
+"patchB": "B5"
+},
+{
+"number": 6,
+"name": "n6",
+"patchA": "",
+"patchB": "B6"
+},
+{
+"number": 7,
+"name": "n7",
+"patchA": "Amp 1 \u00b7 In 7",
+"patchB": "B7"
+},
+{
+"number": 8,
+"name": "n8",
+"patchA": "",
+"patchB": "B8"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "48902e98-d775-4327-b953-d0648a64edd4",
+"name": "DB25 to XLR3-F#50",
+"typeId": "1c11b800-deea-4f35-9e18-dfadd8488f7f",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "fd004ab4-0d8f-474a-b24b-846e689b1589",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+},
+{
+"number": 3,
+"name": "n3",
+"patchA": "Amp 1 \u00b7 In 3",
+"patchB": "B3"
+},
+{
+"number": 4,
+"name": "n4",
+"patchA": "",
+"patchB": "B4"
+},
+{
+"number": 5,
+"name": "n5",
+"patchA": "Amp 1 \u00b7 In 5",
+"patchB": "B5"
+},
+{
+"number": 6,
+"name": "n6",
+"patchA": "",
+"patchB": "B6"
+},
+{
+"number": 7,
+"name": "n7",
+"patchA": "Amp 1 \u00b7 In 7",
+"patchB": "B7"
+},
+{
+"number": 8,
+"name": "n8",
+"patchA": "",
+"patchB": "B8"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "b489b05c-d761-458a-ae6e-c21afb864291",
+"name": "DB25 AES#52",
+"typeId": "afa694de-be34-4f43-a2f9-ddd754617f08",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "fae0ebe4-f4e4-4fe6-9993-954f79fad112",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+},
+{
+"number": 3,
+"name": "n3",
+"patchA": "Amp 1 \u00b7 In 3",
+"patchB": "B3"
+},
+{
+"number": 4,
+"name": "n4",
+"patchA": "",
+"patchB": "B4"
+},
+{
+"number": 5,
+"name": "n5",
+"patchA": "Amp 1 \u00b7 In 5",
+"patchB": "B5"
+},
+{
+"number": 6,
+"name": "n6",
+"patchA": "",
+"patchB": "B6"
+},
+{
+"number": 7,
+"name": "n7",
+"patchA": "Amp 1 \u00b7 In 7",
+"patchB": "B7"
+},
+{
+"number": 8,
+"name": "n8",
+"patchA": "",
+"patchB": "B8"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "28363cd2-9963-4ae6-a3c8-9291edc84ffc",
+"name": "MADI Coax#54",
+"typeId": "b5dce799-08f4-40ca-8ccf-653c65b34dc2",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "a3bf9a26-0848-4173-af1c-2c4019ea3d1e",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "a07f3413-bae3-4aa8-9b52-7e294b987374",
+"name": "MADI Optical#56",
+"typeId": "9bb3a045-29cc-4ffa-83c4-3b1ab3877056",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "16c79b9e-64db-4dc4-bb67-6a836cc4a1b2",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "c1c9d0dc-2343-452a-bf70-335f548d7a1a",
+"name": "Word Clock#58",
+"typeId": "952173e9-c33f-4366-acf3-5d0919f98c8d",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "218ae891-619f-4eb1-8a5f-24418bb365c5",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "2a19bc1b-5c30-4a0b-b369-1ff03a2993fc",
+"name": "Euroblock to XLR3-M#60",
+"typeId": "f0fc0d8c-279e-4c1f-ae2e-0a233aa2b1dc",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "f9e45058-e67f-4dbc-ba63-2aca08505886",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "cbed5613-46b3-4a7b-80fd-27eba9c896ec",
+"name": "Euroblock to XLR3-F#62",
+"typeId": "d8468312-8196-40d6-91b9-bb11472ef1ee",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "3e0680be-6d2a-4f3e-9167-f68d27a962d7",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "95f9d1c8-341e-41ed-95de-feec781c71e8",
+"name": "Cat6 etherCON#64",
+"typeId": "42654570-3d09-4766-b593-dc6d617e519a",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "d2f2888c-9b56-45f3-b1da-d23ae76627c4",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "49c9bc22-87e7-46a5-9e35-9987301ac63b",
+"name": "Cat6 RJ45 Patch#66",
+"typeId": "1d4f2221-7ed7-4553-ada1-4e48a96d0125",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "3c928cce-4f39-4983-8356-b68b5886b287",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "0bdb64d2-f978-4738-b228-1db047fb1ff7",
+"name": "Fiber opticalCON DUO#68",
+"typeId": "fda8957b-38e3-499a-aca5-36db3f785d57",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "748f126b-3fde-41f5-8bf2-f088dc81ba80",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "aa27d70b-46d6-40d1-9ece-4f3e914efd6f",
+"name": "Fiber opticalCON QUAD#70",
+"typeId": "a1098fdc-de46-4faa-9d8a-8570cbfbfc6b",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "85b28214-fe30-4d68-a980-91f993489b9f",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+},
+{
+"number": 3,
+"name": "n3",
+"patchA": "Amp 1 \u00b7 In 3",
+"patchB": "B3"
+},
+{
+"number": 4,
+"name": "n4",
+"patchA": "",
+"patchB": "B4"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "a0068ec6-316b-4141-bba8-5fc2f5c142f4",
+"name": "Fiber LC Duplex Patch#72",
+"typeId": "46ba9d61-4e03-4fac-9999-6637c1e5eed5",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "b4664b12-ece6-4431-a359-a7190063f3fb",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "4713c787-5995-4270-aae8-64ce97d1eed5",
+"name": "USB A-B#74",
+"typeId": "e6637fb3-8247-4204-949c-1aa9e82a3ecb",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "e666c60e-9e23-415b-9da2-a4e057ac4252",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "829b5a81-34ec-4185-9631-e6f9fe66e748",
+"name": "USB-C#76",
+"typeId": "85c2fe8d-c74e-4109-9d12-95bdc61ce422",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "1fc45b69-8fa2-4f11-af5f-c388c0de3f3d",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "f567f37a-9e96-467b-bf22-87960f9478f1",
+"name": "MIDI#78",
+"typeId": "01928181-2d3f-4961-894f-23ecbdd308f8",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "b6da0978-a6f4-4a20-b43b-c59d2a20f555",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "85fed48a-56e6-497c-a679-9136599a16b6",
+"name": "RS-232#80",
+"typeId": "afffa250-ecc5-48e9-a1ce-ee0b6c51fae2",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "589a012c-b856-4f2a-9ac3-22de9a5ce4b5",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "56b538d9-17af-4283-b2fc-07a4f32a917e",
+"name": "RG8X#82",
+"typeId": "2cea69ec-e1e4-4fe0-996b-418b66be2891",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "f11bf6b3-ec92-44cc-8a9f-a54e32465fd7",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "0ecf8e64-f235-44cd-bb5e-0cab9bdb3a01",
+"name": "RG58#84",
+"typeId": "2bfe996e-a202-4ff0-8389-0db96ebfe16e",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "05e2f753-6485-47d6-bf17-3251831f4c90",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "9341c4fe-eb48-475d-a09a-6b513b2738fe",
+"name": "RG213#86",
+"typeId": "5ff59fb1-65ae-47af-a232-8273003cc775",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "c4fff8ff-ec4a-4d1a-b096-f572c64eb7e3",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "c52571bb-910b-4aa6-8765-2382701d681c",
+"name": "LMR-400#88",
+"typeId": "fda828d4-120d-41d6-bc38-8461a515f954",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "1ea71404-881e-477b-8f66-b055e208db83",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "9d893ffc-fff0-4508-8b48-5294264f7ebb",
+"name": "XLR4 Headset Extension#90",
+"typeId": "6174f05a-212e-4c92-9ea5-f9b8ccdd93b6",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "d40d23d8-d82a-4989-a728-ee541bc7fa25",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "1d7646a0-8922-45bf-956f-aa9c4c4bef3c",
+"name": "HDMI#92",
+"typeId": "e44864bb-3974-4e96-bf8c-38bf5d877a7b",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "086edff8-18b3-4e0f-ad9a-3d9829bc87d3",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "d4d6f3c3-e2dd-4f0c-9f40-7838dbb77d08",
+"name": "Edison 5-15#94",
+"typeId": "87a4e9f5-2f85-45f6-9c34-0760e9bd0476",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "bd912fea-21e1-4091-804f-4350430a22df",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "0e7fd339-32a6-4935-839d-bc8084132529",
+"name": "Edison 5-20#96",
+"typeId": "db2a95b7-77e2-4163-90bd-688d1d8a73cc",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "31715dcf-b692-4208-b2e6-815421ba3a60",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "533f4e91-02dc-4ade-9c3f-41d48bc8868d",
+"name": "Edison Quad Box#98",
+"typeId": "a45c899c-0aed-4dfb-babf-d1f7dcdbb439",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "46c83a7e-29e2-45f2-9f0a-62de583510ce",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+},
+{
+"number": 3,
+"name": "n3",
+"patchA": "Amp 1 \u00b7 In 3",
+"patchB": "B3"
+},
+{
+"number": 4,
+"name": "n4",
+"patchA": "",
+"patchB": "B4"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "c7d77358-bffe-41f7-add3-076676fafbb7",
+"name": "IEC C13 Power Cord#100",
+"typeId": "3f6a3380-bff3-43b7-a16c-41020ca7d4b9",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "af5b1265-827c-4c86-b3bc-f7a152f362c0",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "8582c71a-3d93-49e8-865e-c8547659c22e",
+"name": "IEC C14-C13 Jumper#102",
+"typeId": "505d1fd9-4070-47d2-b178-f8d12718596e",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "e7d531ca-96a0-4d8b-8314-1634c887bef4",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "b4a74b0d-d097-4b58-878b-5b9181564861",
+"name": "IEC C20-C19 Jumper#104",
+"typeId": "f8de3909-8f78-4380-b096-74f188bedadd",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "847162ce-ec54-4012-b27f-173a72b9fb4e",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "f623996d-5ca9-44a3-95d2-3119e38667da",
+"name": "Edison to powerCON#106",
+"typeId": "d906aa6c-a30c-4bbe-9ca8-273bb1a565d5",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "c3ab4f17-8e26-4a41-b6f5-df70874f011c",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "3c1214d1-22b8-4b8e-a27a-11a5b2d48ee4",
+"name": "powerCON Link#108",
+"typeId": "f9fcd27e-b10b-4d0c-b3f0-c9adb9afd1b7",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "975830d7-ef20-4264-9081-1b4cf0b1df02",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "fb065202-bf95-42ed-a133-0edf28196473",
+"name": "Edison to TRUE1#110",
+"typeId": "5e9bcc83-9bc3-4fcd-9b95-6f117d6db428",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "499477fb-5450-49e4-b5f5-1b28fd7db651",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "657ed630-ab3a-4614-a1b2-2b724d5380a5",
+"name": "TRUE1 Link#112",
+"typeId": "283a898c-aeee-44ac-ba54-1e97f979926c",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "f8d62e2a-db25-49e9-b3df-deb082d73c11",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "809502a4-e366-46a9-9076-317803fc26b2",
+"name": "L5-20 Twistlock#114",
+"typeId": "42f32779-bacb-4402-9059-b5c896d43756",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "f6de441a-b146-4746-8711-e0414f06f4b6",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "9ab153de-d625-451c-97fb-583dfd6c5e24",
+"name": "L5-30 Twistlock#116",
+"typeId": "d7a6ae0c-302a-4364-a32a-36af03805840",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "6c7320c3-62b8-4a53-b847-c63dc1038212",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "21c40419-1e6e-4232-9679-2ff033107793",
+"name": "L6-30 Twistlock#118",
+"typeId": "456103fe-5f29-4fbe-93b2-7ebbe6a407c4",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "7e010ebc-9373-4707-bf98-87551b0cc9cb",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "35a3d709-053f-47b1-8324-1eaca5abed6e",
+"name": "L21-30 Twistlock#120",
+"typeId": "56b6adcf-bee3-4023-8090-9f4dbf02c42b",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "b80cb31f-93b9-4d59-96a4-ceea2907e4ce",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "1300f901-3dc4-4fdd-895a-0357ad28d32e",
+"name": "Socapex Power Mult#122",
+"typeId": "773dd6ae-c1da-46f4-8809-3b8539f2c68b",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "05d2bfd8-20af-405b-9a8c-0e31a147da94",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+},
+{
+"number": 3,
+"name": "n3",
+"patchA": "Amp 1 \u00b7 In 3",
+"patchB": "B3"
+},
+{
+"number": 4,
+"name": "n4",
+"patchA": "",
+"patchB": "B4"
+},
+{
+"number": 5,
+"name": "n5",
+"patchA": "Amp 1 \u00b7 In 5",
+"patchB": "B5"
+},
+{
+"number": 6,
+"name": "n6",
+"patchA": "",
+"patchB": "B6"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "18d93c2d-b0b2-4a44-bfcd-b0040a465b19",
+"name": "Cam-Lok Feeder#124",
+"typeId": "d1193b60-7fe3-4a83-9be3-d82366b2f266",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "839cf227-9f43-4816-afa8-46ee07ded3a3",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "c22f435e-d507-47a0-b274-faec2de7daf7",
+"name": "NL8#126",
+"typeId": "997468c7-9a5f-4572-bf16-bf9a39c0f855",
+"tailATypeId": "cff81aac-d203-4284-8449-a9100b4a6a75",
+"tailBTypeId": "715a6245-d380-4f9e-8573-2a927c55ef23",
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "e9736020-949d-449a-843e-341c6cb65e6b",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+},
+{
+"number": 3,
+"name": "n3",
+"patchA": "Amp 1 \u00b7 In 3",
+"patchB": "B3"
+},
+{
+"number": 4,
+"name": "n4",
+"patchA": "",
+"patchB": "B4"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "509c8082-e841-4787-97ed-d2bab74bf719",
+"name": "NL8#127",
+"typeId": "997468c7-9a5f-4572-bf16-bf9a39c0f855",
+"tailATypeId": null,
+"tailBTypeId": "cff81aac-d203-4284-8449-a9100b4a6a75",
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "a583b2c3-101f-4e1c-a736-1361b732dd07",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+},
+{
+"number": 3,
+"name": "n3",
+"patchA": "Amp 1 \u00b7 In 3",
+"patchB": "B3"
+},
+{
+"number": 4,
+"name": "n4",
+"patchA": "",
+"patchB": "B4"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": true,
+"steckB": false,
+"steckAAt": "SR 1 \u00b7 2",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "2b8ad2fa-9e5e-4488-8b97-619fcf0d4841",
+"name": "NL4#128",
+"typeId": "ece438d8-0dea-4237-80ff-80ac3ecd1e56",
+"tailATypeId": "8e9202a6-faaf-4925-b535-43c57b75fec4",
+"tailBTypeId": "8e9202a6-faaf-4925-b535-43c57b75fec4",
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "4f071fea-b988-4d0d-af5a-e3b3a05e809a",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "00c57f43-b4e3-448b-aa7f-0a0e25bc4c2e",
+"name": "19pr Mult#129",
+"typeId": "c563885d-f9bd-478a-9389-126284bb3f7f",
+"tailATypeId": "ced8b925-1863-4673-ba09-d1b29263ce5a",
+"tailBTypeId": "7b982204-383b-4fe9-a970-39d12801432b",
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "a",
+"length": 100,
+"extension": false
+},
+{
+"id": "b",
+"length": 50,
+"extension": true
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+},
+{
+"number": 3,
+"name": "n3",
+"patchA": "Amp 1 \u00b7 In 3",
+"patchB": "B3"
+},
+{
+"number": 4,
+"name": "n4",
+"patchA": "",
+"patchB": "B4"
+},
+{
+"number": 5,
+"name": "n5",
+"patchA": "Amp 1 \u00b7 In 5",
+"patchB": "B5"
+},
+{
+"number": 6,
+"name": "n6",
+"patchA": "",
+"patchB": "B6"
+},
+{
+"number": 7,
+"name": "n7",
+"patchA": "Amp 1 \u00b7 In 7",
+"patchB": "B7"
+},
+{
+"number": 8,
+"name": "n8",
+"patchA": "",
+"patchB": "B8"
+},
+{
+"number": 9,
+"name": "n9",
+"patchA": "Amp 1 \u00b7 In 9",
+"patchB": "B9"
+},
+{
+"number": 10,
+"name": "n10",
+"patchA": "",
+"patchB": "B10"
+},
+{
+"number": 11,
+"name": "n11",
+"patchA": "Amp 1 \u00b7 In 11",
+"patchB": "B11"
+},
+{
+"number": 12,
+"name": "n12",
+"patchA": "",
+"patchB": "B12"
+},
+{
+"number": 13,
+"name": "n13",
+"patchA": "Amp 1 \u00b7 In 13",
+"patchB": "B13"
+},
+{
+"number": 14,
+"name": "n14",
+"patchA": "",
+"patchB": "B14"
+},
+{
+"number": 15,
+"name": "n15",
+"patchA": "Amp 1 \u00b7 In 15",
+"patchB": "B15"
+},
+{
+"number": 16,
+"name": "n16",
+"patchA": "",
+"patchB": "B16"
+},
+{
+"number": 17,
+"name": "n17",
+"patchA": "Amp 1 \u00b7 In 17",
+"patchB": "B17"
+},
+{
+"number": 18,
+"name": "n18",
+"patchA": "",
+"patchB": "B18"
+},
+{
+"number": 19,
+"name": "n19",
+"patchA": "Amp 1 \u00b7 In 19",
+"patchB": "B19"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": true,
+"steckB": false,
+"steckAAt": "SR 1 \u00b7 1",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "b61d016c-1208-45ab-bcc7-635b7b7b71f9",
+"name": "Socapex Power Mult#130",
+"typeId": "773dd6ae-c1da-46f4-8809-3b8539f2c68b",
+"tailATypeId": "2a0ba255-b96b-40b7-9e7d-409c1d8196e4",
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "bbb6454c-6a72-4430-b86c-1cbd0af0aa48",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+},
+{
+"number": 3,
+"name": "n3",
+"patchA": "Amp 1 \u00b7 In 3",
+"patchB": "B3"
+},
+{
+"number": 4,
+"name": "n4",
+"patchA": "",
+"patchB": "B4"
+},
+{
+"number": 5,
+"name": "n5",
+"patchA": "Amp 1 \u00b7 In 5",
+"patchB": "B5"
+},
+{
+"number": 6,
+"name": "n6",
+"patchA": "",
+"patchB": "B6"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+},
+{
+"id": "44bd1280-0da9-463c-824e-1819dcafe7d7",
+"name": "3pr Mult#131",
+"typeId": "957b0d53-e5c5-4b60-8c4c-283898f9ff59",
+"tailATypeId": null,
+"tailBTypeId": null,
+"deployment": "loose",
+"bundleId": null,
+"rackId": null,
+"from": "FOH",
+"to": "Stage",
+"segments": [
+{
+"id": "da7158b0-427a-4b54-a0b0-1defeb1400c4",
+"length": null,
+"extension": false
+}
+],
+"tails": [
+{
+"number": 1,
+"name": "n1",
+"patchA": "Amp 1 \u00b7 In 1",
+"patchB": "B1"
+},
+{
+"number": 2,
+"name": "n2",
+"patchA": "",
+"patchB": "B2"
+},
+{
+"number": 3,
+"name": "n3",
+"patchA": "Amp 1 \u00b7 In 3",
+"patchB": "B3"
+}
+],
+"color": null,
+"flagEnd": null,
+"steckA": false,
+"steckB": false,
+"steckAAt": "",
+"steckBAt": "",
+"linkId": null,
+"linkOrder": 0,
+"notes": ""
+}
+],
+"bundles": [],
+"racks": [
+{
+"id": "r1",
+"name": "Rack",
+"location": "FOH",
+"size": 12,
+"notes": ""
+}
+],
+"gearCategories": [
+{
+"id": "c8834e45-506b-45cd-8d22-e166e1a8503f",
+"name": "Consoles"
+},
+{
+"id": "a7f17cd8-7a37-4460-89c4-7b25ad76ab16",
+"name": "Playback & Computers"
+},
+{
+"id": "139a505f-612f-4a1b-951a-1b2c86264287",
+"name": "Processing"
+},
+{
+"id": "7ccae5b4-a3c0-4870-bc2e-3fde187f5e5d",
+"name": "Amplifiers"
+},
+{
+"id": "a332c7d7-4989-463e-bf28-a1d042e468f8",
+"name": "Speakers"
+},
+{
+"id": "049ac666-dd45-47a9-bb5a-6999700c47b7",
+"name": "Wireless"
+},
+{
+"id": "324e6343-f59b-4bd4-be35-229334aa9190",
+"name": "Microphones"
+},
+{
+"id": "e0ea2034-72e4-453e-8b71-8873537f2b97",
+"name": "Monitors & IEM"
+},
+{
+"id": "fac80fd1-0e38-46c8-9a06-0f0089b1992c",
+"name": "Comms"
+},
+{
+"id": "4f29f51c-0b70-459b-8067-ba7d774d0927",
+"name": "Video"
+},
+{
+"id": "e5fa4c49-bbb0-4de8-a06d-19fc086d8c65",
+"name": "Networking"
+},
+{
+"id": "6a0e7035-e7f4-4cc8-88bc-ab845a508d85",
+"name": "Cards"
+},
+{
+"id": "c4348e3c-f478-4f4a-a1dc-7d7bd33bd995",
+"name": "Power"
+},
+{
+"id": "3c2df8d6-d987-48d1-909a-db50d4213c68",
+"name": "Racks"
+},
+{
+"id": "d07c280f-bc27-43ef-a274-b78594035bd0",
+"name": "Hardware"
+},
+{
+"id": "5eb4d125-b04e-4e3d-8d6a-1a8dbad4a171",
+"name": "Misc"
+}
+],
+"gear": [
+{
+"id": "amp",
+"name": "Amp 1",
+"categoryId": null,
+"manufacturer": "",
+"model": "",
+"qty": 1,
+"rackId": null,
+"rackU": null,
+"rackSide": "front",
+"rackSlot": null,
+"notes": "",
+"steck": null,
+"host": null,
+"listId": "main",
+"switchPorts": {}
+},
+{
+"id": "sr",
+"name": "SR 1",
+"categoryId": null,
+"manufacturer": "",
+"model": "",
+"qty": 1,
+"rackId": "r1",
+"rackU": 1,
+"rackSide": "front",
+"rackSlot": null,
+"notes": "",
+"steck": {
+"ru": 1,
+"generic": [
+[],
+[],
+[],
+[]
+]
+},
+"host": null,
+"listId": "main",
+"switchPorts": {}
+}
+],
+"gearModels": [],
+"checks": {}
+}

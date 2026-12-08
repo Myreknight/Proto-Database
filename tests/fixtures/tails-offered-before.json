@@ -1,0 +1,52 @@
+{
+ "3pr Mult": [
+  "3pr XLR-M Tail",
+  "3pr XLR-F Tail",
+  "3pr XLR-F Stage Box Tail",
+  "3pr XLR-M Stage Box Tail"
+ ],
+ "6pr Mult": [
+  "6pr XLR-M Tail",
+  "6pr XLR-F Tail",
+  "6pr XLR-F Stage Box Tail",
+  "6pr XLR-M Stage Box Tail"
+ ],
+ "9pr Mult": [
+  "9pr XLR-M Tail",
+  "9pr XLR-F Tail",
+  "9pr XLR-F Stage Box Tail",
+  "9pr XLR-M Stage Box Tail"
+ ],
+ "11pr Mult": [
+  "11pr XLR-M Tail",
+  "11pr XLR-F Tail",
+  "11pr XLR-F Stage Box Tail",
+  "11pr XLR-M Stage Box Tail"
+ ],
+ "12pr Mult": [
+  "12pr XLR-M Tail",
+  "12pr XLR-F Tail",
+  "12pr XLR-F Stage Box Tail",
+  "12pr XLR-M Stage Box Tail"
+ ],
+ "16pr Mult": [
+  "16pr XLR-M Tail",
+  "16pr XLR-F Tail"
+ ],
+ "19pr Mult": [
+  "19pr XLR-M Tail",
+  "19pr XLR-F Tail",
+  "19pr XLR-F Stage Box Tail",
+  "19pr XLR-M Stage Box Tail"
+ ],
+ "NL4": [
+  "NL4 to 2x NL2 Tail"
+ ],
+ "NL8": [
+  "NL8 to 2x NL4 Tail",
+  "NL8 to 4x NL2 Tail"
+ ],
+ "Socapex Power Mult": [
+  "Socapex Breakout Tail"
+ ]
+}

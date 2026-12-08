@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { newId } from '../ids'
 import type { Update } from '../App'
+import { fieldKeys } from '../keyboard'
 import { imageToDataUrl, pickImageFile } from '../images'
+import { plural } from '../text'
 import { ROLES, SCHEDULE, type CustomRole, type DateId, type DateSpan, type RoleId, type Show, type ShowInfo } from '../types'
 
 // Days in a range, counting both the first and last day. Null until both dates are set.
@@ -118,7 +120,7 @@ export function ShowSetupView({ show, update }: { show: Show; update: Update }) 
 
   return (
     <section className="pane">
-      <div className="setup">
+      <div className="setup" onKeyDown={fieldKeys}>
         <section className="setup-card show-card">
           <h3>Show</h3>
           <label className="field">
@@ -188,7 +190,7 @@ export function ShowSetupView({ show, update }: { show: Show; update: Update }) 
                         className={days != null && days < 1 ? 'warn small' : 'muted small'}
                         title={days != null && days < 1 ? 'The end date is before the start date' : undefined}
                       >
-                        {days == null ? '' : days < 1 ? '⚠ check' : `${days} day${days === 1 ? '' : 's'}`}
+                        {days == null ? '' : days < 1 ? '⚠ check' : plural(days, 'day')}
                       </span>
                     </>
                   ) : (

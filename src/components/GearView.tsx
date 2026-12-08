@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Update } from '../App'
-import { downloadText, pickTextFile, safeFilename } from '../files'
+import { downloadCsv, pickCsv } from '../files'
 import {
   categoryById,
   defaultListId,
@@ -15,15 +15,20 @@ import {
   type PatchPoint,
   type PatchReport,
 } from '../gear'
+import { usePicks } from '../picking'
 import { rackById } from '../show'
-import { loadViewSetting, nextSort, sortItems, storeViewSetting, type SortState, type SortValue } from '../sorting'
+import { nextSort, sortItems, type SortState, type SortValue } from '../sorting'
+import { found, plural } from '../text'
 import type { Gear, GearCategory, GearList, Rack, Show } from '../types'
+import { useViewSetting } from '../viewSettings'
+import { Search } from './Fields'
 import { GearBatchBar } from './GearBatchBar'
-import { GearCategoriesDialog } from './GearCategoriesDialog'
-import { GearListsDialog } from './GearListsDialog'
+import { GearCategoriesDialog, GearListsDialog } from './GearListDialogs'
 import { GearModelsView } from './GearModelsView'
 import { GearPane } from './GearPane'
+import { Notice } from './Notice'
 import { SortHeaders, type SortColumn } from './SortHeaders'
+import { TickAll, TickCell } from './Ticks'
 
 interface Props {
   show: Show
@@ -66,8 +71,6 @@ const VIEW_KEY = 'proto-database:gear-view'
 // Connections counted by plug: a From and a Patch A cell on one connector are one.
 const plugs = (points: PatchPoint[]) => new Set(points.map((p) => p.slot)).size
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
-
 interface Group {
   key: string
   title: string
@@ -77,37 +80,12 @@ interface Group {
   gear: Gear[]
 }
 
-// A checkbox that can show "some of these" (a group, or the whole table, partly ticked).
-function TriCheckbox({ checked, some, label, onToggle }: { checked: boolean; some: boolean; label: string; onToggle: () => void }) {
-  const ref = useRef<HTMLInputElement>(null)
-  useEffect(() => {
-    if (ref.current) ref.current.indeterminate = some && !checked
-  }, [some, checked])
-  return (
-    <input
-      ref={ref}
-      type="checkbox"
-      checked={checked}
-      aria-label={label}
-      onClick={(e) => e.stopPropagation()}
-      onChange={onToggle}
-    />
-  )
-}
-
 export function GearView({ show, patches, update, selectedId, onSelect, onOpenCable, onOpenRack, onOpenSwitch, onOpenPrint }: Props) {
   const [query, setQuery] = useState('')
-  const [view, setView] = useState<View>(() => {
-    const stored = loadViewSetting<View>(VIEW_KEY, { mode: 'units', group: 'category', sort: null })
-    // The gear list moved to the Print tab, so an old "list" mode opens on Units.
-    return stored.mode === 'models' ? stored : { ...stored, mode: 'units' }
-  })
+  const [view, setView] = useViewSetting<View>(VIEW_KEY, { mode: 'units', group: 'category', sort: null })
   const [notice, setNotice] = useState<string | null>(null)
   const [editingCategories, setEditingCategories] = useState(false)
   const [editingLists, setEditingLists] = useState(false)
-  // Units ticked for changing several at once, and the last one ticked (for Shift-click).
-  const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set())
-  const anchor = useRef<string | null>(null)
   // The toolbar grows with the batch bar in it; the table's headers stick just below it.
   const toolbar = useRef<HTMLDivElement>(null)
   const [toolbarHeight, setToolbarHeight] = useState(57)
@@ -118,9 +96,7 @@ export function GearView({ show, patches, update, selectedId, onSelect, onOpenCa
     watch.observe(el)
     return () => watch.disconnect()
   }, [view.mode])
-  const selected = view.mode === 'units' ? (show.gear.find((g) => g.id === selectedId) ?? null) : null
-
-  useEffect(() => storeViewSetting(VIEW_KEY, view), [view])
+  const selected = view.mode !== 'models' ? (show.gear.find((g) => g.id === selectedId) ?? null) : null
 
   const addGear = () => {
     const gear = newGear({ listId: defaultListId(show) })
@@ -130,7 +106,7 @@ export function GearView({ show, patches, update, selectedId, onSelect, onOpenCa
   }
 
   const importCsv = async () => {
-    const text = await pickTextFile('.csv,text/csv')
+    const text = await pickCsv()
     if (text == null) return
     const { rows, warnings } = gearRowsFromCsv(text)
     if (rows.length === 0) {
@@ -153,11 +129,10 @@ export function GearView({ show, patches, update, selectedId, onSelect, onOpenCa
     )
   }
 
-  const exportCsv = () => downloadText(`${safeFilename(show.name)} Gear.csv`, gearToCsv(show), 'text/csv')
 
   const modeSwitch = (
     <div className="segmented">
-      <button className={view.mode === 'units' ? 'active' : ''} onClick={() => setView((v) => ({ ...v, mode: 'units' }))}>
+      <button className={view.mode !== 'models' ? 'active' : ''} onClick={() => setView((v) => ({ ...v, mode: 'units' }))}>
         Units
       </button>
       <button className={view.mode === 'models' ? 'active' : ''} onClick={() => setView((v) => ({ ...v, mode: 'models' }))}>
@@ -166,20 +141,6 @@ export function GearView({ show, patches, update, selectedId, onSelect, onOpenCa
     </div>
   )
 
-  if (view.mode === 'models') {
-    return (
-      <GearModelsView
-        show={show}
-        update={update}
-        toolbar={modeSwitch}
-        onAdded={(id) => {
-          setView((v) => ({ ...v, mode: 'units' }))
-          onSelect(id)
-        }}
-      />
-    )
-  }
-
   // Where a unit is: its rack, or for a card, the unit and slot it's in.
   const whereIs = (g: Gear) => {
     if (!g.host) return rackById(show, g.rackId)?.name ?? ''
@@ -187,22 +148,18 @@ export function GearView({ show, patches, update, selectedId, onSelect, onOpenCa
     return host ? `in ${gearLabel(host)} · ${g.host.slot}` : ''
   }
 
-  const q = query.trim().toLowerCase()
   // Stecks are built on their rack's page, not listed as gear.
   const units = show.gear.filter((g) => !g.steck)
-  const matches = units.filter(
-    (g) =>
-      !q ||
-      [
-        g.name,
-        g.manufacturer,
-        g.model,
-        g.notes,
-        categoryById(show, g.categoryId)?.name ?? '',
-        gearListById(show, g.listId)?.name ?? '',
-        rackById(show, g.rackId)?.name ?? '',
-      ]
-        .some((v) => v.toLowerCase().includes(q)),
+  const matches = units.filter((g) =>
+    found(query, [
+      g.name,
+      g.manufacturer,
+      g.model,
+      g.notes,
+      categoryById(show, g.categoryId)?.name,
+      gearListById(show, g.listId)?.name,
+      rackById(show, g.rackId)?.name,
+    ]),
   )
 
   const sortValue = (g: Gear, key: SortKey): SortValue => {
@@ -266,30 +223,23 @@ export function GearView({ show, patches, update, selectedId, onSelect, onOpenCa
           ].filter((g) => g.gear.length > 0)
         : [{ key: 'all', title: '', gear: sorted(matches) }]
 
-  // Ticking units: in the order they're showing, so Shift-click takes a run.
+  // Units ticked for changing several at once.
   const shownIds = groups.flatMap((g) => g.gear.map((u) => u.id))
-  const pickedUnits = units.filter((g) => picked.has(g.id))
+  const picks = usePicks(shownIds)
+  const pickedUnits = units.filter((g) => picks.has(g.id))
   const hiddenPicked = pickedUnits.filter((g) => !shownIds.includes(g.id)).length
-  const allShown = shownIds.length > 0 && shownIds.every((id) => picked.has(id))
-  const setMany = (ids: string[], on: boolean) =>
-    setPicked((prev) => {
-      const next = new Set(prev)
-      for (const id of ids) {
-        if (on) next.add(id)
-        else next.delete(id)
-      }
-      return next
-    })
-  const pick = (id: string, shift: boolean) => {
-    const from = anchor.current ? shownIds.indexOf(anchor.current) : -1
-    const to = shownIds.indexOf(id)
-    const run = shift && from >= 0 && to >= 0 ? shownIds.slice(Math.min(from, to), Math.max(from, to) + 1) : [id]
-    setMany(run, !picked.has(id))
-    anchor.current = id
-  }
-  const clearPicked = () => {
-    setPicked(new Set())
-    anchor.current = null
+  if (view.mode === 'models') {
+    return (
+      <GearModelsView
+        show={show}
+        update={update}
+        toolbar={modeSwitch}
+        onAdded={(id) => {
+          setView((v) => ({ ...v, mode: 'units' }))
+          onSelect(id)
+        }}
+      />
+    )
   }
 
   return (
@@ -297,26 +247,13 @@ export function GearView({ show, patches, update, selectedId, onSelect, onOpenCa
       <section
         className="pane"
         style={{ '--toolbar-h': `${toolbarHeight}px` } as CSSProperties}
-        onKeyDown={(e) => {
-          // Esc unticks everything, unless it's leaving a field you're typing in.
-          if (e.key !== 'Escape' || !picked.size) return
-          const t = e.target
-          if ((t instanceof HTMLInputElement && t.type !== 'checkbox') || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement) return
-          clearPicked()
-        }}
       >
         <div className="toolbar" ref={toolbar}>
           {modeSwitch}
           <button className="primary" onClick={addGear}>
             Add gear
           </button>
-          <input
-            className="search"
-            type="search"
-            placeholder="Search names, models, categories, racks…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+          <Search value={query} onChange={setQuery} placeholder="Search names, models, categories, racks…" />
           <label className="inline-select">
             <span className="muted">Group by</span>
             <select value={view.group} onChange={(e) => setView((v) => ({ ...v, group: e.target.value as Grouping }))}>
@@ -332,25 +269,18 @@ export function GearView({ show, patches, update, selectedId, onSelect, onOpenCa
             Lists…
           </button>
           <button onClick={importCsv}>Import CSV…</button>
-          <button onClick={exportCsv} disabled={units.length === 0}>
+          <button onClick={() => downloadCsv(show, 'Gear', gearToCsv(show))} disabled={units.length === 0}>
             Export CSV
           </button>
           <button onClick={onOpenPrint} title="Opens the gear list on the Print tab">
             Print gear list…
           </button>
-          {pickedUnits.length > 0 && (
-            <GearBatchBar show={show} units={pickedUnits} hidden={hiddenPicked} update={update} onClear={clearPicked} />
+          {picks.ready && pickedUnits.length > 0 && (
+            <GearBatchBar show={show} units={pickedUnits} hidden={hiddenPicked} update={update} onClear={picks.clear} />
           )}
         </div>
 
-        {notice && (
-          <div className="notice">
-            <span>{notice}</span>
-            <button className="icon" onClick={() => setNotice(null)} aria-label="Dismiss">
-              ×
-            </button>
-          </div>
-        )}
+        <Notice text={notice} onClose={() => setNotice(null)} />
 
         {units.length === 0 ? (
           <div className="empty">
@@ -371,12 +301,7 @@ export function GearView({ show, patches, update, selectedId, onSelect, onOpenCa
                   onSort={(key) => setView((v) => ({ ...v, sort: nextSort(v.sort, key) }))}
                   lead={
                     <th className="pick">
-                      <TriCheckbox
-                        checked={allShown}
-                        some={shownIds.some((id) => picked.has(id))}
-                        label="Select all the gear showing"
-                        onToggle={() => setMany(shownIds, !allShown)}
-                      />
+                      <TickAll picks={picks} ids={shownIds} label="Select all the gear showing" />
                     </th>
                   }
                 />
@@ -384,8 +309,6 @@ export function GearView({ show, patches, update, selectedId, onSelect, onOpenCa
               {groups.map((group) => {
                 const pieces = group.gear.reduce((n, g) => n + g.qty, 0)
                 const rack = group.rack
-                const ids = group.gear.map((g) => g.id)
-                const allIn = ids.every((id) => picked.has(id))
                 return (
                   <tbody key={group.key}>
                     {view.group !== 'none' && (
@@ -395,12 +318,7 @@ export function GearView({ show, patches, update, selectedId, onSelect, onOpenCa
                         title={rack ? 'Open rack' : undefined}
                       >
                         <td className="pick">
-                          <TriCheckbox
-                            checked={allIn}
-                            some={ids.some((id) => picked.has(id))}
-                            label={`Select all of ${group.title}`}
-                            onToggle={() => setMany(ids, !allIn)}
-                          />
+                          <TickAll picks={picks} ids={group.gear.map((g) => g.id)} label={`Select all of ${group.title}`} />
                         </td>
                         <td colSpan={COLUMNS.length}>
                           <strong>{group.title}</strong>
@@ -418,27 +336,11 @@ export function GearView({ show, patches, update, selectedId, onSelect, onOpenCa
                       return (
                         <tr
                           key={g.id}
-                          className={[g.id === selectedId && 'selected', picked.has(g.id) && 'picked'].filter(Boolean).join(' ') || undefined}
+                          className={[g.id === selectedId && 'selected', picks.has(g.id) && 'picked'].filter(Boolean).join(' ') || undefined}
                           onClick={() => onSelect(g.id)}
+                          {...picks.row(g.id)}
                         >
-                          <td
-                            className="pick"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              pick(g.id, e.shiftKey)
-                            }}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={picked.has(g.id)}
-                              aria-label={`Select ${gearLabel(g)}`}
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                pick(g.id, e.shiftKey)
-                              }}
-                              onChange={() => {}}
-                            />
-                          </td>
+                          <TickCell picks={picks} id={g.id} label={`Select ${gearLabel(g)}`} />
                           <td className="strong nowrap">
                             {g.name || <span className="muted">{g.qty > 1 ? 'Bulk' : 'No name'}</span>}
                           </td>
@@ -451,7 +353,7 @@ export function GearView({ show, patches, update, selectedId, onSelect, onOpenCa
                           <td className="num">{gearRu(show, g) ?? ''}</td>
                           <td
                             className={issues ? 'num warn' : 'num muted'}
-                            title={issues ? `${issues} patch warning(s)` : undefined}
+                            title={issues ? plural(issues, 'patch warning') : undefined}
                           >
                             {issues > 0 && '⚠ '}
                             {plugs(points) || ''}

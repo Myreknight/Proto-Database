@@ -16,10 +16,13 @@ import {
 } from '../gear'
 import type { PatchTarget } from '../patching'
 import { parseRu } from '../csv'
+import { fieldKeys } from '../keyboard'
 import { expandPorts, portKey } from '../ports'
 import { defaultLayout } from '../network'
 import { placedIn, placeUnplaced, setGearRack, topOf } from '../racking'
 import { ensureRack, rackById } from '../show'
+import { compareText } from '../sorting'
+import { makeAndModel, plural, sameText } from '../text'
 import type { Gear, Show } from '../types'
 import { PointLink, PortMap } from './PortMap'
 import { PortPicker } from './PortPicker'
@@ -60,7 +63,7 @@ export function GearPane({ show, gear, points, report, update, onClose, onOpenCa
   const spot = gear.rackId ? placedIn(show, gear.rackId).find((p) => p.gear.id === gear.id) : undefined
   const ports = gearPorts(show, gear)
   const sharing = sameModel(show, gear).length
-  const modelName = [gear.manufacturer, gear.model].map((v) => v.trim()).filter(Boolean).join(' ')
+  const modelName = makeAndModel(gear)
   const onPort = new Map<string, PatchPoint[]>()
   for (const p of points) {
     if (!p.port) continue
@@ -75,11 +78,11 @@ export function GearPane({ show, gear, points, report, update, onClose, onOpenCa
   const name = gear.name.trim()
   const label = gearLabel(gear)
   const rack = rackById(show, gear.rackId)
-  const duplicate = !!name && show.gear.some((g) => g.id !== gear.id && g.name.trim().toLowerCase() === name.toLowerCase())
+  const duplicate = !!name && show.gear.some((g) => g.id !== gear.id && sameText(g.name, name))
   // Suggestions come from the model library first, then whatever other units use.
   const makers = [
     ...new Set([...show.gearModels, ...show.gear].map((g) => g.manufacturer.trim()).filter(Boolean)),
-  ].sort((a, b) => a.localeCompare(b))
+  ].sort(compareText)
   const maker = gear.manufacturer.trim().toLowerCase()
   const library = show.gearModels
     .filter((m) => m.model.trim() && (!maker || m.manufacturer.trim().toLowerCase() === maker))
@@ -93,7 +96,7 @@ export function GearPane({ show, gear, points, report, update, onClose, onOpenCa
     ...[...new Set(show.gear.map((g) => g.model.trim()).filter(Boolean))]
       .filter((m) => !known.has(m.toLowerCase()))
       .map((value) => ({ value, label: '' })),
-  ].sort((a, b) => a.value.localeCompare(b.value, undefined, { numeric: true }))
+  ].sort((a, b) => compareText(a.value, b.value))
   const modelNotes = gearModelOf(show, gear)?.notes.trim() ?? ''
 
   const patchGear = (changes: Partial<Gear>) =>
@@ -124,12 +127,12 @@ export function GearPane({ show, gear, points, report, update, onClose, onOpenCa
 
   const remove = () => {
     const linked = points.length
-      ? ` ${points.length} cable end(s) or patch point(s) name it; they keep their text but won't link to gear.`
+      ? ` ${plural(points.length, 'cable end or patch point names', 'cable ends or patch points name')} it; they keep their text but won't link to gear.`
       : ''
     const cards = cardsIn(show, gear.id)
     const kept = cards.filter((c) => !plainCard(c)).length
     const cardNote = cards.length
-      ? ` Its ${cards.length} card(s) go with it${kept ? ` (the ${kept} with a name or notes stay on the gear list as spares)` : ''}.`
+      ? ` Its ${plural(cards.length, 'card goes', 'cards go')} with it${kept ? ` (the ${kept} with a name or notes stay on the gear list as spares)` : ''}.`
       : ''
     if (!confirm(`Delete ${label}?${linked}${cardNote}`)) return
     update((s) => deleteWithCards(s, gear.id))
@@ -145,7 +148,7 @@ export function GearPane({ show, gear, points, report, update, onClose, onOpenCa
         </button>
       </div>
 
-      <div className="editor-body">
+      <div className="editor-body" onKeyDown={fieldKeys}>
         <label className="field">
           <span>Name</span>
           <input
@@ -155,7 +158,6 @@ export function GearPane({ show, gear, points, report, update, onClose, onOpenCa
             placeholder="e.g. Amp 1"
             onFocus={() => (nameAtFocus.current = gear.name)}
             onBlur={commitName}
-            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
             onChange={(e) => patchGear({ name: e.target.value })}
           />
         </label>
@@ -260,7 +262,7 @@ export function GearPane({ show, gear, points, report, update, onClose, onOpenCa
           <p className="muted small">
             {ports.length > 0 && (
               <>
-                {ports.length} port{ports.length === 1 ? '' : 's'}: {ports.slice(0, 12).join(', ')}
+                {plural(ports.length, 'port')}: {ports.slice(0, 12).join(', ')}
                 {ports.length > 12 && ', …'}
               </>
             )}
@@ -466,10 +468,7 @@ export function GearPane({ show, gear, points, report, update, onClose, onOpenCa
           title="New rack"
           detail={`Which rack is ${label} mounted in?`}
           label="Rack"
-          initial=""
-          suggestions={[]}
           confirmLabel="Set rack"
-          cancelLabel="Cancel"
           onCancel={() => setAskingRack(false)}
           onConfirm={(rackName) => {
             setRackByName(rackName)
@@ -484,10 +483,8 @@ export function GearPane({ show, gear, points, report, update, onClose, onOpenCa
           detail={`Copies of ${name} keep its category, model, rack and notes, and are numbered on from the highest one already in the show.`}
           label="How many copies"
           initial="1"
-          suggestions={[]}
-          inputMode="numeric"
+          number
           confirmLabel="Make copies"
-          cancelLabel="Cancel"
           onCancel={() => setCopying(false)}
           onConfirm={(value) => {
             const count = Math.min(200, Math.floor(Number(value)))

@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { useMemo, type MouseEvent } from 'react'
 import type { Update } from '../App'
+import { useDraft } from '../drafts'
 import { gearLabel, setModelField, type PatchPoint } from '../gear'
 import { gearModelOf } from '../models'
 import {
@@ -11,10 +12,15 @@ import {
   vlanColor,
   vlanListText,
 } from '../network'
+import { fieldKeys } from '../keyboard'
+import { common, MIXED, usePicks } from '../picking'
 import { rackById } from '../show'
 import { buildLabelSvg, lengthText, loadLabelStyle, patchedText } from '../switchLabels'
+import { makeAndModel, plural } from '../text'
 import type { Gear, Show, SwitchLayout, SwitchPort } from '../types'
+import { BatchSelect } from './BatchFields'
 import { LengthInput } from './LengthInput'
+import { TickAll, TickCell } from './Ticks'
 
 interface Props {
   show: Show
@@ -26,24 +32,11 @@ interface Props {
   onPrint: (id: string) => void
 }
 
-const MIXED = '__mixed'
-
-// The value every picked port shares, or MIXED.
-function common<T>(list: SwitchPort[], get: (p: SwitchPort) => T): T | typeof MIXED {
-  const first = get(list[0])
-  return list.every((p) => get(p) === first) ? first : MIXED
-}
-
 // Tagged VLANs typed as "10, 20-30": applied on Enter or on leaving the box; anything
 // that doesn't read as VLAN numbers stays in the box, marked, until it does.
 function TaggedInput({ value, disabled, onSet, label }: { value: number[] | typeof MIXED; disabled?: boolean; onSet: (ids: number[]) => void; label: string }) {
   const start = value === MIXED ? '' : vlanListText(value)
-  const [draft, setDraft] = useState(start)
-  const [was, setWas] = useState(start)
-  if (was !== start) {
-    setWas(start)
-    setDraft(start)
-  }
+  const [draft, setDraft] = useDraft(start)
   const parsed = parseVlanList(draft)
   const commit = () => {
     if (parsed && draft !== start && !(value === MIXED && !draft.trim())) onSet(parsed)
@@ -57,12 +50,6 @@ function TaggedInput({ value, disabled, onSet, label }: { value: number[] | type
       aria-label={label}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault()
-          commit()
-        }
-      }}
     />
   )
 }
@@ -74,44 +61,12 @@ export function SwitchPage({ show, gear, points, update, onClose, onOpenGear, on
   const model = gearModelOf(show, gear)
   const layout = model?.switchLayout
   const ports = useMemo(() => switchPortList(show, gear), [show, gear])
-  const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set())
-  const anchor = useRef<string | null>(null)
+  const picks = usePicks(ports)
   const style = useMemo(() => loadLabelStyle(), [])
 
   // Ports the model no longer lists drop out of the pick.
-  const pickedPorts = ports.filter((p) => picked.has(p))
+  const pickedPorts = ports.filter(picks.has)
   const pickedSetups = pickedPorts.map((p) => portSetup(gear, p))
-
-  const pick = (port: string, shift: boolean) => {
-    const from = anchor.current ? ports.indexOf(anchor.current) : -1
-    const to = ports.indexOf(port)
-    const run = shift && from >= 0 && to >= 0 ? ports.slice(Math.min(from, to), Math.max(from, to) + 1) : [port]
-    const on = !picked.has(port)
-    setPicked((prev) => {
-      const next = new Set(prev)
-      for (const p of run) {
-        if (on) next.add(p)
-        else next.delete(p)
-      }
-      return next
-    })
-    anchor.current = port
-  }
-  const clear = () => {
-    setPicked(new Set())
-    anchor.current = null
-  }
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target
-      if (e.key !== 'Escape' || !picked.size) return
-      if ((t instanceof HTMLInputElement && t.type !== 'checkbox') || t instanceof HTMLSelectElement || t instanceof HTMLTextAreaElement) return
-      clear()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [picked.size])
 
   const setPorts = (list: string[], change: Partial<SwitchPort>) => update((s) => setSwitchPorts(s, gear.id, list, change))
   const setLayout = (changes: Partial<SwitchLayout>) =>
@@ -120,22 +75,17 @@ export function SwitchPage({ show, gear, points, update, onClose, onOpenGear, on
   const { svg, w, h } = buildLabelSvg(show, gear, style, { points, selected: new Set(pickedPorts), interactive: true, natural: true })
   const onDrawingClick = (e: MouseEvent<HTMLDivElement>) => {
     const port = (e.target as Element).closest('[data-port]')?.getAttribute('data-port')
-    if (port) pick(port, e.shiftKey)
+    if (port) picks.toggle(port, e.shiftKey)
   }
 
-  const vlanOptions = show.info.vlans.map((v) => (
-    <option key={v.id} value={v.id}>
-      {v.id}
-      {v.name ? ` · ${v.name}` : ''}
-    </option>
-  ))
+  const vlans = show.info.vlans.map((v) => ({ value: String(v.id), label: v.name ? `${v.id} · ${v.name}` : `${v.id}` }))
   const rack = rackById(show, gear.rackId)
   const used = ports.filter((p) => gear.switchPorts[p]).length
 
-  const bulkMode = pickedSetups.length ? common(pickedSetups, (p) => p.mode) : MIXED
-  const bulkVlan = pickedSetups.length ? common(pickedSetups, (p) => p.vlan) : MIXED
-  const bulkTagged = pickedSetups.length ? common(pickedSetups, (p) => vlanListText(p.tagged)) : MIXED
-  const bulkColor = pickedSetups.length ? common(pickedSetups, (p) => p.color) : MIXED
+  const bulkMode = common(pickedSetups, (p) => p.mode)
+  const bulkVlan = common(pickedSetups, (p) => p.vlan)
+  const bulkTagged = common(pickedSetups, (p) => vlanListText(p.tagged))
+  const bulkColor = common(pickedSetups, (p) => p.color)
 
   return (
     <section className="pane switch-page">
@@ -143,7 +93,7 @@ export function SwitchPage({ show, gear, points, update, onClose, onOpenGear, on
         <button onClick={onClose}>← Switches</button>
         <h2 className="switch-title">{gearLabel(gear)}</h2>
         <span className="muted">
-          {[model ? [model.manufacturer, model.model].filter(Boolean).join(' ') : '', rack?.name, `${ports.length} ports`, used ? `${used} set up` : '']
+          {[model && makeAndModel(model), rack?.name, `${ports.length} ports`, used ? `${used} set up` : '']
             .filter(Boolean)
             .join(' · ')}
         </span>
@@ -178,37 +128,27 @@ export function SwitchPage({ show, gear, points, update, onClose, onOpenGear, on
             </p>
           </div>
 
-          {pickedPorts.length > 0 && (
-            <div className="batch-bar switch-batch" role="region" aria-label="Change the picked ports">
+          {picks.ready && pickedPorts.length > 0 && (
+            <div className="batch-bar switch-batch" role="region" aria-label="Change the picked ports" onKeyDown={fieldKeys}>
               <div className="batch-count">
-                <strong>
-                  {pickedPorts.length} port{pickedPorts.length === 1 ? '' : 's'}
-                </strong>
+                <strong>{plural(pickedPorts.length, 'port')}</strong>
                 <span className="muted small">{pickedPorts.length <= 4 ? pickedPorts.join(', ') : `${pickedPorts[0]} … ${pickedPorts[pickedPorts.length - 1]}`}</span>
               </div>
-              <label className="batch-field">
-                <span className="muted small">Mode</span>
-                <select value={bulkMode} onChange={(e) => setPorts(pickedPorts, { mode: e.target.value as SwitchPort['mode'] })}>
-                  {bulkMode === MIXED && (
-                    <option value={MIXED} disabled>
-                      Mixed
-                    </option>
-                  )}
-                  <option value="access">Access</option>
-                  <option value="trunk">Trunk</option>
-                </select>
-              </label>
-              <label className="batch-field">
-                <span className="muted small">{bulkMode === 'trunk' ? 'Untagged VLAN' : 'VLAN'}</span>
-                <select value={bulkVlan} onChange={(e) => setPorts(pickedPorts, { vlan: Number(e.target.value) })}>
-                  {bulkVlan === MIXED && (
-                    <option value={MIXED} disabled>
-                      Mixed
-                    </option>
-                  )}
-                  {vlanOptions}
-                </select>
-              </label>
+              <BatchSelect
+                label="Mode"
+                value={bulkMode}
+                options={[
+                  { value: 'access', label: 'Access' },
+                  { value: 'trunk', label: 'Trunk' },
+                ]}
+                onSet={(mode) => setPorts(pickedPorts, { mode: mode as SwitchPort['mode'] })}
+              />
+              <BatchSelect
+                label={bulkMode === 'trunk' ? 'Untagged VLAN' : 'VLAN'}
+                value={String(bulkVlan)}
+                options={vlans}
+                onSet={(id) => setPorts(pickedPorts, { vlan: Number(id) })}
+              />
               <label className="batch-field">
                 <span className="muted small">Tagged VLANs</span>
                 <TaggedInput
@@ -239,27 +179,19 @@ export function SwitchPage({ show, gear, points, update, onClose, onOpenGear, on
                 </span>
               </label>
               <span className="spacer" />
-              <button onClick={() => setPicked(new Set(ports))}>All ports</button>
-              <button onClick={clear} title="Untick everything (Esc)">
+              <button onClick={() => picks.set(ports, true)}>All ports</button>
+              <button onClick={picks.clear} title="Untick everything (Esc)">
                 Clear
               </button>
             </div>
           )}
 
           <div className="table-wrap">
-            <table className="grid switch-ports">
+            <table className="grid switch-ports" onKeyDown={fieldKeys}>
               <thead>
                 <tr>
                   <th className="pick">
-                    <input
-                      type="checkbox"
-                      aria-label="Pick every port"
-                      checked={pickedPorts.length === ports.length}
-                      ref={(el) => {
-                        if (el) el.indeterminate = pickedPorts.length > 0 && pickedPorts.length < ports.length
-                      }}
-                      onChange={() => (pickedPorts.length === ports.length ? clear() : setPicked(new Set(ports)))}
-                    />
+                    <TickAll picks={picks} ids={ports} label="Pick every port" />
                   </th>
                   <th>Port</th>
                   <th>Mode</th>
@@ -274,21 +206,10 @@ export function SwitchPage({ show, gear, points, update, onClose, onOpenGear, on
                   const p = portSetup(gear, port)
                   const auto = patchedText(points, port, 'far')
                   return (
-                    <tr key={port} className={picked.has(port) ? 'picked' : undefined}>
-                      <td className="pick" onClick={(e) => pick(port, e.shiftKey)}>
-                        <input
-                          type="checkbox"
-                          checked={picked.has(port)}
-                          aria-label={`Pick port ${port}`}
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            pick(port, e.shiftKey)
-                          }}
-                          onChange={() => {}}
-                        />
-                      </td>
+                    <tr key={port} className={picks.has(port) ? 'picked' : undefined} {...picks.row(port)}>
+                      <TickCell picks={picks} id={port} label={`Pick port ${port}`} />
                       <td className="strong nowrap">
-                        <span className="swatch" style={{ background: portFill(show, p) }} />
+                        <span className="port-swatch" style={{ background: portFill(show, p) }} />
                         {port}
                       </td>
                       <td>
@@ -304,7 +225,11 @@ export function SwitchPage({ show, gear, points, update, onClose, onOpenGear, on
                           title={p.mode === 'trunk' ? 'Untagged (native) VLAN' : undefined}
                           onChange={(e) => setPorts([port], { vlan: Number(e.target.value) })}
                         >
-                          {vlanOptions}
+                          {vlans.map((v) => (
+                            <option key={v.value} value={v.value}>
+                              {v.label}
+                            </option>
+                          ))}
                         </select>
                       </td>
                       <td>
@@ -345,12 +270,12 @@ export function SwitchPage({ show, gear, points, update, onClose, onOpenGear, on
             </table>
           </div>
 
-          {layout && (
+          {model && layout && (
             <section className="switch-layout-settings">
               <h3>
-                Front panel <span className="muted small">shared by every {[model?.manufacturer, model?.model].filter(Boolean).join(' ')}</span>
+                Front panel <span className="muted small">shared by every {makeAndModel(model)}</span>
               </h3>
-              <div className="switch-layout-fields">
+              <div className="switch-layout-fields" onKeyDown={fieldKeys}>
                 <label className="field">
                   <span>Rows</span>
                   <select value={layout.rows} onChange={(e) => setLayout({ rows: Number(e.target.value) === 2 ? 2 : 1 })}>

@@ -8,6 +8,15 @@ export function portKey(name: string): string {
   return name.toLowerCase().replace(/\s+/g, '')
 }
 
+// A list's keys, kept: the same list is searched for every cable on a unit.
+const keptKeys = new WeakMap<string[], string[]>()
+
+export function portKeys(ports: string[]): string[] {
+  let keys = keptKeys.get(ports)
+  if (!keys) keptKeys.set(ports, (keys = ports.map(portKey)))
+  return keys
+}
+
 // "In A-D, Out 1-4, Net Pri" → In A, In B, In C, In D, Out 1, Out 2, Out 3, Out 4, Net Pri.
 // Number ranges keep leading zeros ("01-16"); letter ranges need a space before them
 // ("In A-D"), so a name like "Net-A" stays one port. A name in quotes stays as written,
@@ -64,8 +73,8 @@ export type PortMatch =
 // can stand in when only one port ends with it, so "A" finds In A.
 export function findPort(ports: string[], text: string): PortMatch {
   const key = portKey(text)
-  const exact = ports.find((p) => portKey(p) === key)
-  if (exact) return { port: exact, byLastWord: false }
+  const exact = portKeys(ports).indexOf(key)
+  if (exact >= 0) return { port: ports[exact], byLastWord: false }
   const byLast = ports.filter((p) => {
     const words = p.split(' ')
     return words.length > 1 && portKey(words[words.length - 1]) === key

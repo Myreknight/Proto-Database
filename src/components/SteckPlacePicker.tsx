@@ -1,12 +1,17 @@
-import { useEffect, useState, type KeyboardEvent } from 'react'
+import { useState } from 'react'
 import type { Update } from '../App'
 import type { PatchReport } from '../gear'
 import { placeEnd, steckEnds, steckPartner, type End } from '../patching'
+import { findIn, type PickGroup } from '../picking'
 import { portKey } from '../ports'
 import { bundleById, rackById, steckMount, typeById } from '../show'
-import { loadViewSetting, storeViewSetting } from '../sorting'
+import { byName, compareText } from '../sorting'
 import { connectorInfo, GENERIC_CONNECTORS, genericIn, setGeneric } from '../stecks'
+import { found, plural, sameText } from '../text'
 import type { Cable, Gear, Show } from '../types'
+import { useViewSetting } from '../viewSettings'
+import { Dialog } from './Dialog'
+import { PickerList, PickerSearch } from './PickerList'
 
 interface Props {
   show: Show
@@ -29,9 +34,7 @@ interface Option {
 // Whether placing an end brings the interconnect it's linked to there, remembered per viewer.
 const PARTNER_KEY = 'proto-database:steck-bring-interconnect'
 
-const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
-const byName = (a: Option, b: Option) =>
-  a.cable.name.localeCompare(b.cable.name, undefined, { numeric: true }) || a.end.localeCompare(b.end)
+const byCable = (a: Option, b: Option) => byName(a.cable, b.cable) || compareText(a.end, b.end)
 
 // Picking what goes in a rail's quarter: a generic connector (stays open, to add a few),
 // or a cable end marked Steck. Ends not on a rail yet come first, this rack's own at the
@@ -39,20 +42,10 @@ const byName = (a: Option, b: Option) =>
 // rails show up when you search, to move them.
 export function SteckPlacePicker({ show, report, rail, quarter, update, onClose }: Props) {
   const [query, setQuery] = useState('')
-  const [bring, setBring] = useState(() => loadViewSetting(PARTNER_KEY, { bring: true }).bring)
-  useEffect(() => storeViewSetting(PARTNER_KEY, { bring }), [bring])
+  const [{ bring }, setView] = useViewSetting(PARTNER_KEY, { bring: true })
   const generic = genericIn(rail.steck!, quarter)
   const label = `${rail.name.trim()} · ${quarter}`
   const rack = rackById(show, rail.rackId)
-
-  // Focus goes back to the Place button it was opened from.
-  const [opener] = useState(() => document.activeElement)
-  useEffect(
-    () => () => {
-      if (opener instanceof HTMLElement) opener.focus()
-    },
-    [opener],
-  )
 
   const options: Option[] = steckEnds(show, report).map(({ cable, end, on }) => ({
     key: `${cable.id}|${end}`,
@@ -68,26 +61,27 @@ export function SteckPlacePicker({ show, report, rail, quarter, update, onClose 
     return [rack.location, rack.name].some((r) => r.trim() && sameText(place, r))
   }
   const waiting = options.filter((o) => !o.at)
-  const groups = [
-    { title: `For ${rack?.name || 'this rack'}`, list: waiting.filter(atRack) },
-    { title: 'Not on a rail yet', list: waiting.filter((o) => !atRack(o)) },
-    { title: 'On a rail', list: options.filter((o) => o.at), searchOnly: true },
+  const groups: PickGroup<Option>[] = [
+    { title: `For ${rack?.name || 'this rack'}`, rows: waiting.filter(atRack).sort(byCable) },
+    { title: 'Not on a rail yet', rows: waiting.filter((o) => !atRack(o)).sort(byCable) },
+    { title: 'On a rail', rows: options.filter((o) => o.at).sort(byCable), searchOnly: true },
   ]
 
-  const q = query.trim().toLowerCase()
   const matches = (o: Option) => {
     const c = o.cable
     const mount = steckMount(show, c, o.end)
-    return [c.name, typeById(show, c.typeId)?.name ?? '', mount.tail?.name ?? '', mount.connector, c.from, c.to, o.at ?? '', bundleById(show, c.bundleId)?.name ?? ''].some(
-      (v) => v.toLowerCase().includes(q),
-    )
+    return found(query, [
+      c.name,
+      typeById(show, c.typeId)?.name,
+      mount.tail?.name,
+      mount.connector,
+      c.from,
+      c.to,
+      o.at,
+      bundleById(show, c.bundleId)?.name,
+    ])
   }
-  const shown = groups
-    .map((g) => {
-      const held = g.searchOnly && !q
-      return { ...g, hidden: held ? g.list.length : 0, list: held ? [] : g.list.filter((o) => !q || matches(o)).sort(byName) }
-    })
-    .filter((g) => g.list.length > 0 || g.hidden > 0)
+  const shown = findIn(groups, query, matches)
 
   const pick = (o: Option) => {
     if (o.at && !o.here) {
@@ -95,29 +89,6 @@ export function SteckPlacePicker({ show, report, rail, quarter, update, onClose 
     }
     update((s) => placeEnd(s, o.cable.id, o.end, rail, quarter, bring))
     onClose()
-  }
-
-  const buttons = (from: HTMLElement) => [
-    ...(from.closest('.dialog')?.querySelectorAll<HTMLButtonElement>('.pp-list .pp-option:not(:disabled)') ?? []),
-  ]
-  const onSearchKey = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      buttons(e.currentTarget)[0]?.focus()
-    } else if (e.key === 'Enter') {
-      e.preventDefault()
-      buttons(e.currentTarget)[0]?.click()
-    }
-  }
-  const onListKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
-    const list = buttons(e.currentTarget)
-    const from = list.indexOf(e.target as HTMLButtonElement)
-    if (from < 0) return
-    e.preventDefault()
-    const next = from + (e.key === 'ArrowDown' ? 1 : -1)
-    if (next < 0) e.currentTarget.closest('.dialog')?.querySelector<HTMLInputElement>('.pp-search')?.focus()
-    else list[Math.min(next, list.length - 1)].focus()
   }
 
   // What it is, its bundle, and the linked cable that comes along to the same quarter (a
@@ -143,84 +114,52 @@ export function SteckPlacePicker({ show, report, rail, quarter, update, onClose 
   ]
 
   return (
-    <div className="dialog-backdrop" onMouseDown={onClose}>
-      <div
-        className="dialog port-picker"
-        role="dialog"
-        aria-label={`Place in ${label}`}
-        onMouseDown={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.key === 'Escape' && onClose()}
-      >
-        <h2>Place in {label}</h2>
-        <p className="muted small">In it now: {inHere.length ? inHere.join(', ') : 'nothing yet'}</p>
+    <Dialog title={`Place in ${label}`} className="port-picker" onClose={onClose} actions={<button onClick={onClose}>Done</button>}>
+      <p className="muted small">In it now: {inHere.length ? inHere.join(', ') : 'nothing yet'}</p>
 
-        <h3>Generic connector</h3>
-        <div className="pp-generic">
-          {GENERIC_CONNECTORS.map((c) => (
-            <button
-              key={c}
-              type="button"
-              className="pp-option"
-              onClick={() => update((s) => setGeneric(s, rail.id, quarter, (list) => [...list, c]))}
-              title={`Add a ${c} with no cable on it yet`}
-            >
-              <span className="pp-option-now">{c}</span>
-            </button>
-          ))}
-        </div>
-
-        <h3>Cable ends marked Steck</h3>
-        <label className="check inline small">
-          <input type="checkbox" checked={bring} onChange={(e) => setBring(e.target.checked)} />
-          Bring the interconnect it's linked to along, inside the same quarter
-        </label>
-        <div className="pp-search-row">
-          <input
-            className="pp-search"
-            type="search"
-            autoFocus
-            placeholder="Search cables, tails, connectors…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={onSearchKey}
-          />
-        </div>
-        <div className="pp-list" onKeyDown={onListKey}>
-          {shown.length === 0 ? (
-            <p className="muted small pad">
-              {q
-                ? `Nothing matches “${query}”.`
-                : 'No cable ends are marked Steck yet. Tick Steck on an end in the cable editor, under From and To.'}
-            </p>
-          ) : (
-            shown.map((g) => (
-              <section key={g.title}>
-                <h3>{g.title}</h3>
-                {g.hidden > 0 ? (
-                  <p className="muted small pad">
-                    {g.hidden} end{g.hidden === 1 ? '' : 's'} already on a rail. Type to search them, to move one here.
-                  </p>
-                ) : (
-                  <div className="pp-cells pp-place">
-                    {g.list.map((o) => (
-                      <button key={o.key} type="button" className="pp-option" disabled={o.here} onClick={() => pick(o)}>
-                        <span className="pp-option-now">
-                          {o.cable.color && <span className="dot" style={{ background: o.cable.color }} />}
-                          <strong>{o.cable.name || 'Unnamed'}</strong>
-                        </span>
-                        <span className="pp-option-label">{o.here ? `End ${o.end} · here` : o.at ? `End ${o.end} · on ${o.at}` : detail(o)}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </section>
-            ))
-          )}
-        </div>
-        <div className="dialog-actions">
-          <button onClick={onClose}>Done</button>
-        </div>
+      <h3>Generic connector</h3>
+      <div className="pp-generic">
+        {GENERIC_CONNECTORS.map((c) => (
+          <button
+            key={c}
+            type="button"
+            className="pp-option"
+            onClick={() => update((s) => setGeneric(s, rail.id, quarter, (list) => [...list, c]))}
+            title={`Add a ${c} with no cable on it yet`}
+          >
+            <span className="pp-option-now">{c}</span>
+          </button>
+        ))}
       </div>
-    </div>
+
+      <h3>Cable ends marked Steck</h3>
+      <label className="check inline small">
+        <input type="checkbox" checked={bring} onChange={(e) => setView({ bring: e.target.checked })} />
+        Bring the interconnect it's linked to along, inside the same quarter
+      </label>
+      <div className="pp-search-row">
+        <PickerSearch value={query} onChange={setQuery} placeholder="Search cables, tails, connectors…" />
+      </div>
+      <PickerList
+        groups={shown}
+        query={query}
+        empty="No cable ends are marked Steck yet. Tick Steck on an end in the cable editor, under From and To."
+        hidden={(n) => `${plural(n, 'end')} already on a rail. Type to search them, to move one here.`}
+      >
+        {(rows) => (
+          <div className="pp-cells pp-place">
+            {rows.map((o) => (
+              <button key={o.key} type="button" className="pp-option" disabled={o.here} onClick={() => pick(o)}>
+                <span className="pp-option-now">
+                  {o.cable.color && <span className="dot" style={{ background: o.cable.color }} />}
+                  <strong>{o.cable.name || 'Unnamed'}</strong>
+                </span>
+                <span className="pp-option-label">{o.here ? `End ${o.end} · here` : o.at ? `End ${o.end} · on ${o.at}` : detail(o)}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </PickerList>
+    </Dialog>
   )
 }

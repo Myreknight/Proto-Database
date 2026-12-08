@@ -1,6 +1,7 @@
 import { gearMatcher } from './match'
 import { bundleById, cableRack, steckMount, typeById, visibleTails } from './show'
 import { channelText, connectorsAt, isTrunkRun, tailAt, tailChannels, type EndConnector } from './tails'
+import { plural } from './text'
 import type { Cable, Show, Tail } from './types'
 
 export type SheetId = 'avery5167' | 'avery5160'
@@ -190,8 +191,6 @@ export interface LabelGroup {
   header: HeaderLabel
   labels: Label[]
 }
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 // What every label for a cable shares, and builders for its end, tail and header labels.
 function labelContext(show: Show, cable: Cable) {

@@ -3,6 +3,7 @@ import { portKey } from './ports'
 import { INCHES_PER_U, placedIn, rackProblems, topOf } from './racking'
 import { steckMount } from './show'
 import { connectorInfo, genericIn, STECK_QUARTERS } from './stecks'
+import { makeAndModel } from './text'
 import type { Gear, Rack, RackSide, Show } from './types'
 
 // A rack drawing laid out in real inches (1U = 1.75 in, 19 in wide), so the same layout
@@ -185,7 +186,7 @@ export function rackDrawing(show: Show, rack: Rack, opts: { views?: RackSide[]; 
       const g = p.gear
       const named = !!g.name.trim()
       const name = named ? g.name.trim() : g.model.trim() || g.manufacturer.trim() || 'Unnamed'
-      const model = named ? [g.manufacturer, g.model].map((v) => v.trim()).filter(Boolean).join(' ') : g.manufacturer.trim()
+      const model = named ? makeAndModel(g) : g.manufacturer.trim()
       const size = Math.min(0.8, h * 0.4)
       const pad = 0.4
       const ruText = g.qty > 1 ? `${g.qty}×${p.height / g.qty}U` : `${p.height}U`

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { Update } from '../App'
 import type { PatchReport } from '../gear'
 import {
@@ -14,16 +14,17 @@ import {
 } from '../show'
 import {
   compareValues,
-  loadViewSetting,
   nextSort,
   sortItems,
-  storeViewSetting,
   type SortState,
   type SortValue,
 } from '../sorting'
 import { isTrunkRun, tailAt } from '../tails'
+import { found, plural } from '../text'
 import type { Bundle, Rack, Show } from '../types'
+import { useViewSetting } from '../viewSettings'
 import { CableEditor } from './CableEditor'
+import { Search } from './Fields'
 import { SortHeaders, type SortColumn } from './SortHeaders'
 
 interface Props {
@@ -61,13 +62,11 @@ const VIEW_KEY = 'proto-database:cable-view'
 
 export function CablesView({ show, update, selectedId, onSelect, onOpenBundle, onOpenRack, onOpenGear, onOpenTails, patches }: Props) {
   const [query, setQuery] = useState('')
-  const [view, setView] = useState<ViewState>(() => loadViewSetting(VIEW_KEY, { sort: null, grouped: true }))
+  const [view, setView] = useViewSetting<ViewState>(VIEW_KEY, { sort: null, grouped: true })
   const selected = show.cables.find((c) => c.id === selectedId) ?? null
 
-  useEffect(() => storeViewSetting(VIEW_KEY, view), [view])
 
   const rows = useMemo(() => {
-    const q = query.trim().toLowerCase()
     return show.cables
       .map((cable) => {
         const type = typeById(show, cable.typeId)
@@ -87,9 +86,8 @@ export function CablesView({ show, update, selectedId, onSelect, onOpenBundle, o
           tailsText: isTrunkRun(show, cable) ? `${tailA?.name ?? '—'} / ${tailB?.name ?? '—'}` : '',
         }
       })
-      .filter(({ cable, type, tails, bundle, rack }) => {
-        if (!q) return true
-        return [
+      .filter(({ cable, type, tails, bundle, rack }) =>
+        found(query, [
           cable.name,
           type?.name,
           cable.from,
@@ -98,8 +96,8 @@ export function CablesView({ show, update, selectedId, onSelect, onOpenBundle, o
           rack?.name,
           bundle?.name,
           ...tails.map((t) => t.name),
-        ].some((v) => v?.toLowerCase().includes(q))
-      })
+        ]),
+      )
   }, [show, query])
 
   type Row = (typeof rows)[number]
@@ -179,13 +177,7 @@ export function CablesView({ show, update, selectedId, onSelect, onOpenBundle, o
           <button className="primary" onClick={addCable} title="Add a cable (press N from anywhere)">
             Add cable <kbd className="key">N</kbd>
           </button>
-          <input
-            className="search"
-            type="search"
-            placeholder="Search names, tails, types, locations…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+          <Search value={query} onChange={setQuery} placeholder="Search names, tails, types, locations…" />
           <label className="check inline">
             <input
               type="checkbox"
@@ -232,13 +224,12 @@ export function CablesView({ show, update, selectedId, onSelect, onOpenBundle, o
                           </strong>
                           <span className="muted">
                             {' · '}
-                            {count} {rack ? 'interconnect' : 'cable'}
-                            {count === 1 ? '' : 's'}
+                            {plural(count, rack ? 'interconnect' : 'cable')}
                             {bundle?.length != null && ` · ${bundle.length}'`}
                             {bundle && (bundle.from || bundle.to) && ` · ${[bundle.from, bundle.to].filter(Boolean).join(' → ')}`}
                             {rack?.location && ` · ${rack.location}`}
                           </span>
-                          {flagged > 0 && <span className="warn"> · ⚠ {flagged} length{flagged === 1 ? '' : 's'} off</span>}
+                          {flagged > 0 && <span className="warn"> · ⚠ {plural(flagged, 'length')} off</span>}
                         </td>
                       </tr>
                     )}

@@ -1,7 +1,7 @@
 #!/bin/zsh
-# Publishes the built app to the public GitHub Pages repo. Only the built page
-# and the files in site/ go there; this source repo stays private. The first
-# run creates the repo and turns on Pages.
+# Publishes the built app to the public GitHub Pages repo, once the tests pass.
+# Only the built page and the files in site/ go there. The first run creates
+# the repo and turns on Pages.
 set -euo pipefail
 cd "${0:A:h}/.."
 
@@ -9,6 +9,7 @@ repo=Myreknight/Proto-Database-App
 site=https://myreknight.github.io/Proto-Database-App/
 version=$(node -p "require('./package.json').version")
 
+npm test >/dev/null || { echo "Not published: the tests fail (npm test shows which)"; exit 1 }
 npm run build >/dev/null
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

@@ -25,6 +25,8 @@ npm install
 npm run dev            # opens a live-reloading copy at http://localhost:5173
 ```
 
+`npm test` checks labels, lists, patching, tails and opening old shows. Publishing runs it first and stops if anything fails.
+
 To build the single-file app instead, run `npm run build`, then open `dist/Proto Database.html`. That one file is the whole app: no server or internet needed.
 
 ## Data

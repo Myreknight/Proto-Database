@@ -24,6 +24,7 @@ import {
   type TailLayout,
 } from '../labels'
 import { cableGroups } from '../show'
+import { found, plural } from '../text'
 import type { Show } from '../types'
 import { PrintBar } from './PrintBar'
 
@@ -305,9 +306,8 @@ export function LabelsView({ show }: { show: Show }) {
     return { x: x + settings.offsetX, y: y + settings.offsetY }
   }
 
-  const q = query.trim().toLowerCase()
   const listed = byBundle
-    .map((b) => ({ ...b, cables: b.cables.filter(({ cable }) => !q || cable.name.toLowerCase().includes(q)) }))
+    .map((b) => ({ ...b, cables: b.cables.filter(({ cable }) => found(query, [cable.name])) }))
     .filter((b) => b.cables.length > 0)
 
   const setIncluded = (ids: string[], include: boolean) =>
@@ -336,7 +336,7 @@ export function LabelsView({ show }: { show: Show }) {
           </button>
         </div>
         <strong>
-          {labels.length} label{labels.length === 1 ? '' : 's'} · {pages.length} sheet{pages.length === 1 ? '' : 's'}
+          {plural(labels.length, 'label')} · {plural(pages.length, 'sheet')}
         </strong>
       </PrintBar>
       <div className="labels-view">

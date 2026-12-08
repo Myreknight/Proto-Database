@@ -9,6 +9,8 @@
 import { gearModelOf } from './models'
 import { expandPorts, portKey } from './ports'
 import { newId } from './ids'
+import { compareText } from './sorting'
+import { sameText } from './text'
 import type { Gear, GearModel, Show } from './types'
 
 // A slot's kind, from its name: "SD In 3" is an "SD In" slot, "RY 2" an "RY" slot.
@@ -19,8 +21,6 @@ const slotIndex = (slot: string) => Math.max(0, Number(/(\d+)$/.exec(slot.trim()
 
 // "RY 3" → "RY3", to go in front of a card's ports.
 const slotTag = (slot: string) => slot.trim().replace(/\s+(\d+)$/, '$1')
-
-const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
 // Whether a card fits a slot: its kind is the slot's, or the slot takes a broader kind
 // (an "SD" slot takes "SD In" and "SD Out" cards).
@@ -41,7 +41,7 @@ export function cardsIn(show: Show, hostId: string): Gear[] {
 }
 
 export function cardIn(show: Show, hostId: string, slot: string): Gear | undefined {
-  return show.gear.find((c) => c.host?.gearId === hostId && same(c.host.slot, slot))
+  return show.gear.find((c) => c.host?.gearId === hostId && sameText(c.host.slot, slot))
 }
 
 // A card's ports as they're named in this slot.
@@ -90,7 +90,7 @@ export function uniquePorts(ports: string[]): string[] {
 export function cardChoices(show: Show, slot: string): { models: GearModel[]; spares: Gear[] } {
   const models = show.gearModels
     .filter((m) => isCardModel(m) && fits(m.card, slot))
-    .sort((a, b) => `${a.manufacturer} ${a.model}`.localeCompare(`${b.manufacturer} ${b.model}`, undefined, { numeric: true }))
+    .sort((a, b) => compareText(`${a.manufacturer} ${a.model}`, `${b.manufacturer} ${b.model}`))
   const spares = show.gear.filter((g) => {
     if (g.host || g.steck) return false
     const m = gearModelOf(show, g)

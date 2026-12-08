@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { Update } from '../App'
 import { parseRu } from '../csv'
 import { rackDrawing } from '../drawing'
 import { defaultListId, gearLabel, gearRu, newGear, patchReport, rackGear, rackRu } from '../gear'
 import { rackFlow } from '../flow'
+import { fieldKeys } from '../keyboard'
 import { downloadRackDxf, downloadRackPdf, downloadRackSvg, type RackView } from '../rackExport'
 import {
   isHalfWidth,
@@ -26,9 +27,10 @@ import {
   updateRack,
   visibleTails,
 } from '../show'
-import { loadViewSetting, storeViewSetting } from '../sorting'
+import { useViewSetting } from '../viewSettings'
 import { steckEnds } from '../patching'
 import { isSteck, newSteckGear, steckSummary } from '../stecks'
+import { makeAndModel } from '../text'
 import type { Rack, RackSide, RackSlot, Show } from '../types'
 import { GearPickerDialog } from './GearPickerDialog'
 import { SteckRail } from './SteckRail'
@@ -48,8 +50,7 @@ const VIEW_KEY = 'proto-database:rack-page-view'
 
 export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear }: Props) {
   const [picking, setPicking] = useState(false)
-  const [view, setView] = useState<RackView>(() => loadViewSetting(VIEW_KEY, { view: 'elevation' as RackView }).view)
-  useEffect(() => storeViewSetting(VIEW_KEY, { view }), [view])
+  const [{ view }, setView] = useViewSetting<{ view: RackView }>(VIEW_KEY, { view: 'elevation' })
   const flow = useMemo(() => (view === 'flow' ? rackFlow(show, rack) : null), [view, show, rack])
   const cables = rackCables(show, rack.id)
   const others = show.cables.filter((c) => !cables.includes(c))
@@ -115,7 +116,7 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
   // A rack's own page: the layout drawn front and rear on one side; its gear, steck
   // rails and interconnects on the other.
   return (
-    <section className="pane rack-page">
+    <section className="pane rack-page" onKeyDown={fieldKeys}>
       <div className="toolbar rack-page-bar">
         <button onClick={onClose}>‹ All racks</button>
         <input
@@ -178,10 +179,10 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
         <div className="rack-layout">
           <div className="layout-head">
             <div className="segmented">
-              <button className={view === 'elevation' ? 'active' : ''} onClick={() => setView('elevation')}>
+              <button className={view === 'elevation' ? 'active' : ''} onClick={() => setView({ view: 'elevation' })}>
                 Elevation
               </button>
-              <button className={view === 'flow' ? 'active' : ''} onClick={() => setView('flow')}>
+              <button className={view === 'flow' ? 'active' : ''} onClick={() => setView({ view: 'flow' })}>
                 Flow
               </button>
             </div>
@@ -244,7 +245,7 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
                 const detail = g.steck
                   ? steckSummary(g.steck)
                   : [
-                      g.name.trim() ? [g.manufacturer, g.model].map((v) => v.trim()).filter(Boolean).join(' ') : '',
+                      g.name.trim() ? makeAndModel(g) : '',
                       ru ? `${ru * g.qty}U${half ? ' half' : ''}` : '',
                     ]
                       .filter(Boolean)

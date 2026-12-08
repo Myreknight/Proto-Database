@@ -1,23 +1,18 @@
 import { useEffect, useState } from 'react'
-import { flushSync } from 'react-dom'
 import { STEPS, STEP_LABELS, isDone, pieceKey } from '../checklists'
 import { colorName } from '../colors'
+import { LETTER, usePrint } from '../printing'
 import { bundleFlags, cableContents, typeById } from '../show'
 import { tailAt } from '../tails'
+import { found, plural, sameText, today } from '../text'
 import type { Bundle, Cable, Segment, Show } from '../types'
+import { Search } from './Fields'
 import { PrintBar } from './PrintBar'
 
 interface Props {
   show: Show
   onOpenBundle: (id: string) => void
 }
-
-// Portrait, one sheet per page, to set out on the floor while the bundles are built.
-const PRINT_PAGE = '@media print { @page { size: letter; margin: 0.5in; } }'
-
-const today = () => new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
-
-const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
 // One cable's piece on a sheet: its main run, or one of its extensions.
 interface SheetPiece {
@@ -147,7 +142,7 @@ function BundleSheet({ show, sheet, page, pages, date, onOpen, onPrint }: SheetP
             <span className="bs-label">⚑ Flagged end</span>
             <strong>{flags.place ?? 'Not flagged yet'}</strong>
             <span className="bs-sub">
-              {flagged} of {pieces.length} cable{pieces.length === 1 ? '' : 's'} flagged
+              {flagged} of {plural(pieces.length, 'cable')} flagged
             </span>
           </div>
           <div className="bs-fact">
@@ -253,60 +248,36 @@ function BundleSheet({ show, sheet, page, pages, date, onOpen, onPrint }: SheetP
 // which end gets flagged, one per page so the sheets can be set out on the floor while
 // the bundles are laid out.
 export function BundleSheetsView({ show, onOpenBundle }: Props) {
-  const [printDate, setPrintDate] = useState('')
+  const { date, print } = usePrint()
   const [query, setQuery] = useState('')
   // Set to a sheet's key while printing just that sheet.
   const [only, setOnly] = useState<string | null>(null)
 
-  // Stamp the date as printing starts, whether from a button or ⌘P, and go back to every
-  // sheet once it's done.
+  // Back to every sheet once it's done.
   useEffect(() => {
-    const stamp = () => flushSync(() => setPrintDate(today()))
     const reset = () => setOnly(null)
-    window.addEventListener('beforeprint', stamp)
     window.addEventListener('afterprint', reset)
-    return () => {
-      window.removeEventListener('beforeprint', stamp)
-      window.removeEventListener('afterprint', reset)
-    }
+    return () => window.removeEventListener('afterprint', reset)
   }, [])
-
-  const print = (key: string | null) => {
-    flushSync(() => {
-      setOnly(key)
-      setPrintDate(today())
-    })
-    window.print()
-  }
 
   const all = show.bundles.flatMap((b) => bundleSheets(show, b))
   const empty = show.bundles.filter((b) => !all.some((s) => s.bundle === b)).length
-  const q = query.trim().toLowerCase()
   const matches = (b: Bundle) =>
-    !q ||
-    [b.name, b.from, b.to, ...show.cables.filter((c) => c.bundleId === b.id).map((c) => c.name)].some((v) =>
-      v.toLowerCase().includes(q),
-    )
+    found(query, [b.name, b.from, b.to, ...show.cables.filter((c) => c.bundleId === b.id).map((c) => c.name)])
   const shown = all.filter((s) => (!only || s.key === only) && matches(s.bundle))
 
   return (
     <section className="pane pull-view bundle-sheets-view">
-      <style>{PRINT_PAGE}</style>
+      <style>{LETTER}</style>
       <PrintBar
-        onPrint={() => print(null)}
+        onPrint={() => print(() => setOnly(null))}
         disabled={shown.length === 0}
-        label={`Print ${shown.length} sheet${shown.length === 1 ? '' : 's'}…`}
+        label={`Print ${plural(shown.length, 'sheet')}…`}
       >
-        <input
-          className="search"
-          type="search"
-          placeholder="Search bundles and their cables…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
+        <Search value={query} onChange={setQuery} placeholder="Search bundles and their cables…" />
         <span className="muted">
           One page per bundle, and one per extension, to set out while the bundles are laid out.
-          {empty > 0 && ` ${empty} empty bundle${empty === 1 ? " isn't" : "s aren't"} included.`}
+          {empty > 0 && ` ${plural(empty, "empty bundle isn't", "empty bundles aren't")} included.`}
         </span>
       </PrintBar>
       {all.length === 0 ? (
@@ -325,9 +296,9 @@ export function BundleSheetsView({ show, onOpenBundle }: Props) {
               sheet={sheet}
               page={all.indexOf(sheet) + 1}
               pages={all.length}
-              date={printDate || today()}
+              date={date || today()}
               onOpen={() => onOpenBundle(sheet.bundle.id)}
-              onPrint={() => print(sheet.key)}
+              onPrint={() => print(() => setOnly(sheet.key))}
             />
           ))}
         </div>

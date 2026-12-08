@@ -10,7 +10,8 @@ import { gearLabel } from './gear'
 import { gearModelOf } from './models'
 import { isSfpName, portFill, portMatcher, portSetup, switchPortList, vlanById, vlanColor } from './network'
 import { rackById } from './show'
-import { loadViewSetting, storeViewSetting } from './sorting'
+import { loadViewSetting, storeViewSetting } from './viewSettings'
+import { makeAndModel } from './text'
 import type { Gear, Show, SwitchLayout } from './types'
 
 export interface SwitchLabelStyle {
@@ -298,8 +299,7 @@ function drawLabel(show: Show, g: Gear, style: SwitchLabelStyle, opts: LabelOpti
   let y = LPAD
   if (L.showTitle) {
     out.push(`<text x="${LPAD}" y="${f2(y + 3.4)}" font-size="3.6" font-weight="700">${esc(gearLabel(g))}</text>`)
-    const model = [g.manufacturer, g.model].filter(Boolean).join(' ')
-    const meta = [model, rackById(show, g.rackId)?.name ?? '', opts.part ? `part ${opts.part[0]} of ${opts.part[1]}` : '']
+    const meta = [makeAndModel(g), rackById(show, g.rackId)?.name ?? '', opts.part ? `part ${opts.part[0]} of ${opts.part[1]}` : '']
       .filter(Boolean)
       .join('  ·  ')
     out.push(`<text x="${f2(W - LPAD)}" y="${f2(y + 3.4)}" font-size="2.4" text-anchor="end" fill="#555">${esc(meta)}</text>`)

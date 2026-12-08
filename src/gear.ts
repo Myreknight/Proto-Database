@@ -1,17 +1,19 @@
 import { cardPorts, cardsIn, isCardModel, uniquePorts } from './cards'
 import { GEAR_MODEL_HEADERS, parseCsv, parseHalfWidth, parseNumbering, parseRu, RU_HEADERS, toCsv, type GearModelRow } from './csv'
 import { newId } from './ids'
-import { gearMatcher, type GearHit } from './match'
-import { gearModelOf, gearRu, modelKey } from './models'
+import { gearMatcher } from './match'
+import { gearModelOf, gearRu, modelKey, newModel } from './models'
 import { layoutFromCsv, layoutToCsv, parseSwitchRows } from './network'
-import { expandPorts, findPort, portKey, portsAfter, textSeries } from './ports'
+import { expandPorts, findPort, portKey, portKeys, portsAfter, textSeries } from './ports'
 import { frontRowsUsed, placeGear, placeUnplaced } from './racking'
 import { ensureRack, rackById, starterModelRows, steckMount, typeById, visibleTails } from './show'
+import { compareText } from './sorting'
 import { connectorInfo, genericIn, isSteck, quarterRoom, steckPorts, steckSummary, tailRoom } from './stecks'
 import { connectorPlace, connectorsAt, tailChannels } from './tails'
+import { makeAndModel, sameText } from './text'
 import type { Cable, Gear, GearCategory, GearList, GearModel, Show } from './types'
 
-export { gearMatcher, gearModelOf, gearRu, modelKey, type GearHit }
+export { gearModelOf, gearRu, modelKey }
 
 export function newGear(overrides: Partial<Gear> = {}): Gear {
   return {
@@ -43,32 +45,22 @@ export function gearListById(show: Show, id: string | null) {
 
 // "Amp 1", or "d&b D80" for a bulk line with no name.
 export function gearLabel(g: Gear): string {
-  return (
-    g.name.trim() ||
-    [g.manufacturer, g.model]
-      .map((v) => v.trim())
-      .filter(Boolean)
-      .join(' ') ||
-    'Unnamed gear'
-  )
+  return g.name.trim() || makeAndModel(g) || 'Unnamed gear'
 }
 
 export function categoryById(show: Show, id: string | null): GearCategory | undefined {
   return id ? show.gearCategories.find((c) => c.id === id) : undefined
 }
 
-// Suggestions for patch cells, so typing "Amp" offers Amp 1, Amp 2….
-// Unit names, for suggestions. Stecks are picked in their own slot field.
-export function gearNames(show: Show): string[] {
+// Unit names, for suggestions (typing "Amp" offers Amp 1, Amp 2…). Stecks are picked in their own slot field.
+export function gearNames(show: Pick<Show, 'gear'>): string[] {
   const names = new Set(show.gear.filter((g) => !g.steck).map((g) => g.name.trim()).filter(Boolean))
-  return [...names].sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+  return [...names].sort(compareText)
 }
 
 export function rackGear(show: Show, rackId: string): Gear[] {
   return show.gear.filter((g) => g.rackId === rackId)
 }
-
-
 
 // Rack units the gear in a rack takes up, counting a bulk line's quantity.
 export function rackRu(show: Show, rackId: string): number {
@@ -108,21 +100,7 @@ export function setModelField(
       ? show.gearModels.map((m) => (modelKey(m.manufacturer, m.model) === key ? { ...m, ...changes } : m))
       : [
           ...show.gearModels,
-          {
-            id: newId(),
-            manufacturer: g.manufacturer.trim(),
-            model: g.model.trim(),
-            categoryId: g.categoryId,
-            ru: null,
-            halfWidth: false,
-            slots: '',
-            card: '',
-            cardNumbering: 'slot',
-            switchLayout: null,
-            ports: '',
-            notes: '',
-            ...changes,
-          },
+          newModel({ manufacturer: g.manufacturer.trim(), model: g.model.trim(), categoryId: g.categoryId, ...changes }),
         ],
   }
 }
@@ -196,6 +174,17 @@ export interface ModelImport {
   newCategories: string[]
 }
 
+// A category's or list's id by its name, adding it (and its name to `added`) if it's new.
+function idByName(list: { id: string; name: string }[], name: string, added: string[]): string | null {
+  if (!name) return null
+  const there = list.find((x) => sameText(x.name, name))
+  if (there) return there.id
+  const id = newId()
+  list.push({ id, name })
+  added.push(name)
+  return id
+}
+
 // Merges model rows into the library by manufacturer and model. "replace" (an import)
 // overwrites models already there; "fill" (the starter list) only fills their blank rack
 // size, ports and category. Models not in the library yet are added either way.
@@ -205,15 +194,7 @@ export function mergeGearModels(show: Show, rows: GearModelRow[], mode: 'replace
   const newCategories: string[] = []
   let updated = 0
   let added = 0
-  const categoryFor = (name: string): string | null => {
-    if (!name) return null
-    const found = gearCategories.find((c) => c.name.trim().toLowerCase() === name.toLowerCase())
-    if (found) return found.id
-    const category = { id: newId(), name }
-    gearCategories.push(category)
-    newCategories.push(name)
-    return category.id
-  }
+  const categoryFor = (name: string) => idByName(gearCategories, name, newCategories)
   for (const row of rows) {
     const key = modelKey(row.manufacturer, row.model)
     const i = gearModels.findIndex((m) => modelKey(m.manufacturer, m.model) === key)
@@ -306,10 +287,6 @@ export function gearModelsToCsv(show: Show): string {
   ])
 }
 
-export function linkedGear(gear: Gear[], text: string): Gear | undefined {
-  return gearMatcher(gear.filter((g) => !g.host))(text)?.gear
-}
-
 // One cable end or patch cell that names a piece of gear.
 export interface PatchPoint {
   cable: Cable
@@ -359,7 +336,20 @@ export const fieldKey = (cableId: string, field: string) => `${cableId}|${field}
 
 // Every cable end and patch cell that names gear, with its port checked against the
 // model's port list and against everything else patched to that port.
+//
+// Every tab and printout works from this, so the last one is kept until something it reads
+// changes.
+let lastReport: { show: Show; report: PatchReport } | null = null
+
 export function patchReport(show: Show): PatchReport {
+  const last = lastReport
+  if (last && (['cables', 'cableTypes', 'gear', 'gearModels'] as const).every((list) => last.show[list] === show[list])) return last.report
+  const report = buildPatchReport(show)
+  lastReport = { show, report }
+  return report
+}
+
+function buildPatchReport(show: Show): PatchReport {
   const match = gearMatcher(linkable(show))
   const portLists = new Map<string, string[]>()
   const portsOf = (g: Gear) => {
@@ -444,8 +434,10 @@ export function patchReport(show: Show): PatchReport {
     const name = g.name.trim()
     if (!name) continue
     const steck = isSteck(g)
-    for (const port of portsOf(g)) {
-      const here = onPort.get(`${g.id}|${portKey(port)}`) ?? []
+    const ports = portsOf(g)
+    const keys = portKeys(ports)
+    for (const [i, port] of ports.entries()) {
+      const here = onPort.get(`${g.id}|${keys[i]}`) ?? []
       if (!steck) {
         if (!here.length) freePorts.push(`${name} · ${port}`)
         continue
@@ -676,7 +668,7 @@ export function gearSections(
 
 // "Amp 1, Amp 2, Amp 3, Amp 5" → "Amp 1–3, Amp 5".
 export function nameRuns(names: string[]): string {
-  const sorted = [...names].sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+  const sorted = [...names].sort(compareText)
   const out: string[] = []
   let run: { prefix: string; first: string; end: number; endText: string } | null = null
   const flush = () => {
@@ -743,7 +735,7 @@ function rackLines(show: Show): GearLine[] {
     if (g.name.trim()) names.set(key, [...(names.get(key) ?? []), g.name.trim()])
   }
   for (const [key, list] of names) bySize.get(key)!.units = nameRuns(list)
-  return [...bySize.values()].sort((a, b) => a.model.localeCompare(b.model, undefined, { numeric: true }))
+  return [...bySize.values()].sort((a, b) => compareText(a.model, b.model))
 }
 
 // Which gear a printed gear list covers: all of it, one list's, or all of it split by list.
@@ -757,7 +749,7 @@ export function gearList(show: Show, listId?: string | null): GearListSection[] 
   const racks = listId === undefined || listId === defaultListId(show) ? rackLines(show) : []
   if (!racks.length) return sections
   // Racks go under the Racks category (wherever it sits in the order), or last.
-  const racksCategory = show.gearCategories.find((c) => c.name.trim().toLowerCase() === 'racks')
+  const racksCategory = show.gearCategories.find((c) => sameText(c.name, 'Racks'))
   const qty = racks.reduce((n, l) => n + l.qty, 0)
   const existing = racksCategory && sections.find((s) => s.category?.id === racksCategory.id)
   if (existing) {
@@ -1006,24 +998,8 @@ export function importGear(show: Show, rows: GearRow[]): GearImport {
   let updated = 0
   let added = 0
 
-  const categoryFor = (name: string): string | null => {
-    if (!name) return null
-    const found = next.gearCategories.find((c) => c.name.trim().toLowerCase() === name.toLowerCase())
-    if (found) return found.id
-    const category = { id: newId(), name }
-    next.gearCategories.push(category)
-    newCategories.push(name)
-    return category.id
-  }
-  const listFor = (name: string): string | null => {
-    if (!name) return null
-    const found = next.info.gearLists.find((l) => l.name.trim().toLowerCase() === name.toLowerCase())
-    if (found) return found.id
-    const list = { id: newId(), name }
-    next.info.gearLists.push(list)
-    newLists.push(name)
-    return list.id
-  }
+  const categoryFor = (name: string) => idByName(next.gearCategories, name, newCategories)
+  const listFor = (name: string) => idByName(next.info.gearLists, name, newLists)
   const rackFor = (name: string): string | null => {
     const result = ensureRack(next, name)
     next = result.show
@@ -1056,14 +1032,13 @@ export function importGear(show: Show, rows: GearRow[]): GearImport {
       if (row.qty && !(qty >= 1)) warnings.push(`Row ${i + 2}: "${row.qty}" isn't a quantity, used 1.`)
       changes.qty = qty >= 1 ? qty : 1
     }
-    const same = (a: string, b: string | undefined) => a.trim().toLowerCase() === (b ?? '').toLowerCase()
     const existing = name
-      ? next.gear.findIndex((g) => same(g.name, name))
+      ? next.gear.findIndex((g) => sameText(g.name, name))
       : next.gear.findIndex(
           (g) =>
             !g.name.trim() &&
-            same(g.manufacturer, row.manufacturer) &&
-            same(g.model, row.model) &&
+            sameText(g.manufacturer, row.manufacturer ?? '') &&
+            sameText(g.model, row.model ?? '') &&
             (row.category === undefined || g.categoryId === changes.categoryId),
         )
     // A model the library knows fills in a missing manufacturer and category.

@@ -6,6 +6,8 @@
 // them by id (and older versions of the app) read them the way they always have.
 
 import { newId } from './ids'
+import { byName } from './sorting'
+import { sameText } from './text'
 import type { Cable, CableType, Show, Tail, TailConnectors, TailSpec } from './types'
 
 // All these need of a show.
@@ -20,8 +22,6 @@ const whole = (n: unknown, fallback: number) => {
   const v = Math.floor(Number(n))
   return Number.isFinite(v) && v >= 1 ? Math.min(v, MOST) : fallback
 }
-
-const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
 const typeOf = (show: Types, id: string | null) => (id ? show.cableTypes.find((t) => t.id === id) : undefined)
 
@@ -104,10 +104,7 @@ export const tailsIn = (show: Types) => show.cableTypes.filter((t) => t.part ===
 // Cable types a tail can go on.
 export const isRun = (t: CableType) => t.part === 'Cable' || t.part === 'Trunk'
 
-export const runTypes = (show: Types) =>
-  show.cableTypes.filter(isRun).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
-
-const byName = (a: CableType, b: CableType) => a.name.localeCompare(b.name, undefined, { numeric: true })
+export const runTypes = (show: Types) => show.cableTypes.filter(isRun).sort(byName)
 
 // The tails that fit a cable type.
 export function tailsFor(show: Types, typeId: string): CableType[] {
