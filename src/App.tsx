@@ -14,6 +14,7 @@ import { ShowSetupView } from './components/ShowSetupView'
 import { MembersDialog } from './components/MembersDialog'
 import { Suggestions } from './components/Suggestions'
 import { TailsView } from './components/TailsView'
+import { UnreadableDialog } from './components/UnreadableDialog'
 import { MushroomIcon, PixelHud } from './components/PixelDecor'
 import { PresenceBar } from './components/PresenceBar'
 import { ShowsDialog } from './components/ShowsDialog'
@@ -34,12 +35,11 @@ import { loadPrintDoc, printDocForTab, storePrintDoc, type PrintDoc } from './pr
 import {
   bundleLengthMismatchCount,
   flagReversedCount,
-  loadStoredShow,
   newCable,
   newShow,
   normalizeShow,
-  storeShow,
 } from './show'
+import { changedElsewhere, loadStoredShow, storeShow } from './stored'
 import { keepMine } from './sync/conflicts'
 import { heldStore } from './sync/held'
 import { diffShows } from './sync/patch'
@@ -98,8 +98,11 @@ function loadSkin(): Skin {
   }
 }
 
+const downloadUnreadable = (text: string) => downloadText('Unreadable show.protodb.json', text, 'application/json')
+
 export default function App() {
-  const [history, dispatch] = useReducer(historyReducer, undefined, () => initHistory(loadStoredShow()))
+  const [stored] = useState(loadStoredShow)
+  const [history, dispatch] = useReducer(historyReducer, stored.show, initHistory)
   const { show } = history
   const [tab, setTab] = useState<Tab>('cables')
   const [selectedCableId, setSelectedCableId] = useState<string | null>(null)
@@ -120,6 +123,10 @@ export default function App() {
   const account = useAccount()
   const uid = account.user?.uid
   const [sharedId, setSharedId] = useState<string | null>(loadOpenShared)
+  // This device's show as it's kept, when it can't be read, until you replace it. It can wait
+  // while a shared show is open.
+  const [deviceUnreadable, setDeviceUnreadable] = useState(stored.unreadable)
+  const unreadable = sharedId ? null : deviceUnreadable
   // The open shared show's sync status (kept with its id, so a switch never shows the last one's).
   const [sync, setSync] = useState<{ id: string; status: SyncStatus } | null>(null)
   const syncStatus = sync && sync.id === sharedId ? sync.status : null
@@ -151,11 +158,28 @@ export default function App() {
     }
   }, [skin])
 
-  // This device's show is kept in the browser; a shared one is kept by Firebase. `kept` is
-  // false when the browser couldn't.
+  // This device's show is kept in the browser, but not over one that couldn't be read; a
+  // shared show is kept by Firebase. `kept` is false when the browser couldn't.
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- storage is outside React, and this is how it says it's full
-    if (!sharedId) setKept(storeShow(show))
+    if (!sharedId && unreadable === null) setKept(storeShow(show))
+  }, [show, sharedId, unreadable])
+  // Another tab's changes to it show up here as they're made. A tab can miss one while it's
+  // asleep, so it looks again when you come back to it.
+  useEffect(() => {
+    if (sharedId) return
+    const look = () => {
+      const changed = changedElsewhere(show)
+      if (!changed) return
+      setDeviceUnreadable(changed.unreadable)
+      // Each one is a step to undo, like a change made here.
+      if (changed.unreadable === null) dispatch({ type: 'update', fn: () => changed.show, at: now(), field: window })
+    }
+    const events = ['storage', 'focus', 'pageshow', 'visibilitychange']
+    for (const e of events) window.addEventListener(e, look)
+    return () => {
+      for (const e of events) window.removeEventListener(e, look)
+    }
   }, [show, sharedId])
   useEffect(() => {
     try {
@@ -177,17 +201,21 @@ export default function App() {
   const patches = patchReport(show)
 
   const update: Update = useCallback((fn) => dispatch({ type: 'update', fn, at: now(), field: typingField() }), [])
-  const replaceShow = (next: Show) => dispatch({ type: 'replace', show: next, at: now() })
   const undo = useCallback(() => dispatch({ type: 'undo' }), [])
   const redo = useCallback(() => dispatch({ type: 'redo' }), [])
 
   const saveShow = useCallback(() => {
-    downloadText(
-      `${safeFilename(show.name)}.protodb.json`,
-      JSON.stringify(show, null, 2),
-      'application/json',
-    )
-  }, [show])
+    if (unreadable !== null) downloadUnreadable(unreadable)
+    else downloadText(`${safeFilename(show.name)}.protodb.json`, JSON.stringify(show, null, 2), 'application/json')
+  }, [show, unreadable])
+
+  const replaceShow = (next: Show) => {
+    if (unreadable !== null) {
+      saveShow()
+      setDeviceUnreadable(null)
+    }
+    dispatch({ type: 'replace', show: next, at: now() })
+  }
 
   useEffect(() => {
     // Captured before inputs see it, so ⌘Z is the app's undo even while typing in a field.
@@ -272,7 +300,10 @@ export default function App() {
   const openDevice = useCallback((replacement?: Show) => {
     sessionRef.current?.flush()
     setSharedId(null)
-    dispatch({ type: 'reset', show: replacement ?? loadStoredShow() })
+    const stored = loadStoredShow()
+    if (replacement && stored.unreadable !== null) downloadUnreadable(stored.unreadable)
+    setDeviceUnreadable(replacement ? null : stored.unreadable)
+    dispatch({ type: 'reset', show: replacement ?? stored.show })
     clearSelection()
   }, [])
 
@@ -382,7 +413,14 @@ export default function App() {
   // Puts this device's show online, with you as owner, and opens it there.
   const shareDeviceShow = async () => {
     if (!account.user) return
-    const id = await shareShow(sharedId ? loadStoredShow() : show, account.user)
+    const device = sharedId ? loadStoredShow() : { show, unreadable }
+    // Opening it asks what to do about it.
+    if (device.unreadable !== null) {
+      openDevice()
+      setShowsOpen(false)
+      return
+    }
+    const id = await shareShow(device.show, account.user)
     openShared(id)
     setShowsOpen(false)
   }
@@ -395,7 +433,7 @@ export default function App() {
     const ask = sharedId
       ? 'Start a new show on this device? It replaces the show kept on this device; the shared show stays online as it is.'
       : 'Start a new show? This replaces the current show in this browser. Save it first if you want to keep it.'
-    if (!confirm(ask)) return
+    if (unreadable === null && !confirm(ask)) return
     if (sharedId) openDevice(newShow())
     else replaceShow(newShow())
     clearSelection()
@@ -776,7 +814,7 @@ export default function App() {
           verified={account.verified}
           recheck={account.recheck}
           openId={sharedId}
-          deviceName={sharedId ? loadStoredShow().name : show.name}
+          deviceName={sharedId ? loadStoredShow().show.name : show.name}
           onOpenDevice={() => {
             openDevice()
             setShowsOpen(false)
@@ -822,6 +860,7 @@ export default function App() {
           onClose={() => setMembersOpen(false)}
         />
       )}
+      {unreadable !== null && <UnreadableDialog onSave={saveShow} onOpen={openShow} onNew={startNewShow} />}
 
       {/* The 8-bit skin's switch: a mushroom, tucked away in the corner. */}
       <button
