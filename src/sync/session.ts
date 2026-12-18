@@ -165,6 +165,9 @@ const SEND_AT_LEAST_EVERY_MS = 2000
 const fieldKey = (kind: string, id: string, field: string) => `${kind}/${id}/${field}`
 const itemKey = (kind: string, id: string) => `${kind}/${id}`
 const conflictKey = (kind: string, id: string, field: string, path: Path) => `${kind}/${id}/${field}/${path.join('.')}`
+// Where a rack's flow boxes sit isn't worth asking about: if two people move them at once,
+// theirs stay.
+const isLayout = (kind: string, field: string) => kind === 'racks' && field === 'flow'
 const isList = (kind: ItemKind): kind is ListKind => kind !== 'checks'
 
 export function openSession(
@@ -200,6 +203,8 @@ export function openSession(
   let everConnected = false
   // Changes left by an earlier copy are still being taken over; nothing goes up till then.
   let adopting = !!store
+  // Some of what's on top was left by an earlier copy, maybe from an older version of the app.
+  let adopted = false
   // This device couldn't keep changes (storage full): they go to the backend's own queue.
   let cantHold = false
   // Something came in while changes were out; once they're confirmed, redraw without them.
@@ -264,7 +269,7 @@ export function openSession(
     let show = assemble()
     for (const p of sent) show = applyPatch(show, p.patch)
     show = applyPatch(show, pending)
-    on.show(show, first)
+    on.show(adopted ? normalizeShow(show) : show, first)
     first = false
     status()
     tell()
@@ -366,7 +371,7 @@ export function openSession(
     if (sameValue(theirs, base)) return { keep: true, value: mine }
     bases[k] = { v: theirs }
     const m = merge3(base, mine, theirs)
-    for (const clash of m.clashes) raise({ type: 'both', kind, id, field, path: clash.path, mine: clash.mine, theirs: clash.theirs, by: who })
+    for (const clash of isLayout(kind, field) ? [] : m.clashes) raise({ type: 'both', kind, id, field, path: clash.path, mine: clash.mine, theirs: clash.theirs, by: who })
     return sameValue(m.value, theirs) ? { keep: false, value: undefined } : { keep: true, value: m.value }
   }
 
@@ -543,6 +548,7 @@ export function openSession(
           for (const c of h.conflicts) if (!conflicts.some((x) => x.key === c.key)) conflicts = [...conflicts, c]
         }
         adopting = false
+        adopted = list.length > 0
         if (list.length) {
           if (meta) incomingShow(meta)
           for (const kind of LISTS) recheck(kind)

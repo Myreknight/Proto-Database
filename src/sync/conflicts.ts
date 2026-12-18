@@ -82,6 +82,8 @@ const FIELDS: Record<string, string> = {
   rackU: 'Rack unit',
   rackSide: 'Rails',
   rackSlot: 'Side',
+  locked: 'Locked',
+  flow: 'Flow layout',
   steck: 'Steck rail',
   generic: 'Generic connectors',
   ru: 'Height (RU)',
@@ -228,6 +230,7 @@ function describe(show: Show, v: unknown, key: string): string {
     if (v.every((x) => typeof x !== 'object' || x === null)) return clip(v.map((x) => describe(show, x, key)).join(', '))
     return clip(v.map((x) => describe(show, x, key)).join('; '))
   }
+  if (key === 'flow') return 'changed'
   if (typeof v === 'object') {
     const parts = Object.entries(v as Record<string, unknown>)
       .filter(([k, x]) => k !== 'id' && x !== null && x !== undefined && x !== '' && !(Array.isArray(x) && !x.length))

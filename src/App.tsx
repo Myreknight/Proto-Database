@@ -514,7 +514,8 @@ export default function App() {
   // Deciding conflicts: keeping yours is an edit like any other (so it can be undone);
   // keeping theirs just clears it, since theirs is what's showing.
   const keepConflicts = (list: Conflict[], keep: 'mine' | 'theirs') => {
-    if (keep === 'mine') update((s) => list.reduce(keepMine, s))
+    // One kept on this device since before an update may need bringing up to date.
+    if (keep === 'mine') update((s) => normalizeShow(list.reduce(keepMine, s)))
     sessionRef.current?.resolve(list.map((c) => c.key))
   }
 

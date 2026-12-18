@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, beforeEach, describe, test } from 'node:test'
-import { copy, load, panels, racking, show, tails } from './app.mjs'
+import { copy, flow, gear, load, panels, racking, rackPatch, show, tails } from './app.mjs'
 
 // The session listens for the connection coming and going.
 globalThis.window ??= { addEventListener() {}, removeEventListener() {} }
@@ -45,7 +45,7 @@ function server() {
   }
 }
 
-function person(backend, by) {
+function person(backend, by, store) {
   const p = { show: null, errors: [], conflicts: [] }
   p.session = openSession(
     backend,
@@ -55,7 +55,7 @@ function person(backend, by) {
       error: (e) => p.errors.push(e),
       conflicts: (list) => (p.conflicts = list),
     },
-    { by, isOnline: () => true },
+    { by, store, isOnline: () => true },
   )
   p.edit = (fn) => {
     const next = fn(p.show)
@@ -163,6 +163,60 @@ describe('two people in a shared show', () => {
     b.edit((s) => show.deleteRack(s, 'pr'))
     await settle()
     for (const p of [a, b]) assert.deepEqual([spot(p), panels.looseCount(p.show)], [[], 1])
+  })
+
+  // A rack as it was saved before its gear and flow boxes could be locked.
+  const oldRack = (s, more) => {
+    const { locked: _locked, flow: _flow, ...rest } = show.addRack(s, { name: 'Old Rack', size: 8, ...more }).show.racks.at(-1)
+    return rest
+  }
+  const rackOf = (p, id) => p.show.racks.find((r) => r.id === id)
+  const whole = (kind, { id, ...data }) => ({ target: 'item', kind, id, data: { ...data, _whole: true }, whole: true })
+
+  test('a rack from before patching on the drawing opens, and is patched for everyone', async () => {
+    const units = ['DSP', 'Amp'].map((name) => gear.newGear({ id: name, name, manufacturer: 'x', model: name, rackId: 'old' }))
+    const models = [['DSP', 'Out 1-4'], ['Amp', 'In A-D']].map(([model, ports]) => ({ ...a.show.gearModels[0], id: `m-${model}`, manufacturer: 'x', model, ports }))
+    await backend.commit([whole('racks', oldRack(a.show, { id: 'old' })), ...units.map((g) => whole('gear', g)), ...models.map((m) => whole('gearModels', m))])
+    await settle()
+    for (const p of [a, b]) assert.deepEqual([rackOf(p, 'old').locked, rackOf(p, 'old').flow], [false, { locked: false, at: {} }])
+    backend.log.length = 0
+    await settle()
+    assert.deepEqual(backend.log, [])
+
+    a.edit((s) => {
+      const at = (name, port) => ({ gear: s.gear.find((g) => g.id === name), port })
+      const lines = rackPatch.newLines(s, gear.patchReport(s), [at('DSP', 'Out 1')], [at('Amp', 'In A')]).map((l) => ({ ...l, name: 'AES 1', color: '#ec9a92' }))
+      return rackPatch.patchNew(s, rackOf(a, 'old'), lines, { typeId: run.id, length: 3 }, ['aes'])
+    })
+    b.edit((s) => ({ ...s, racks: s.racks.map((r) => (r.id === 'old' ? { ...r, locked: true } : r)) }))
+    await settle()
+    for (const p of [a, b]) {
+      assert.equal(rackOf(p, 'old').locked, true)
+      assert.deepEqual(flow.rackCords(p.show, rackOf(p, 'old')).cords.map((c) => [c.cable.name, c.cable.color, c.a.port, c.b.port]), [['AES 1', '#ec9a92', 'Out 1', 'In A']])
+    }
+  })
+
+  test('moving flow boxes at the same time is nothing to decide', async () => {
+    const start = { DSP: { x: 1, y: 0 }, Amp: { x: 20, y: 0 } }
+    a.edit((s) => flow.keepFlow(s, 'old', { ...start, DSP: { x: 5, y: 5 } }))
+    b.edit((s) => flow.keepFlow(s, 'old', { ...start, Amp: { x: 30, y: 8 } }))
+    await settle()
+    assert.deepEqual([...a.conflicts, ...b.conflicts].filter((c) => c.kind === 'racks'), [])
+    assert.deepEqual(rackOf(a, 'old').flow, rackOf(b, 'old').flow)
+  })
+
+  test('a rack made offline before the update opens after it', async () => {
+    const { id, ...set } = oldRack(a.show, { id: 'offline' })
+    const held = { pending: { items: { racks: { [id]: { set, whole: true } } } }, bases: {}, conflicts: [] }
+    const seen = []
+    const c = person(backend, 'c', { adopt: async () => [held], save: () => true, close() {} })
+    const watch = setInterval(() => c.show && seen.push(rackOf(c, id)))
+    await settle()
+    clearInterval(watch)
+    c.session.close()
+    assert.ok(seen.some(Boolean))
+    for (const r of seen) if (r) assert.deepEqual(r.flow, { locked: false, at: {} })
+    assert.deepEqual(rackOf(b, id).flow, { locked: false, at: {} })
   })
 
   test('nothing went wrong on the way', () => assert.deepEqual([...a.errors, ...b.errors], []))
