@@ -42,6 +42,20 @@ export function placedIn(show: Show, rackId: string): Placed[] {
   })
 }
 
+// What's in a rack, top to bottom by where it sits (front rails before rear); what has no
+// spot yet comes last.
+export function inRackOrder(show: Show, rackId: string): Gear[] {
+  const placed = new Map(placedIn(show, rackId).map((p) => [p.gear.id, p]))
+  return rackable(show)
+    .filter((g) => g.rackId === rackId)
+    .sort((a, b) => {
+      const pa = placed.get(a.id)
+      const pb = placed.get(b.id)
+      if (!pa || !pb) return (pa ? 0 : 1) - (pb ? 0 : 1)
+      return topOf(pb) - topOf(pa) || (pa.side === 'front' ? 0 : 1) - (pb.side === 'front' ? 0 : 1)
+    })
+}
+
 type Footprint = Pick<Placed, 'bottom' | 'height' | 'side' | 'slot'>
 
 const overlaps = (a: Footprint, b: Footprint) =>

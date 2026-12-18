@@ -21,6 +21,7 @@ import {
   type Bundle,
   type Cable,
   type CableType,
+  type FlowLayout,
   type Gear,
   type GearCategory,
   type GearList,
@@ -211,6 +212,8 @@ export function normalizeShow(raw: unknown): Show {
     location: r.location ?? '',
     size: typeof r.size === 'number' && r.size > 0 ? r.size : null,
     notes: r.notes ?? '',
+    locked: r.locked === true,
+    flow: normalizeFlow(r.flow),
   }))
   // Shows from before racks were their own records kept a rack name on each cable.
   const rackIdFor = (c: Partial<Cable> & { rack?: unknown }): string | null => {
@@ -219,7 +222,7 @@ export function normalizeShow(raw: unknown): Show {
     if (!legacy) return null
     let rack = racks.find((r) => r.name.toLowerCase() === legacy.toLowerCase())
     if (!rack) {
-      rack = { id: newId(), name: legacy, location: '', size: null, notes: '' }
+      rack = { id: newId(), name: legacy, ...BLANK_RACK }
       racks.push(rack)
     }
     return rack.id
@@ -477,6 +480,26 @@ export function linkCable(show: Show, cableId: string, otherId: string): Show {
     }),
   }
   return show.info.sameNames ? matchNames(linked, cableId) : linked
+}
+
+// Puts a cable in another's path right before or after it, keeping that one's name and color:
+// an interconnect next to the cable it meets at a steck.
+export function linkBeside(show: Show, cableId: string, besideId: string, side: 'before' | 'after'): Show {
+  const beside = show.cables.find((c) => c.id === besideId)
+  if (!beside || cableId === besideId || !show.cables.some((c) => c.id === cableId)) return show
+  const linkId = beside.linkId ?? newId()
+  const path = linkedCables(show, beside).filter((c) => c.id !== cableId).map((c) => c.id)
+  const order = path.length ? path : [besideId]
+  order.splice(order.indexOf(besideId) + (side === 'after' ? 1 : 0), 0, cableId)
+  const linked = {
+    ...show,
+    cables: show.cables.map((c) => {
+      const at = order.indexOf(c.id)
+      if (at < 0) return c
+      return { ...c, linkId, linkOrder: at, ...(c.id === cableId ? { color: beside.color } : {}) }
+    }),
+  }
+  return show.info.sameNames ? matchNames(linked, besideId) : linked
 }
 
 export function unlinkCable(show: Show, cableId: string): Show {
@@ -781,9 +804,16 @@ export function ensureRack(show: Show, name: string): { show: Show; rackId: stri
   return { show: added.show, rackId: added.rack.id }
 }
 
+const BLANK_RACK: Omit<Rack, 'id' | 'name'> = { location: '', size: null, notes: '', locked: false, flow: { locked: false, at: {} } }
+
+function normalizeFlow(raw: Partial<FlowLayout> | null | undefined): FlowLayout {
+  const spots = Object.entries(raw?.at ?? {}).filter(([, p]) => Number.isFinite(p?.x) && Number.isFinite(p?.y))
+  return { locked: raw?.locked === true, at: Object.fromEntries(spots.map(([id, p]) => [id, { x: p.x, y: p.y }])) }
+}
+
 // Adds a rack.
 export function addRack(show: Show, fields: Partial<Rack> = {}): { show: Show; rack: Rack } {
-  const rack: Rack = { id: newId(), name: '', location: '', size: null, notes: '', ...fields }
+  const rack: Rack = { id: newId(), name: '', ...BLANK_RACK, ...fields }
   return { show: { ...show, racks: [...show.racks, rack] }, rack }
 }
 

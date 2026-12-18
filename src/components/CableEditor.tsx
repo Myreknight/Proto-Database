@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Update } from '../App'
 import {
   addExtension,
@@ -26,15 +26,16 @@ import {
   withType,
 } from '../show'
 import { DEPLOYMENTS, type Cable, type Deployment, type Show } from '../types'
-import { CABLE_COLORS, colorName } from '../colors'
+import { colorName } from '../colors'
 import { categoryById, fieldKey, gearLabel, patchSeries, renamePanelLinks, type PatchPoint, type PatchReport } from '../gear'
 import { fieldKeys } from '../keyboard'
 import { panelAt, panelId, panelPlace, panelRack } from '../panels'
 import { farEnd } from '../patching'
 import { continueSeries, textSeries } from '../ports'
 import { setPanelRack, setTail } from '../racking'
-import { channelText, connectorsAt, runTypes, tailAt, tailsFor, tailSummary, takesTails, type End } from '../tails'
+import { channelText, connectorsAt, tailAt, tailsFor, tailSummary, takesTails, type End } from '../tails'
 import { useViewSetting } from '../viewSettings'
+import { CableTypeSelect, ColorSwatches } from './CableFields'
 import { Fold } from './Fold'
 import { ExtensionDialog, PromptDialog } from './PromptDialog'
 import { RackSelect } from './RackSelect'
@@ -76,7 +77,6 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
   })
   const type = typeById(show, cable.typeId)
   const tails = visibleTails(show, cable)
-  const types = runTypes(show)
   const fitting = tailsFor(show, cable.typeId)
   const lengthListId = `lengths-${cable.id}`
   // Ends and patch cells that start with a gear name link to that gear (and its port).
@@ -373,19 +373,6 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
 
   const setColor = (color: string | null) => update((s) => setCableColor(s, cable.id, color))
 
-  // The swatch that takes the tab stop: the cable's color, or No color (a custom color
-  // that isn't one of the swatches leaves it on No color).
-  const swatchIndex = cable.color ? CABLE_COLORS.findIndex((c) => c.hex === cable.color?.toLowerCase()) + 1 : 0
-  const swatchKeys = (e: KeyboardEvent<HTMLDivElement>) => {
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
-    if (!step) return
-    e.preventDefault()
-    const count = CABLE_COLORS.length + 1
-    const next = (Math.max(0, swatchIndex) + step + count) % count
-    setColor(next === 0 ? null : CABLE_COLORS[next - 1].hex)
-    e.currentTarget.querySelector<HTMLElement>(`[data-swatch="${next}"]`)?.focus()
-  }
-
   // The path this cable is part of, and what it says about where each piece runs.
   const path = linkedCables(show, cable)
   const where = (c: typeof cable) => {
@@ -454,20 +441,11 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
 
         <label className="field">
           <span>Type</span>
-          <select value={cable.typeId} onChange={(e) => update((s) => withNames({ ...s, cables: s.cables.map((c) => (c.id === cable.id ? withType(s, c, e.target.value) : c)) }))}>
-            {!type && <option value={cable.typeId}>Missing type</option>}
-            {(['Trunk', 'Cable'] as const).map((part) => (
-              <optgroup key={part} label={part === 'Trunk' ? 'Trunks (take tails)' : 'Cables'}>
-                {types
-                  .filter((t) => t.part === part)
-                  .map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-              </optgroup>
-            ))}
-          </select>
+          <CableTypeSelect
+            show={show}
+            value={cable.typeId}
+            onPick={(typeId) => update((s) => withNames({ ...s, cables: s.cables.map((c) => (c.id === cable.id ? withType(s, c, typeId) : c)) }))}
+          />
           {type && (
             <small className="muted">
               {type.endA} → {type.endB}
@@ -692,42 +670,7 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
             }
             {...fold('color')}
           >
-            {/* One tab stop: arrow keys pick a color, like radio buttons. */}
-            <div className="swatches" role="radiogroup" aria-label="Color code" onKeyDown={swatchKeys}>
-              <button
-                className={cable.color ? 'swatch none' : 'swatch none active'}
-                title="No color"
-                aria-label="No color"
-                role="radio"
-                aria-checked={!cable.color}
-                tabIndex={swatchIndex === 0 ? 0 : -1}
-                data-swatch={0}
-                onClick={() => setColor(null)}
-              />
-              {CABLE_COLORS.map((col, i) => (
-                <button
-                  key={col.hex}
-                  className={cable.color?.toLowerCase() === col.hex ? 'swatch active' : 'swatch'}
-                  style={{ background: col.hex }}
-                  title={col.name}
-                  aria-label={col.name}
-                  role="radio"
-                  aria-checked={cable.color?.toLowerCase() === col.hex}
-                  tabIndex={swatchIndex === i + 1 ? 0 : -1}
-                  data-swatch={i + 1}
-                  onClick={() => setColor(col.hex)}
-                />
-              ))}
-              <label className="swatch custom" title="Custom color">
-                <input
-                  type="color"
-                  tabIndex={-1}
-                  aria-label="Custom color"
-                  value={cable.color ?? '#cccccc'}
-                  onChange={(e) => setColor(e.target.value)}
-                />
-              </label>
-            </div>
+            <ColorSwatches value={cable.color} onPick={setColor} />
           </Fold>
           <Fold title="Linked cables" note={<span className="tally">{Math.max(0, path.length - 1)} linked</span>} {...fold('linked')}>
             {path.length > 0 ? (

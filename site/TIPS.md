@@ -18,6 +18,7 @@ The goal is to enter a whole cable without touching the mouse.
 | Key | Does |
 | --- | --- |
 | N | New cable (when you aren't typing in a field) |
+| P | On a rack's page, shows its ports to patch on the drawing |
 | ? | Open these tips in the app (or click **?** in the top bar) |
 | ⌘S | Save the show to a file |
 | ⌘P | Open the Print tab on the printout for the tab you're on (on the Print tab, print) |
@@ -103,6 +104,33 @@ A tail is a fan, box or panel that goes on a cable's end.
 - **Warnings, never blocks:** a quarter that's over, something sharing a quarter with a tail, or a tail too big for the rail. Moving an end from another rail asks first.
 - **On the gear list**, steck rails are counted by size under Racks (`1RU steck rail · SR 1–3`).
 - **Each rack page** switches between Elevation and Flow, and exports a PDF (elevation, parts list and flow), SVG or DXF. **Print → Rack Drawings** prints every rack, or makes one PDF of them all. Untick **Flow pages** there to leave the flow pages out; the rack page's PDF follows the same setting.
+- **Lock gear**, over the elevation, keeps every unit in its rack units, in the drawing and in the list. **Lock boxes** does the same for the flow. Each rack has its own.
+- **Move the flow's boxes** by dragging them. They stay where you put them, on the printout too. **Tidy up** lays them out again by what feeds what.
+
+### Patching on the drawing
+
+**Patch** (or **P**) on a rack's page shows every port, in Elevation or Flow. A filled dot is in use, in its cable's color. Every line is a real interconnect: it's on the Cables tab, the cable list and the labels.
+
+| Key or mouse | Does |
+| --- | --- |
+| Drag from port to port | Patches them (or click one, then the other) |
+| Type a port, like `amp 1 a` | Finds it. Enter takes the top one, then type the other end |
+| Click a port, then type | Starts from that port |
+| Enter / Shift+Enter in the box that opens | Next field / previous field. Enter on the last one patches, ⌘Enter patches from any of them |
+| ↓ from the name | Goes to the interconnects already in the rack, to use one |
+| Click a line, or a port in use | Picks the cable: name, type, length, color, unplug. Shift-click picks several |
+| Drag a picked cable's end | Moves that end to another port |
+| Delete | Unplugs what's picked. It stays in the rack as a spare |
+| Esc | Drops the line, or lets go of what's picked |
+
+While patching, letters and numbers go to finding a port, so N isn't a new cable there.
+
+- **New or existing.** The box that opens makes a new interconnect, or uses one in the rack: spares first, then any that match the name you type. Drag from a port that's in use and it offers to move that cable.
+- **Several at once.** Set **Patch [N] in a row** to run on from the two ports: Out 1–8 to In A–D on one amp and In A–D on the next. One name counts up (AES 1 to AES 8).
+- **Which end is which.** Signal runs from End A to End B, so an output goes first and an input second, whichever you picked first. **Swap** turns it around.
+- **Names and colors carry through.** On a steck, the new interconnect takes the name and color of the cable outside and is linked to it, so a color set on either one is on both, labels included. Behind a panel, it takes the name of the trunk's channel.
+- **A port that's in use** gets a ⚠. Tick **Unplug what's there first**, or leave it for a Y.
+- **Not plugged in** lists the rack's interconnects with an end free. Units with no rack size or spot aren't in the elevation; patch them in Flow, or by typing.
 
 ## Network switches
 

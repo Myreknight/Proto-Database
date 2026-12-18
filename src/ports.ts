@@ -83,7 +83,7 @@ export function findPort(ports: string[], text: string): PortMatch {
   return { port: null, candidates: byLast }
 }
 
-const leadingWords = (port: string) => port.split(' ').slice(0, -1).join(' ')
+export const leadingWords = (port: string) => port.split(' ').slice(0, -1).join(' ')
 
 // The ports after a matched one, for filling down. Matched by its last word ("Amp 1-A"),
 // the run continues by last word through the ports that share its first words (B, C, D

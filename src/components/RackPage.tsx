@@ -1,12 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Update } from '../App'
 import { parseRu } from '../csv'
 import { rackDrawing } from '../drawing'
-import { defaultListId, gearLabel, gearRu, newGear, patchReport, rackGear, rackRu } from '../gear'
-import { rackFlow } from '../flow'
-import { fieldKeys } from '../keyboard'
+import { defaultListId, gearLabel, gearRu, newGear, patchReport, rackGear, rackRu, type PatchPoint } from '../gear'
+import { flowBoard, flowSpot, flowSpots, keepFlow, rackCords, rackFlow } from '../flow'
+import { fieldKeys, isTyped, isTyping } from '../keyboard'
+import type { Patching } from '../patchLine'
+import { movePoint, patchPorts, portId, portTitle, unplug } from '../rackPatch'
 import { downloadRackDxf, downloadRackPdf, downloadRackSvg, type RackView } from '../rackExport'
 import {
+  inRackOrder,
   isHalfWidth,
   nudgeGear,
   placedIn,
@@ -31,11 +34,13 @@ import { useViewSetting } from '../viewSettings'
 import { steckEnds } from '../patching'
 import { isSteck, newSteckGear, steckSummary } from '../stecks'
 import { makeAndModel } from '../text'
-import type { Rack, RackSide, RackSlot, Show } from '../types'
+import type { FlowSpot, Gear, Rack, RackSide, RackSlot, Show } from '../types'
 import { GearPickerDialog } from './GearPickerDialog'
+import { PatchDialog, type LastPatch, type PatchStart } from './PatchDialog'
+import { PatchPanel } from './PatchPanel'
 import { SteckRail } from './SteckRail'
 import { RackPanel } from './RackPanel'
-import { RackDrawing } from './RackDrawing'
+import { RackDrawing, type RackSpot } from './RackDrawing'
 
 interface Props {
   show: Show
@@ -48,10 +53,13 @@ interface Props {
 
 // Which drawing the rack page shows, remembered per viewer.
 const VIEW_KEY = 'proto-database:rack-page-view'
+const VIEW: { view: RackView; patch: boolean; zoom: number } = { view: 'elevation', patch: false, zoom: 1 }
+
+const ZOOMS = [0.5, 0.65, 0.8, 1, 1.25, 1.5, 2]
 
 export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear }: Props) {
   const [picking, setPicking] = useState(false)
-  const [{ view }, setView] = useViewSetting<{ view: RackView }>(VIEW_KEY, { view: 'elevation' })
+  const [{ view, patch, zoom }, setView] = useViewSetting(VIEW_KEY, VIEW)
   const flow = useMemo(() => (view === 'flow' ? rackFlow(show, rack) : null), [view, show, rack])
   const cables = rackCables(show, rack.id)
   const others = show.cables.filter((c) => !cables.includes(c))
@@ -66,13 +74,114 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
   const panels = gear.filter((g) => g.panel)
   const report = useMemo(() => patchReport(show), [show])
   const waiting = steckEnds(show, report).filter((e) => !e.on).length
-  // Listed top to bottom by where they sit; gear with no spot yet comes last.
-  const listed = [...gear].sort((a, b) => {
-    const pa = placed.find((p) => p.gear.id === a.id)
-    const pb = placed.find((p) => p.gear.id === b.id)
-    if (!pa || !pb) return (pa ? 0 : 1) - (pb ? 0 : 1)
-    return topOf(pb) - topOf(pa) || (pa.side === 'front' ? 0 : 1) - (pb.side === 'front' ? 0 : 1)
-  })
+  const listed = useMemo(() => inRackOrder(show, rack.id), [show, rack.id])
+
+  // --- Patching on the drawing ---
+
+  const [picked, setPicked] = useState<string[]>([])
+  const [starting, setStarting] = useState<PatchStart | null>(null)
+  const [lastMade, setLastMade] = useState<LastPatch | null>(null)
+  const selected = useMemo(() => show.cables.filter((c) => picked.includes(c.id)), [show.cables, picked])
+  const lines = useMemo(() => rackCords(show, rack), [show, rack])
+  const portsOf = useCallback((g: Gear) => patchPorts(show, report, g), [show, report])
+
+  const patching = useMemo((): Patching => {
+    const target = (p: { gearId: string; port: string }) => ({ gear: listed.find((g) => g.id === p.gearId)!, port: p.port })
+    const use = new Map<string, PatchPoint[]>()
+    for (const g of listed) {
+      for (const p of report.byGear.get(g.id) ?? []) {
+        if (!p.port) continue
+        const id = portId({ gearId: g.id, port: p.port })
+        const here = use.get(id) ?? []
+        if (!here.some((x) => x.slot === p.slot)) use.set(id, [...here, p])
+      }
+    }
+    return {
+      ...lines,
+      use,
+      nameOf: (p) => portTitle(show, target(p)),
+      selected: picked,
+      onSelect: (id, add) =>
+        setPicked((was) => (id === null ? [] : !add ? [id] : was.includes(id) ? was.filter((x) => x !== id) : [...was, id])),
+      onConnect: (from, to) => setStarting({ from: target(from), to: target(to) }),
+      onType: (from, key) => setStarting({ from: target(from), query: key }),
+      onMoveEnd: (cord, side, to) => {
+        const { point } = cord[side]
+        if (point) update((s) => movePoint(s, point, target(to)))
+      },
+    }
+  }, [listed, report, lines, show, picked, update, setStarting])
+
+  const unplugPicked = useCallback(() => {
+    const isPicked = (x: { cable: { id: string } }) => picked.includes(x.cable.id)
+    update((s) => unplug(s, [...lines.cords.filter(isPicked).flatMap((c) => [c.a.point, c.b.point]), ...lines.exits.filter(isPicked).map((x) => x.point)]))
+  }, [update, lines, picked])
+
+  useEffect(() => {
+    // P turns patching on. Then any letter or number starts typing a port (N too, so it isn't
+    // a new cable here), Delete unplugs what's picked, and Esc lets go of it.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target) || document.querySelector('.dialog-backdrop, .rd-drawing-line')) return
+      const act = !patch
+        ? e.key.toLowerCase() === 'p' && (() => setView((v) => ({ ...v, patch: true })))
+        : isTyped(e)
+          ? () => setStarting({ query: e.key })
+          : picked.length > 0 && (e.key === 'Delete' || e.key === 'Backspace')
+            ? unplugPicked
+            : picked.length > 0 && e.key === 'Escape' && (() => setPicked([]))
+      if (!act || e.repeat) return
+      e.preventDefault()
+      e.stopPropagation()
+      act()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [patch, picked, setView, unplugPicked])
+
+  // --- The flow's boxes ---
+
+  // Until they've been moved, they stay where they were first laid out while you patch, rather
+  // than jumping about with every line. Tidy up lays them out again.
+  const [tidied, setTidied] = useState(0)
+  const heldFor = view === 'flow' && patch ? `${rack.id} ${tidied}` : ''
+  const [held, setHeld] = useState<{ for: string; at: Record<string, FlowSpot> }>({ for: '', at: {} })
+  if (heldFor && held.for !== heldFor) setHeld({ for: heldFor, at: flowSpots(flowBoard(show, rack, portsOf, { at: {} })) })
+  const arranged = Object.keys(rack.flow.at).length > 0
+  const at = arranged ? rack.flow.at : held.at
+
+  const drawable = placed.length > 0 || !!rack.size
+  const drawing = useMemo(() => {
+    if (view === 'elevation') return drawable ? rackDrawing(show, rack, patch ? { portsOf } : {}) : null
+    return patch && listed.length ? flowBoard(show, rack, portsOf, { at }) : flow
+  }, [view, patch, drawable, rack, show, portsOf, listed.length, at, flow])
+
+  // A box being dragged takes its lines with it.
+  const [sliding, setSliding] = useState<{ id: string; spot: FlowSpot } | null>(null)
+  const flowDrawn = useMemo(() => {
+    if (view !== 'flow' || !drawing || !sliding) return drawing
+    const moved = { at: { ...flowSpots(drawing), [sliding.id]: sliding.spot }, settle: false }
+    return patch ? flowBoard(show, rack, portsOf, moved) : rackFlow(show, rack, moved)
+  }, [view, drawing, sliding, patch, show, rack, portsOf])
+
+  const slideBox = (id: string, box: FlowSpot, done: boolean) => {
+    const spot = flowSpot(box)
+    setSliding(done ? null : { id, spot })
+    if (done && drawing) update((s) => keepFlow(s, rack.id, { ...flowSpots(drawing), [id]: spot }))
+  }
+
+  // Locked, the boxes stay just as they're drawn now.
+  const lockFlow = (locked: boolean) =>
+    update((s) => {
+      const kept = locked && drawing ? keepFlow(s, rack.id, flowSpots(drawing)) : s
+      return { ...kept, racks: kept.racks.map((r) => (r.id === rack.id ? { ...r, flow: { ...r.flow, locked } } : r)) }
+    })
+
+  const tidy = () => {
+    update((s) => updateRack(s, rack.id, { flow: { ...rack.flow, at: {} } }))
+    setTidied((n) => n + 1)
+  }
+
+  const step = (by: 1 | -1) => setView((v) => ({ ...v, zoom: ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, ZOOMS.indexOf(v.zoom) + by))] ?? 1 }))
 
   const patchRack = (changes: Partial<Omit<Rack, 'id'>>) => update((s) => updateRack(s, rack.id, changes))
 
@@ -113,6 +222,14 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
     else if (item?.steck) showSteck(id)
     else onOpenGear(id)
   }
+
+  // Dragging gear around the rack, unless it's locked.
+  const moving = rack.locked
+    ? {}
+    : {
+        onMove: (id: string, spot: RackSpot) => update((s) => setRackPosition(s, id, spot)),
+        checkDrop: (id: string, spot: RackSpot) => rackProblems(setRackPosition(show, id, spot), rack).get(id) ?? null,
+      }
 
   const remove = () => {
     if (!confirm(rackDeleteMessage(show, rack))) return
@@ -182,17 +299,61 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
         </button>
       </div>
 
-      <div className={view === 'flow' ? 'rack-page-body wide' : 'rack-page-body'}>
+      <div className={view === 'flow' || patch ? 'rack-page-body wide' : 'rack-page-body'}>
         <div className="rack-layout">
           <div className="layout-head">
             <div className="segmented">
-              <button className={view === 'elevation' ? 'active' : ''} onClick={() => setView({ view: 'elevation' })}>
+              <button className={view === 'elevation' ? 'active' : ''} onClick={() => setView((v) => ({ ...v, view: 'elevation' }))}>
                 Elevation
               </button>
-              <button className={view === 'flow' ? 'active' : ''} onClick={() => setView({ view: 'flow' })}>
+              <button className={view === 'flow' ? 'active' : ''} onClick={() => setView((v) => ({ ...v, view: 'flow' }))}>
                 Flow
               </button>
             </div>
+            <button
+              className={patch ? 'toggle on' : 'toggle'}
+              aria-pressed={patch}
+              onClick={() => setView((v) => ({ ...v, patch: !v.patch }))}
+              title={patch ? 'Hide the ports and go back to the plain drawing' : 'Show every port, and draw lines between them (P)'}
+            >
+              Patch
+              {!patch && <kbd className="key">P</kbd>}
+            </button>
+            {view === 'elevation' ? (
+              <button
+                className={rack.locked ? 'toggle on' : 'toggle'}
+                aria-pressed={rack.locked}
+                onClick={() => patchRack({ locked: !rack.locked })}
+                title={rack.locked ? 'Let the gear move again' : 'Keep the gear in the rack units it’s in, so nothing moves by mistake'}
+              >
+                {rack.locked ? 'Gear locked' : 'Lock gear'}
+              </button>
+            ) : (
+              <>
+                <button
+                  className={rack.flow.locked ? 'toggle on' : 'toggle'}
+                  aria-pressed={rack.flow.locked}
+                  disabled={!drawing}
+                  onClick={() => lockFlow(!rack.flow.locked)}
+                  title={rack.flow.locked ? 'Let the boxes move again' : 'Keep the boxes where they are, so nothing moves by mistake'}
+                >
+                  {rack.flow.locked ? 'Boxes locked' : 'Lock boxes'}
+                </button>
+                <button disabled={rack.flow.locked || !drawing || (!patch && !arranged)} onClick={tidy} title="Lay the boxes out again, left to right by what feeds what">
+                  Tidy up
+                </button>
+              </>
+            )}
+            {(patch || view === 'flow') && (
+              <span className="zoom">
+                <button className="icon" disabled={zoom <= ZOOMS[0]} onClick={() => step(-1)} aria-label="Smaller" title="Smaller">
+                  −
+                </button>
+                <button className="icon" disabled={zoom >= ZOOMS[ZOOMS.length - 1]} onClick={() => step(1)} aria-label="Bigger" title="Bigger">
+                  +
+                </button>
+              </span>
+            )}
             {view === 'elevation' && (
               <span className={over || problems.size ? 'warn small' : 'muted small'}>
                 {used}
@@ -200,39 +361,82 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
               </span>
             )}
           </div>
-          {view === 'flow' ? (
-            flow ? (
-              <>
-                <div className="flow-scroll">
-                  <RackDrawing drawing={flow} label={`${rack.name} flow`} onOpenGear={openItem} scale={20} />
-                </div>
-                <p className="muted small">
-                  How cables run in and out of the rack: between its gear, to its panels and steck slots, and out to each
-                  bundle's line. Arrows run from each cable's End A to End B. Click a box to open that gear.
-                </p>
-              </>
-            ) : (
-              <p className="muted small">
-                Nothing to draw yet. Link cable ends and patch cells to this rack's gear (start them with a gear name,
-                like “Amp 1-A”), or mount cable ends on its steck rails.
-              </p>
-            )
-          ) : placed.length > 0 || rack.size ? (
-            <RackDrawing
-              drawing={rackDrawing(show, rack)}
-              label={`${rack.name} front and rear`}
-              onOpenGear={openItem}
-              onMove={(id, spot) => update((s) => setRackPosition(s, id, spot))}
-              checkDrop={(id, spot) => rackProblems(setRackPosition(show, id, spot), rack).get(id) ?? null}
-            />
-          ) : (
-            <p className="muted small">Set the rack's size and add gear with rack sizes to draw it.</p>
-          )}
-          {view === 'elevation' && (
+          {!drawing || !flowDrawn ? (
             <p className="muted small">
-              Drag a unit to move it; drop it in the other view to move it to those rails. U1 is at the bottom. From the
-              rear, front-mounted gear shows as dashed backs and half-width gear swaps sides. Click a unit to open it.
+              {view === 'elevation'
+                ? "Set the rack's size and add gear with rack sizes to draw it."
+                : patch
+                  ? 'Add gear to the rack to patch it.'
+                  : "Nothing to draw yet. Turn on Patch to draw lines between this rack's gear, or link cable ends to it by typing a gear name (“Amp 1-A”)."}
             </p>
+          ) : patch ? (
+            <div className="patch-work">
+              <div className="flow-scroll">
+                <RackDrawing
+                  drawing={flowDrawn}
+                  label={`${rack.name} ${view === 'flow' ? 'flow' : 'elevation'}, to patch`}
+                  scale={view === 'flow' ? [16 * zoom, 20 * zoom] : (flowDrawn.views.length > 1 ? 26 : 34) * zoom}
+                  patching={patching}
+                  {...(view === 'flow' ? { onArrange: rack.flow.locked ? undefined : slideBox } : moving)}
+                />
+              </div>
+              <PatchPanel
+                show={show}
+                rack={rack}
+                report={report}
+                cords={lines.cords}
+                exits={lines.exits}
+                selected={selected}
+                update={update}
+                onSelect={setPicked}
+                onPatch={() => setStarting({})}
+                onOpenCable={onOpenCable}
+                undrawn={view === 'elevation' ? listed.filter((g) => !placed.some((p) => p.gear.id === g.id)).length : 0}
+              />
+            </div>
+          ) : view === 'flow' ? (
+            <>
+              <div className="flow-scroll">
+                <RackDrawing
+                  drawing={flowDrawn}
+                  label={`${rack.name} flow`}
+                  onOpenGear={openItem}
+                  scale={20 * zoom}
+                  onArrange={rack.flow.locked ? undefined : slideBox}
+                />
+              </div>
+              <p className="muted small">
+                How cables run in and out of the rack: between its gear, to its panels and steck slots, and out to each bundle's
+                line. Arrows run from each cable's End A to End B. {rack.flow.locked ? 'Click' : 'Drag a box to move it; click'} one to
+                open that gear.
+              </p>
+            </>
+          ) : (
+            <>
+              <RackDrawing drawing={flowDrawn} label={`${rack.name} front and rear`} onOpenGear={openItem} {...moving} />
+              <p className="muted small">
+                {rack.locked
+                  ? 'The gear is locked in place. '
+                  : 'Drag a unit to move it; drop it in the other view to move it to those rails. '}
+                U1 is at the bottom. From the rear, front-mounted gear shows as dashed backs and half-width gear swaps sides. Click a
+                unit to open it.
+              </p>
+            </>
+          )}
+          {starting && (
+            <PatchDialog
+              show={show}
+              rack={rack}
+              report={report}
+              start={starting}
+              last={lastMade}
+              update={update}
+              onClose={() => setStarting(null)}
+              onPatched={(ids, made) => {
+                setPicked(ids)
+                if (made) setLastMade(made)
+              }}
+            />
           )}
         </div>
 
@@ -284,7 +488,7 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
                       </button>
                     </div>
                     {ru ? (
-                      <div className="ru-controls">
+                      <div className="ru-controls" title={rack.locked && g.rackU != null ? 'The gear is locked in place: Lock gear, over the drawing' : undefined}>
                         <label className="ru-u">
                           <span className="muted small">Bottom U</span>
                           <input
@@ -292,6 +496,7 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
                             min="1"
                             step="1"
                             value={g.rackU ?? ''}
+                            disabled={rack.locked && g.rackU != null}
                             aria-label={`Bottom rack unit for ${label}`}
                             onChange={(e) => {
                               const u = Math.floor(Number(e.target.value))
@@ -301,7 +506,7 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
                         </label>
                         <button
                           className="icon"
-                          disabled={g.rackU == null}
+                          disabled={rack.locked || g.rackU == null}
                           onClick={() => update((s) => nudgeGear(s, g.id, 1))}
                           aria-label={`Move ${label} up`}
                         >
@@ -309,7 +514,7 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
                         </button>
                         <button
                           className="icon"
-                          disabled={g.rackU == null || g.rackU <= 1}
+                          disabled={rack.locked || g.rackU == null || g.rackU <= 1}
                           onClick={() => update((s) => nudgeGear(s, g.id, -1))}
                           aria-label={`Move ${label} down`}
                         >
@@ -317,6 +522,7 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
                         </button>
                         <select
                           value={g.rackSide}
+                          disabled={rack.locked && g.rackU != null}
                           aria-label={`Rails for ${label}`}
                           onChange={(e) => move({ rackSide: e.target.value as RackSide })}
                         >
@@ -326,6 +532,7 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
                         {half && (
                           <select
                             value={g.rackSlot ?? 'left'}
+                            disabled={rack.locked && g.rackU != null}
                             aria-label={`Which half for ${label}`}
                             onChange={(e) => move({ rackSlot: e.target.value as RackSlot })}
                           >
@@ -401,9 +608,14 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
             </>
           )}
 
-          <h3>
-            Interconnects <span className="muted">({cables.length})</span>
-          </h3>
+          <div className="section-head">
+            <h3>
+              Interconnects <span className="muted">({cables.length})</span>
+            </h3>
+            <button onClick={() => setStarting({})} title="Patch two of this rack's ports together">
+              New patch…
+            </button>
+          </div>
 
           {cables.length === 0 ? (
             <p className="muted">No interconnects in this rack yet.</p>

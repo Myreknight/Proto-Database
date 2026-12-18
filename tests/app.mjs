@@ -28,6 +28,8 @@ export const stored = await load('stored')
 export const panels = await load('panels')
 export const racking = await load('racking')
 export const rackExport = await load('rackExport')
+export const rackPatch = await load('rackPatch')
+export const drawing = await load('drawing')
 
 // What saving to a file and opening it again leaves.
 export const copy = (value) => JSON.parse(JSON.stringify(value))

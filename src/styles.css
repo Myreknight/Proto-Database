@@ -3929,3 +3929,322 @@ button.add-person.add-role {
     padding: 5px 10px;
   }
 }
+
+/* Patching on a rack drawing */
+
+button.toggle.on,
+button.toggle.on:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.layout-head {
+  flex-wrap: wrap;
+}
+
+.layout-head .segmented {
+  margin-bottom: 0;
+}
+
+.zoom {
+  display: inline-flex;
+  gap: var(--space-4);
+}
+
+.patch-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--space-16);
+  align-items: start;
+}
+
+.patch-work .flow-scroll {
+  max-height: calc(100vh - 210px);
+  min-height: 320px;
+}
+
+.patch-work .rack-drawing {
+  margin: 0 auto;
+}
+
+@media (max-width: 960px) {
+  .patch-work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.patch-panel {
+  min-width: 0;
+}
+
+.patch-panel > p {
+  margin: var(--space-8) 0;
+}
+
+.patch-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.patch-head h3 {
+  margin: 0 0 var(--space-8);
+}
+
+.patch-loose,
+.patch-lines {
+  list-style: none;
+  margin: var(--space-4) 0 var(--space-12);
+  padding: 0;
+}
+
+.patch-loose li,
+.patch-lines li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--border);
+}
+
+.rack-drawing .rd-sliding {
+  stroke: var(--accent);
+  stroke-width: 0.12;
+}
+
+.rd-port-hit,
+.rd-cord-hit {
+  fill: transparent;
+  stroke: none;
+  cursor: crosshair;
+}
+
+.rd-cord-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 0.5;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.rd-port-dot {
+  fill: var(--surface);
+  stroke: var(--muted);
+  stroke-width: 0.06;
+  pointer-events: none;
+}
+
+.rd-port.used .rd-port-dot {
+  fill: var(--text);
+  stroke: var(--text);
+}
+
+.rd-port:hover .rd-port-dot,
+.rd-port.picked .rd-port-dot {
+  stroke: var(--accent);
+  stroke-width: 0.13;
+}
+
+.rd-port.rd-problem .rd-port-dot {
+  stroke: var(--danger);
+  stroke-width: 0.13;
+}
+
+.rd-cord-line,
+.rd-cord-edge {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 0.12;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+/* An edge the color of the drawing, so lines read apart where they cross. */
+.rd-cord-edge {
+  stroke: var(--surface);
+  stroke-width: 0.26;
+}
+
+.rd-cord-way {
+  fill: var(--text);
+  pointer-events: none;
+}
+
+.rd-cord {
+  cursor: pointer;
+}
+
+.rd-some .rd-cord:not(.picked) {
+  opacity: 0.35;
+}
+
+.rd-cord:hover .rd-cord-line,
+.rd-cord.near .rd-cord-line,
+.rd-cord.picked .rd-cord-line {
+  stroke-width: 0.16;
+}
+
+.rd-cord.picked .rd-cord-edge {
+  stroke: var(--accent);
+  stroke-width: 0.3;
+}
+
+.rd-cord.rd-out .rd-text {
+  pointer-events: auto;
+}
+
+.rd-new-line path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 0.16;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.rd-new-line circle {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 0.12;
+  pointer-events: none;
+}
+
+.rd-drawing-line,
+.rd-drawing-line * {
+  cursor: crosshair !important;
+}
+
+.rd-tip {
+  pointer-events: none;
+}
+
+.rd-tip rect {
+  fill: var(--text);
+}
+
+.rd-tip text {
+  fill: var(--surface);
+  font-weight: 600;
+}
+
+.rd-tip .rd-tip-more {
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+/* Its dialog */
+
+.patch-dialog {
+  width: 560px;
+}
+
+.pd-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-height: 0;
+  margin-bottom: var(--space-16);
+  overflow-y: auto;
+}
+
+.pd-ends {
+  position: relative;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.pd-end {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.pd-end input.pp-search {
+  margin: 0;
+}
+
+.pd-label {
+  color: var(--muted);
+}
+
+.pd-port {
+  text-align: left;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pd-swap {
+  justify-self: end;
+}
+
+.pd-body .pp-list {
+  flex: none;
+  max-height: 300px;
+  min-height: 0;
+  margin: 0;
+}
+
+.pd-option {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-12);
+  width: 100%;
+  border: none;
+  border-radius: 0;
+}
+
+.pd-option > span:last-child {
+  text-align: right;
+}
+
+.pp-search:focus ~ * .pd-option:first-child {
+  background: var(--accent-soft);
+}
+
+.pd-run,
+.pd-busy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-12);
+}
+
+.pd-busy p {
+  margin: 0;
+}
+
+.pd-likely {
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  overflow: hidden;
+  flex: none;
+}
+
+.pd-new {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 100px;
+  gap: var(--space-12);
+  margin: 0;
+  padding: var(--space-12);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.pd-new legend {
+  padding: 0 var(--space-4);
+  font-weight: 600;
+}
+
+.pd-new .field {
+  margin: 0;
+}
+
+.pd-name,
+.pd-color,
+.pd-link {
+  grid-column: 1 / -1;
+}

@@ -1,7 +1,9 @@
-import { useRef, useState, type PointerEvent } from 'react'
+import { useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { RACK_WIDTH_IN, type DragInfo, type Drawing, type DrawView } from '../drawing'
+import { usePatchLine, type Patching } from '../patchLine'
 import { INCHES_PER_U } from '../racking'
-import type { RackSide, RackSlot } from '../types'
+import type { FlowSpot, RackSide, RackSlot } from '../types'
+import { PatchLayer } from './PatchLayer'
 
 // Where a dragged unit would land: its bottom rack unit, rails and half.
 export interface RackSpot {
@@ -17,9 +19,13 @@ interface Props {
   // With these, units can be dragged to a new spot; checkDrop says what's wrong with one.
   onMove?: (gearId: string, spot: RackSpot) => void
   checkDrop?: (gearId: string, spot: RackSpot) => string | null
-  // Pixels per drawing unit, to draw at a fixed, readable size (scrolling if it's wide)
-  // instead of fitting the width.
-  scale?: number
+  // With this, a flow's boxes can be dragged: called as one moves, then once it's let go.
+  onArrange?: (gearId: string, spot: FlowSpot, done: boolean) => void
+  // With this, a drawing that shows ports can be patched on (see PatchLayer).
+  patching?: Patching
+  // Pixels per drawing unit, to draw at a readable size (scrolling if it's wide) instead of
+  // fitting the width; or the least and the most, to fit the width between them.
+  scale?: number | [least: number, most: number]
 }
 
 interface Drag {
@@ -34,20 +40,71 @@ interface Drag {
   view: DrawView | null
 }
 
+// A flow box being dragged: where it was grabbed.
+interface Slide {
+  gearId: string
+  dx: number
+  dy: number
+  startX: number
+  startY: number
+  at: FlowSpot | null
+}
+
+// Boxes line up on this, in drawing units.
+const GRID = 0.5
+const snap = (v: number) => Math.round(v / GRID) * GRID
+
 const U = INCHES_PER_U
 
 // A rack drawing on screen, themed with the app's colors. Clicking a unit opens it;
 // dragging one (when onMove is given) moves it, snapping to rack units, to the other
-// rails when dropped in the other view, and to whichever half for half-width gear.
-export function RackDrawing({ drawing, label, onOpenGear, onMove, checkDrop, scale }: Props) {
+// rails when dropped in the other view, and to whichever half for half-width gear. A flow's
+// boxes go wherever they're dragged (onArrange).
+export function RackDrawing({ drawing, label, onOpenGear, onMove, checkDrop, onArrange, patching, scale }: Props) {
   const svgRef = useRef<SVGSVGElement>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
+  const [slide, setSlide] = useState<Slide | null>(null)
+  const ports = useMemo(() => (patching ? (drawing.ports ?? []) : []), [patching, drawing.ports])
 
   const toDrawing = (e: { clientX: number; clientY: number }) => {
     const ctm = svgRef.current?.getScreenCTM()
     if (!ctm) return null
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse())
     return { x: p.x, y: p.y }
+  }
+
+  const patch = usePatchLine(svgRef, ports, patching)
+
+  const capture = (e: PointerEvent) => {
+    // Keeps the drag going if the pointer leaves the drawing; fine to go without.
+    try {
+      svgRef.current?.setPointerCapture(e.pointerId)
+    } catch {
+      // Not a capturable pointer.
+    }
+  }
+
+  const startSlide = (e: PointerEvent<SVGRectElement>, gearId: string, box: FlowSpot) => {
+    const pt = e.button === 0 && toDrawing(e)
+    if (!pt) return
+    capture(e)
+    setSlide({ gearId, dx: pt.x - box.x, dy: pt.y - box.y, startX: e.clientX, startY: e.clientY, at: null })
+  }
+
+  const moveSlide = (e: PointerEvent) => {
+    const pt = toDrawing(e)
+    if (!slide || !pt || (!slide.at && Math.hypot(e.clientX - slide.startX, e.clientY - slide.startY) <= 4)) return
+    const at = { x: Math.max(1, snap(pt.x - slide.dx)), y: Math.max(1, snap(pt.y - slide.dy)) }
+    if (at.x === slide.at?.x && at.y === slide.at.y) return
+    setSlide({ ...slide, at })
+    onArrange?.(slide.gearId, at, false)
+  }
+
+  const endSlide = () => {
+    if (!slide) return
+    if (slide.at) onArrange?.(slide.gearId, slide.at, true)
+    else onOpenGear?.(slide.gearId)
+    setSlide(null)
   }
 
   const viewAt = (x: number) => drawing.views.find((v) => x >= v.x - 0.5 && x <= v.x + RACK_WIDTH_IN + 0.5) ?? null
@@ -72,12 +129,7 @@ export function RackDrawing({ drawing, label, onOpenGear, onMove, checkDrop, sca
     if (!pt || !view) return
     const pointerU = view.rows - Math.floor((pt.y - view.top) / U)
     const grabRow = Math.max(0, Math.min(info.heightU - 1, info.bottom + info.heightU - 1 - pointerU))
-    // Keeps the drag going if the pointer leaves the drawing; fine to go without.
-    try {
-      svgRef.current?.setPointerCapture(e.pointerId)
-    } catch {
-      // Not a capturable pointer.
-    }
+    capture(e)
     setDrag({ gearId, info, grabRow, startX: e.clientX, startY: e.clientY, moved: false, spot: null, view: null })
   }
 
@@ -112,18 +164,37 @@ export function RackDrawing({ drawing, label, onOpenGear, onMove, checkDrop, sca
     }
   })()
 
+  // A drag that didn't move anything, as it's locked, shouldn't open it either.
+  const pressed = useRef({ x: 0, y: 0 })
+  const open = (e: MouseEvent, gearId: string) => {
+    if (Math.hypot(e.clientX - pressed.current.x, e.clientY - pressed.current.y) <= 4) onOpenGear?.(gearId)
+  }
+
   const clickable = !!onOpenGear || !!onMove
   return (
     <svg
       ref={svgRef}
-      className={['rack-drawing', onMove ? 'rd-draggable' : '', drag?.moved ? 'rd-dragging-on' : ''].filter(Boolean).join(' ')}
+      className={[
+        'rack-drawing',
+        onMove || onArrange || patching ? 'rd-draggable' : '',
+        drag?.moved || slide?.at ? 'rd-dragging-on' : '',
+        patch.line ? 'rd-drawing-line' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       viewBox={`0 0 ${drawing.width} ${drawing.height}`}
-      style={scale ? { width: drawing.width * scale, maxWidth: 'none', maxHeight: 'none' } : undefined}
+      style={scale ? { width: typeof scale === 'number' ? drawing.width * scale : `clamp(${drawing.width * scale[0]}px, 100%, ${drawing.width * scale[1]}px)`, maxWidth: 'none', maxHeight: 'none' } : undefined}
       role="img"
       aria-label={label}
-      onPointerMove={drag ? move : undefined}
-      onPointerUp={drag ? end : undefined}
-      onPointerCancel={drag ? () => setDrag(null) : undefined}
+      {...patch.handlers}
+      onPointerMove={drag ? move : slide ? moveSlide : patch.onMove}
+      onPointerUp={drag ? end : slide ? endSlide : patch.onUp}
+      onPointerCancel={() => {
+        setDrag(null)
+        if (slide?.at) endSlide()
+        else setSlide(null)
+        patch.cancel()
+      }}
     >
       {drawing.lines.map((l, i) => (
         <line
@@ -144,7 +215,8 @@ export function RackDrawing({ drawing, label, onOpenGear, onMove, checkDrop, sca
             `rd-${b.kind}`,
             b.problem ? 'rd-problem' : '',
             clickable ? 'rd-click' : '',
-            onMove && b.drag ? 'rd-grab' : '',
+            (onMove && b.drag) || (onArrange && b.kind === 'unit') ? 'rd-grab' : '',
+            slide?.at && slide.gearId === b.gearId ? 'rd-sliding' : '',
             drag?.moved && drag.gearId === b.gearId ? 'rd-lifted' : '',
           ]
             .filter(Boolean)
@@ -153,9 +225,15 @@ export function RackDrawing({ drawing, label, onOpenGear, onMove, checkDrop, sca
           y={b.y}
           width={b.w}
           height={b.h}
-          onPointerDown={onMove && b.drag ? (e) => start(e, b.gearId, b.drag!) : undefined}
+          onPointerDown={
+            onMove && b.drag
+              ? (e) => start(e, b.gearId, b.drag!)
+              : onArrange && b.kind === 'unit'
+                ? (e) => startSlide(e, b.gearId, b)
+                : (e) => (pressed.current = { x: e.clientX, y: e.clientY })
+          }
           // Units that can't be dragged (backs seen from the rear) still open on click.
-          onClick={onOpenGear && !(onMove && b.drag) ? () => onOpenGear(b.gearId) : undefined}
+          onClick={onOpenGear && !(onMove && b.drag) && !(onArrange && b.kind === 'unit') ? (e) => open(e, b.gearId) : undefined}
         >
           {b.problem && <title>{b.problem}</title>}
         </rect>
@@ -173,6 +251,7 @@ export function RackDrawing({ drawing, label, onOpenGear, onMove, checkDrop, sca
           {t.text}
         </text>
       ))}
+      {patching && <PatchLayer drawing={drawing} ports={ports} patching={patching} line={patch.line} hover={patch.hover} onGrab={patch.grab} />}
       {ghost && (
         <g className={ghost.problem ? 'rd-ghost bad' : 'rd-ghost'}>
           <rect x={ghost.x + 0.05} y={ghost.y + 0.04} width={ghost.w - 0.1} height={ghost.h - 0.08} />

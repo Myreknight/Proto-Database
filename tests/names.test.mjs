@@ -7,7 +7,7 @@ import { copy, gear, racking, show } from './app.mjs'
 const seeded = show.newShow()
 const T = (name) => seeded.cableTypes.find((t) => t.name === name).id
 const rail = gear.newGear({ id: 'sr', name: 'SR 1', rackId: 'rack', rackU: 1, steck: { ru: 2, generic: [[], [], [], []] } })
-const base = { ...seeded, racks: [{ id: 'rack', name: 'Amp Rack', location: '', size: 10, notes: '' }], gear: [rail] }
+const base = { ...show.addRack(seeded, { id: 'rack', name: 'Amp Rack', size: 10 }).show, gear: [rail] }
 const cableOf = (id, name, more) => show.newCable(seeded, { id, name, typeId: T('NL4'), ...more })
 const inside = (id, name, at = 'SR 1 · 3') => cableOf(id, name, { deployment: 'interconnect', rackId: 'rack', steckB: true, steckBAt: at })
 const outside = (id, name, at = 'SR 1 · 3') => cableOf(id, name, { deployment: 'bundled', steckA: true, steckAAt: at })
