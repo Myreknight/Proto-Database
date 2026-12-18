@@ -1,0 +1,21 @@
+/*! Inter, Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter), and
+    JetBrains Mono, Copyright 2020 The JetBrains Mono Project Authors
+    (https://github.com/JetBrains/JetBrainsMono). Both under the SIL Open Font License 1.1:
+    https://openfontlicense.org */
+
+/* Built into the page, so they work offline and without being installed. Only Winamp soft
+   uses them. Latin only: other letters fall back to the computer's own fonts. */
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-weight: 100 900;
+  font-display: block;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono Variable';
+  font-weight: 100 800;
+  font-display: block;
+  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+}

@@ -324,7 +324,7 @@ export function GearView({ show, patches, update, selectedId, onSelect, onOpenCa
                           <strong>{group.title}</strong>
                           <span className="muted">
                             {' · '}
-                            {plural(pieces, 'piece')}
+                            <span className="tally">{plural(pieces, 'piece')}</span>
                             {rack?.location && ` · ${rack.location}`}
                           </span>
                         </td>

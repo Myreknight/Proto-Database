@@ -21,10 +21,11 @@ import {
 } from '../sorting'
 import { isTrunkRun, tailAt } from '../tails'
 import { found, plural } from '../text'
-import type { Bundle, Rack, Show } from '../types'
+import type { Bundle, Cable, Rack, Show } from '../types'
 import { useViewSetting } from '../viewSettings'
 import { CableEditor } from './CableEditor'
 import { Search } from './Fields'
+import { FoldMark } from './Fold'
 import { SortHeaders, type SortColumn } from './SortHeaders'
 
 interface Props {
@@ -44,7 +45,12 @@ type SortKey = 'name' | 'type' | 'tails' | 'deployment' | 'bundle' | 'from' | 't
 interface ViewState {
   sort: SortState<SortKey>
   grouped: boolean
+  // The groups folded away under their headings, by key (see buildGroups).
+  folded: string[]
 }
+
+// What isn't in a bundle or a rack.
+const REST = 'rest'
 
 const COLUMNS: SortColumn<SortKey>[] = [
   { key: 'name', label: 'Name' },
@@ -60,11 +66,34 @@ const COLUMNS: SortColumn<SortKey>[] = [
 
 const VIEW_KEY = 'proto-database:cable-view'
 
+// A cell on one line, cut off with "…" when it doesn't fit; pointing at it shows the rest.
+function Clip({ text }: { text: string }) {
+  return text ? <td title={text}>{text}</td> : <td className="muted">—</td>
+}
+
+// With extensions, the whole length comes first, so it isn't what gets cut off.
+function lengthText(cable: Cable): string {
+  const total = cable.segments.length > 1 ? totalLength(cable) : null
+  return total == null ? describeLength(cable) : `${total}' (${cable.segments.map((g) => g.length).join(' + ')})`
+}
+
 export function CablesView({ show, update, selectedId, onSelect, onOpenBundle, onOpenRack, onOpenGear, onOpenTails, patches }: Props) {
   const [query, setQuery] = useState('')
-  const [view, setView] = useViewSetting<ViewState>(VIEW_KEY, { sort: null, grouped: true })
+  const [view, setView] = useViewSetting<ViewState>(VIEW_KEY, { sort: null, grouped: true, folded: [] })
   const selected = show.cables.find((c) => c.id === selectedId) ?? null
 
+  const setFolded = (key: string, fold: boolean) =>
+    setView((v) => ({ ...v, folded: fold ? [...v.folded, key] : v.folded.filter((k) => k !== key) }))
+
+  // Opening a cable from anywhere, or moving it to another group, opens the group it's in.
+  // You can still fold that group afterwards.
+  const selectedIn = selected && (bundleById(show, selected.bundleId)?.id ?? cableRack(show, selected)?.id ?? REST)
+  const shownAt = selected && `${selected.id} ${selectedIn}`
+  const [lastShownAt, setLastShownAt] = useState<string | null>(null)
+  if (shownAt !== lastShownAt) {
+    setLastShownAt(shownAt)
+    if (selectedIn && view.folded.includes(selectedIn)) setFolded(selectedIn, false)
+  }
 
   const rows = useMemo(() => {
     return show.cables
@@ -81,9 +110,7 @@ export function CablesView({ show, update, selectedId, onSelect, onOpenBundle, o
           bundle: bundleById(show, cable.bundleId),
           rack: cableRack(show, cable),
           path: linkedCables(show, cable),
-          tailA,
-          tailB,
-          tailsText: isTrunkRun(show, cable) ? `${tailA?.name ?? '—'} / ${tailB?.name ?? '—'}` : '',
+          tailsText: isTrunkRun(show, cable) && (tailA || tailB) ? `${tailA?.name ?? '—'} / ${tailB?.name ?? '—'}` : '',
         }
       })
       .filter(({ cable, type, tails, bundle, rack }) =>
@@ -154,13 +181,15 @@ export function CablesView({ show, update, selectedId, onSelect, onOpenBundle, o
       })),
     ]
     const rest = rows.filter((r) => !r.bundle && !r.rack)
-    if (rest.length) list.push({ key: 'rest', bundle: null, rack: null, rows: sortRows(rest) })
+    if (rest.length) list.push({ key: REST, bundle: null, rack: null, rows: sortRows(rest) })
     return list
   }
   const groups = buildGroups()
 
   // Group rows only help once at least one bundle or rack is in use.
   const showGroupRows = view.grouped && groups.some((g) => g.bundle || g.rack)
+  // A search shows what it finds, folded or not.
+  const searching = query.trim() !== ''
 
   const toggleSort = (key: SortKey) => setView((v) => ({ ...v, sort: nextSort(v.sort, key) }))
 
@@ -198,7 +227,7 @@ export function CablesView({ show, update, selectedId, onSelect, onOpenBundle, o
           </div>
         ) : (
           <div className="table-wrap">
-            <table className="grid">
+            <table className="grid one-line">
               <thead>
                 <SortHeaders columns={COLUMNS} sort={view.sort} onSort={toggleSort} />
               </thead>
@@ -206,6 +235,12 @@ export function CablesView({ show, update, selectedId, onSelect, onOpenBundle, o
                 const flagged = groupRows.filter((r) => bundleLengthMismatch(show, r.cable)).length
                 const open = bundle ? () => onOpenBundle(bundle.id) : rack ? () => onOpenRack(rack.id) : undefined
                 const count = groupRows.length
+                const name = bundle
+                  ? bundle.name || 'Unnamed bundle'
+                  : rack
+                    ? `Rack · ${rack.name || 'Unnamed rack'}`
+                    : 'Not in a bundle or rack'
+                const folded = showGroupRows && !searching && view.folded.includes(key)
                 return (
                   <tbody key={key}>
                     {showGroupRows && (
@@ -215,16 +250,24 @@ export function CablesView({ show, update, selectedId, onSelect, onOpenBundle, o
                         title={bundle ? 'Open bundle' : rack ? 'Open rack' : undefined}
                       >
                         <td colSpan={COLUMNS.length}>
-                          <strong>
-                            {bundle
-                              ? bundle.name || 'Unnamed bundle'
-                              : rack
-                                ? `Rack · ${rack.name || 'Unnamed rack'}`
-                                : 'Not in a bundle or rack'}
-                          </strong>
+                          <button
+                            className="icon group-fold"
+                            aria-expanded={!folded}
+                            aria-label={`Cables in ${name}`}
+                            title={searching ? 'Groups stay open while you search' : folded ? 'Show these cables' : 'Fold these cables away'}
+                            disabled={searching}
+                            onClick={(e) => {
+                              // The rest of the row opens the bundle or rack.
+                              e.stopPropagation()
+                              setFolded(key, !folded)
+                            }}
+                          >
+                            <FoldMark open={!folded} />
+                          </button>
+                          <strong>{name}</strong>
                           <span className="muted">
                             {' · '}
-                            {plural(count, rack ? 'interconnect' : 'cable')}
+                            <span className="tally">{plural(count, rack ? 'interconnect' : 'cable')}</span>
                             {bundle?.length != null && ` · ${bundle.length}'`}
                             {bundle && (bundle.from || bundle.to) && ` · ${[bundle.from, bundle.to].filter(Boolean).join(' → ')}`}
                             {rack?.location && ` · ${rack.location}`}
@@ -233,7 +276,7 @@ export function CablesView({ show, update, selectedId, onSelect, onOpenBundle, o
                         </td>
                       </tr>
                     )}
-                    {groupRows.map(({ cable, type, tails, named, bundle: cableBundle, rack: cableRackRow, path, tailA, tailB, tailsText }) => {
+                    {!folded && groupRows.map(({ cable, type, tails, named, bundle: cableBundle, rack: cableRackRow, path, tailsText }) => {
                       const mismatch = bundleLengthMismatch(show, cable)
                       return (
                         <tr
@@ -241,7 +284,7 @@ export function CablesView({ show, update, selectedId, onSelect, onOpenBundle, o
                           className={cable.id === selectedId ? 'selected' : undefined}
                           onClick={() => onSelect(cable.id)}
                         >
-                          <td className="strong nowrap">
+                          <td className="strong" title={cable.name || undefined}>
                             {cable.color && <span className="dot" style={{ background: cable.color }} />}
                             {cable.name || <span className="muted">Unnamed</span>}
                             {path.length > 0 && (
@@ -253,27 +296,22 @@ export function CablesView({ show, update, selectedId, onSelect, onOpenBundle, o
                               </span>
                             )}
                           </td>
-                          <td className="nowrap">{type?.name ?? <span className="warn">Missing type</span>}</td>
-                          <td
-                            className="muted clip"
-                            title={tailsText ? `${tailA?.name ?? 'None'} / ${tailB?.name ?? 'None'}` : undefined}
-                          >
-                            {tailsText}
-                          </td>
+                          {type ? <Clip text={type.name} /> : <td className="warn">Missing type</td>}
+                          <Clip text={tailsText} />
                           <td>
                             <span className={`pill ${cable.deployment}`}>{cable.deployment}</span>
                           </td>
-                          <td>{cableBundle?.name ?? cableRackRow?.name ?? ''}</td>
-                          <td>{cable.from}</td>
-                          <td>{cable.to}</td>
+                          <Clip text={cableBundle?.name ?? cableRackRow?.name ?? ''} />
+                          <Clip text={cable.from} />
+                          <Clip text={cable.to} />
                           <td
-                            className={mismatch ? 'nowrap warn' : 'nowrap'}
-                            title={mismatch ? `Bundle ${mismatch.name} is ${mismatch.length}'` : undefined}
+                            className={mismatch ? 'warn' : undefined}
+                            title={mismatch ? `Bundle ${mismatch.name} is ${mismatch.length}'` : lengthText(cable) || undefined}
                           >
                             {mismatch && '⚠ '}
-                            {describeLength(cable)}
+                            {lengthText(cable)}
                           </td>
-                          <td className="num muted">
+                          <td className="num muted tally">
                             {named}/{tails.length}
                           </td>
                         </tr>
@@ -283,7 +321,17 @@ export function CablesView({ show, update, selectedId, onSelect, onOpenBundle, o
                 )
               })}
             </table>
-            {rows.length === 0 && <p className="muted pad">No cables match “{query}”.</p>}
+            {rows.length === 0 ? (
+              <p className="muted pad">No cables match “{query}”.</p>
+            ) : (
+              <p className="table-count">
+                <strong>
+                  {rows.length < show.cables.length ? `${rows.length} of ` : ''}
+                  {plural(show.cables.length, 'cable')}
+                </strong>
+                {showGroupRows && ` / ${plural(groups.length, 'group')}`}
+              </p>
+            )}
           </div>
         )}
       </section>
