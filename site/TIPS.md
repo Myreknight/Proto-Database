@@ -33,10 +33,12 @@ In Notes, Enter starts a new line.
 
 | Key | Does |
 | --- | --- |
-| Enter on a Steck box | Ticks it and jumps to its rail and slot |
+| Enter on a Steck box | Ticks it and jumps to its rail and slot (Tab passes it by) |
+| Enter on a heading under More details | Opens it and goes to its first field |
+| ↑ / ↓ on a heading | The heading above / below |
 | Arrow keys on the colors | Pick a color (the colors are one Tab stop) |
 
-A cable from start to finish: **N**, type the name, **Enter**, start typing the cable type's name to pick it, **Enter**, and keep going. When you're done, **Esc**, then **N** for the next one.
+A cable from start to finish: **N**, type the name, **Enter**, start typing the cable type's name to pick it, **Enter**, and keep going. Enter passes over anything folded under **More details**, and what you open stays open from cable to cable. So leave **Channels** open, and Enter goes from the last field straight to channel 1. When you're done, **Esc**, then **N** for the next one.
 
 **Channels table** (works like a spreadsheet column)
 
@@ -113,6 +115,7 @@ A tail is a fan, box or panel that goes on a cable's end.
 
 ## Bundles and linked cables
 
+- **Fold a group away** on the Cables tab with the arrow beside its name; clicking the name still opens the bundle or rack. Folded groups stay folded, in this browser, until you open them, search, or open a cable that's in one.
 - **Flag one end** of each cable in a bundle so all the same ends land together. A cable flagged at the opposite end gets a warning.
 - **Create extension** copies every cable in a bundle at a length you choose.
 - **A bundle's extensions are listed under it**, one row each. Change **Ext 1**'s length and every cable in it changes. **Add to the other N** extends cables added after the extension was made. **×** removes the extension from the whole bundle, checklist ticks and all (it asks first).
@@ -138,7 +141,7 @@ Everything prints from the **Print** tab: Cable List, Labels, Checklists, Bundle
 
 ## Just for fun
 
-**⚡** in the top bar switches to a Winamp skin. A tiny mushroom hidden in the bottom-right corner switches to an 8-bit one. Both change the look only.
+**⚡** in the top bar switches to a Winamp skin; click it again for the same skin in softer colors, and once more for the classic look. A tiny mushroom hidden in the bottom-right corner switches to an 8-bit one. Both change the look only.
 
 **Now Playing (Mac only, optional).** The Winamp skin can scroll what's playing in Spotify or Apple Music, or in a YouTube, Twitch or SoundCloud tab. Without it, the skin scrolls the show's info. It needs a tiny helper, installed from the [source repo](https://github.com/Myreknight/Proto-Database) with `zsh helper/install.sh`. The helper only runs when the page asks, never opens any apps, and nothing leaves your Mac.
 

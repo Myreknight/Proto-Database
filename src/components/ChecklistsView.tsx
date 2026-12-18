@@ -157,7 +157,7 @@ export function ChecklistsView({ show, update, onOpenPrint }: { show: Show; upda
                       <strong>{g.title}</strong>
                       <span className="muted">
                         {' · '}
-                        {plural(g.items.length, 'item')}
+                        <span className="tally">{plural(g.items.length, 'item')}</span>
                         {g.bundle?.length != null && ` · ${g.bundle.length}'`}
                       </span>
                     </td>

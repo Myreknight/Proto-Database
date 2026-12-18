@@ -10,13 +10,14 @@ import { PrintView } from './components/PrintView'
 import { NetworkView } from './components/NetworkView'
 import { RacksView } from './components/RacksView'
 import { ShowSetupView } from './components/ShowSetupView'
+import { StatusBar } from './components/StatusBar'
 import { Suggestions } from './components/Suggestions'
 import { TailsView } from './components/TailsView'
 import { UnreadableDialog } from './components/UnreadableDialog'
 import { MushroomIcon, PixelHud } from './components/PixelDecor'
 import { AmpDisplay, AmpTitleBar } from './components/WinampDecor'
 import { downloadText, pickTextFile, safeFilename } from './files'
-import { patchReport } from './gear'
+import { gearLabel, patchReport } from './gear'
 import { switchesOf } from './network'
 import { pickSwitchLabel } from './switchLabels'
 import { isTyping } from './keyboard'
@@ -39,10 +40,20 @@ export type Update = (fn: (show: Show) => Show) => void
 
 type Tab = 'setup' | 'cables' | 'bundles' | 'racks' | 'gear' | 'network' | 'checks' | 'print' | 'types' | 'tails'
 
-// The skins are a per-viewer joke, so they live in browser storage, not the show. ⚡ flips
-// Winamp; the mushroom tucked in the bottom-right corner flips 8-bit.
+// The skins are a per-viewer joke, so they live in browser storage, not the show. ⚡ goes
+// classic → Winamp → Winamp with softer colors → classic; the mushroom tucked in the
+// bottom-right corner flips 8-bit.
 const SKIN_KEY = 'proto-database:skin'
-type Skin = 'default' | 'winamp' | 'pixel'
+type Skin = 'default' | 'winamp' | 'winamp-soft' | 'pixel'
+const SKINS: Skin[] = ['default', 'winamp', 'winamp-soft', 'pixel']
+
+// What ⚡ does next, from each skin.
+const NEXT_AMP: Record<Skin, { skin: Skin; title: string }> = {
+  default: { skin: 'winamp', title: 'Winamp skin (looks only, nothing else changes)' },
+  pixel: { skin: 'winamp', title: 'Winamp skin (looks only, nothing else changes)' },
+  winamp: { skin: 'winamp-soft', title: 'Winamp with softer colors' },
+  'winamp-soft': { skin: 'default', title: 'Back to the classic skin' },
+}
 
 // The alpha banner, until it's been read in this browser.
 const ALPHA_KEY = 'proto-database:alpha-read'
@@ -58,7 +69,7 @@ function alphaRead(): boolean {
 function loadSkin(): Skin {
   try {
     const skin = localStorage.getItem(SKIN_KEY)
-    return skin === 'winamp' || skin === 'pixel' ? skin : 'default'
+    return SKINS.find((s) => s === skin) ?? 'default'
   } catch {
     return 'default'
   }
@@ -84,17 +95,22 @@ export default function App() {
   const [alphaBanner, setAlphaBanner] = useState(() => !alphaRead())
   const [kept, setKept] = useState(true)
   const [printDoc, setPrintDoc] = useState<PrintDoc>(loadPrintDoc)
-  const winamp = skin === 'winamp'
+  // The softer one builds on it: its own colors, fonts and sizes.
+  const soft = skin === 'winamp-soft'
+  const winamp = skin === 'winamp' || soft
   const pixel = skin === 'pixel'
 
   useEffect(() => {
-    document.documentElement.dataset.skin = skin
+    const root = document.documentElement
+    root.dataset.skin = winamp ? 'winamp' : skin
+    if (soft) root.dataset.tone = 'soft'
+    else delete root.dataset.tone
     try {
       localStorage.setItem(SKIN_KEY, skin)
     } catch {
       // Storage blocked: the skin just won't be remembered.
     }
-  }, [skin])
+  }, [skin, winamp, soft])
 
   // Kept in this browser as you work, but not over a show that couldn't be read; `kept` is
   // false when it couldn't be.
@@ -319,29 +335,56 @@ export default function App() {
     { id: 'tails', label: 'Tails', count: tailsIn(show).length },
   ]
 
+  // What's open on this tab, for the bar along the bottom.
+  const selectedName = (): string | null => {
+    const named = (list: { id: string; name: string }[], id: string | null, what: string) => {
+      const item = list.find((x) => x.id === id)
+      return item ? item.name.trim() || `Unnamed ${what}` : null
+    }
+    if (tab === 'cables') return named(show.cables, selectedCableId, 'cable')
+    if (tab === 'bundles') return named(show.bundles, selectedBundleId, 'bundle')
+    if (tab === 'racks') return named(show.racks, selectedRackId, 'rack')
+    const unit = show.gear.find((g) => g.id === (tab === 'gear' ? selectedGearId : tab === 'network' ? selectedSwitchId : null))
+    return unit ? gearLabel(unit) : null
+  }
+
   return (
     <div className="app">
       {winamp && <AmpTitleBar />}
       {pixel && <PixelHud show={show} tab={tab} />}
       <header className="topbar">
         <div className="brand">
-          Proto Database <span className="version">v{__APP_VERSION__}</span>
+          <span>Proto Database</span>
           <button className="alpha-tag" onClick={() => setHelp('alpha')} title="Known bug: inactivity can delete your show. How to save, load and share">
             Alpha
           </button>
+          {soft && <span className="tagline">Theatre sound / cable inventory</span>}
         </div>
         {show.info.logo && (
           <button className="topbar-logo" onClick={() => setTab('setup')} title="Show setup">
             <img src={show.info.logo} alt={`${show.name} logo`} />
           </button>
         )}
-        <input
-          className="show-name"
-          aria-label="Show name"
-          value={show.name}
-          onChange={(e) => update((s) => ({ ...s, name: e.target.value }))}
-        />
-        {(winamp || pixel) && <AmpDisplay show={show} />}
+        <label className="bar-field">
+          <span>Show</span>
+          <input
+            className="show-name"
+            aria-label="Show name"
+            value={show.name}
+            onChange={(e) => update((s) => ({ ...s, name: e.target.value }))}
+          />
+        </label>
+        {/* Where the other two have their display. */}
+        {soft && (
+          <label className="bar-field">
+            <span>Venue</span>
+            <input
+              value={show.info.venue}
+              onChange={(e) => update((s) => ({ ...s, info: { ...s.info, venue: e.target.value } }))}
+            />
+          </label>
+        )}
+        {((winamp && !soft) || pixel) && <AmpDisplay show={show} />}
         <div className="file-actions">
           <button
             className="icon-btn"
@@ -365,8 +408,8 @@ export default function App() {
             className="skin-toggle"
             aria-pressed={winamp}
             aria-label="Winamp skin"
-            title={winamp ? 'Back to the classic skin' : 'Winamp skin (looks only, nothing else changes)'}
-            onClick={() => setSkin((s) => (s === 'winamp' ? 'default' : 'winamp'))}
+            title={NEXT_AMP[skin].title}
+            onClick={() => setSkin((s) => NEXT_AMP[s].skin)}
           >
             ⚡
           </button>
@@ -529,16 +572,18 @@ export default function App() {
       {help && <HelpDialog key={help} show={help} onClose={() => setHelp(null)} />}
       {unreadable !== null && <UnreadableDialog onSave={saveShow} onOpen={openShow} onNew={startNewShow} />}
 
-      {/* The 8-bit skin's switch: a mushroom, tucked away in the corner. */}
-      <button
-        className="mushroom-toggle"
-        aria-pressed={pixel}
-        aria-label="8-bit skin"
-        title={pixel ? 'Back to the classic skin' : '8-bit skin (looks only, nothing else changes)'}
-        onClick={() => setSkin((s) => (s === 'pixel' ? 'default' : 'pixel'))}
-      >
-        <MushroomIcon />
-      </button>
+      <StatusBar selected={selectedName()} showName={show.name}>
+        {/* The 8-bit skin's switch: a mushroom, tucked away in the corner. */}
+        <button
+          className="mushroom-toggle"
+          aria-pressed={pixel}
+          aria-label="8-bit skin"
+          title={pixel ? 'Back to the classic skin' : '8-bit skin (looks only, nothing else changes)'}
+          onClick={() => setSkin((s) => (s === 'pixel' ? 'default' : 'pixel'))}
+        >
+          <MushroomIcon />
+        </button>
+      </StatusBar>
     </div>
   )
 }

@@ -34,6 +34,8 @@ import { farEnd } from '../patching'
 import { continueSeries, textSeries } from '../ports'
 import { setPanelRack, setTail } from '../racking'
 import { channelText, connectorsAt, runTypes, tailAt, tailsFor, tailSummary, takesTails, type End } from '../tails'
+import { useViewSetting } from '../viewSettings'
+import { Fold } from './Fold'
 import { ExtensionDialog, PromptDialog } from './PromptDialog'
 import { RackSelect } from './RackSelect'
 
@@ -48,8 +50,14 @@ interface Props {
   patches: PatchReport
 }
 
+// Which of More details are open. They stay that way from cable to cable.
+const FOLDS_KEY = 'proto-database:cable-folds'
+const FOLDS = { color: false, linked: false, extensions: false, channels: false, notes: false }
+
 export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear, onOpenTails, patches }: Props) {
   const [extending, setExtending] = useState(false)
+  const [folds, setFolds] = useViewSetting(FOLDS_KEY, FOLDS)
+  const fold = (key: keyof typeof FOLDS) => ({ open: folds[key], onToggle: () => setFolds((f) => ({ ...f, [key]: !f[key] })) })
   // Naming a rack: the interconnect's, or the one an end's panel is in.
   const [askingRack, setAskingRack] = useState<'cable' | End | null>(null)
   // Spreadsheet-style range in one channel column: anchor is where it started, focus where it ends.
@@ -126,6 +134,9 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
     })
 
   const mismatch = bundleLengthMismatch(show, cable)
+
+  // Its own length goes with the details; pieces added to it are under Length extensions.
+  const [main, ...extensions] = cable.segments
 
   const setSegmentLength = (segmentId: string, value: string) =>
     patch((c) => ({
@@ -351,6 +362,9 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
     )
   }
 
+  // Counted on the Channels heading, so they show while it's folded.
+  const patchIssues = tails.filter((_, i) => pointAt(`patchA-${i}`)?.issue || pointAt(`patchB-${i}`)?.issue).length
+
   const remove = () => {
     if (!confirm(`Delete ${cable.name || 'this cable'}?`)) return
     update((s) => ({ ...s, cables: s.cables.filter((c) => c.id !== cable.id) }))
@@ -411,13 +425,17 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
   return (
     <aside className="editor">
       <div className="editor-head">
-        <h2>{cable.name || 'Unnamed cable'}</h2>
+        <div>
+          <span className="kicker">Cable editor</span>
+          <h2>{cable.name || 'Unnamed cable'}</h2>
+        </div>
         <button className="icon" onClick={onClose} aria-label="Close editor">
           ×
         </button>
       </div>
 
       <div className="editor-body" onKeyDown={fieldKeys}>
+        <h3>Cable details</h3>
         <label className="field">
           <span>Cable name</span>
           <input
@@ -456,6 +474,95 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
             </small>
           )}
         </label>
+
+        <div className="run-row">
+          <label className="field">
+            <span>Deployment</span>
+            <select value={cable.deployment} onChange={(e) => setDeployment(e.target.value as Deployment)}>
+              {DEPLOYMENTS.map((d) => (
+                <option key={d} value={d}>
+                  {d[0].toUpperCase() + d.slice(1)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>From (End A)</span>
+            <input
+              list="cable-ends"
+              className={pointClass(pointAt('from')) || undefined}
+              value={cable.from}
+              title={cable.from || undefined}
+              placeholder="e.g. Amp Room"
+              onChange={(e) => patch((c) => ({ ...c, from: e.target.value }))}
+            />
+            {endGear('from')}
+          </label>
+          <label className="field">
+            <span>To (End B)</span>
+            <input
+              list="cable-ends"
+              className={pointClass(pointAt('to')) || undefined}
+              value={cable.to}
+              title={cable.to || undefined}
+              placeholder="e.g. Box Boom HL"
+              onChange={(e) => patch((c) => ({ ...c, to: e.target.value }))}
+            />
+            {endGear('to')}
+          </label>
+          {(['A', 'B'] as const).map((end) => {
+            const key = end === 'A' ? 'steckA' : 'steckB'
+            const atKey = end === 'A' ? 'steckAAt' : 'steckBAt'
+            const point = pointAt(`steck${end}`)
+            const steckRack = point ? rackById(show, point.gear.rackId) : undefined
+            return (
+              <div key={end} className={`steck-end end-${end}`}>
+                <label className="check inline small" title="This end mounts in a steck; prints a steck label">
+                  <input
+                    type="checkbox"
+                    aria-label={`Steck, End ${end}`}
+                    checked={cable[key]}
+                    onChange={(e) => {
+                      const on = e.target.checked
+                      patch((c) => ({ ...c, [key]: on }))
+                      // Checking it opens the rail-and-slot field; go straight there.
+                      if (on) focusSteck.current = end
+                    }}
+                  />
+                  <span>Steck</span>
+                </label>
+                {cable[key] && (
+                  <>
+                    <input
+                      // A tail fills a whole slot; an interconnect takes its inside, any
+                      // other cable its outside.
+                      list={
+                        steckMount(show, cable, end).tail
+                          ? 'steck-slots'
+                          : cable.deployment === 'interconnect'
+                            ? 'steck-slots-inside'
+                            : 'steck-slots-outside'
+                      }
+                      className={pointClass(point) || undefined}
+                      title={pointTitle(point) ?? 'Rail and quarter'}
+                      value={cable[atKey]}
+                      placeholder="e.g. SR 1 · 3"
+                      aria-label={`Steck rail and slot for End ${end}`}
+                      onChange={(e) => patch((c) => ({ ...c, [atKey]: e.target.value }))}
+                    />
+                    {point && (
+                      <button type="button" className="gear-link" onClick={() => onOpenGear(point.gear.id)} title={openTitle(point)}>
+                        {linkedTo(point)}
+                        {steckRack && <span className="muted"> · {steckRack.name || 'Unnamed rack'}</span>}
+                      </button>
+                    )}
+                    {point?.issue && <span className="flag small port-flag">⚠ {point.issue}</span>}
+                  </>
+                )}
+              </div>
+            )
+          })}
+        </div>
 
         {takesTails(show, cable) && (
           <>
@@ -519,16 +626,20 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
           </>
         )}
 
-        <div className="row2">
+        <div className="length-row">
           <label className="field">
-            <span>Deployment</span>
-            <select value={cable.deployment} onChange={(e) => setDeployment(e.target.value as Deployment)}>
-              {DEPLOYMENTS.map((d) => (
-                <option key={d} value={d}>
-                  {d[0].toUpperCase() + d.slice(1)}
-                </option>
-              ))}
-            </select>
+            <span>Length</span>
+            <div className="with-unit">
+              <input
+                type="number"
+                min="0"
+                step="any"
+                list={lengthListId}
+                value={main?.length ?? ''}
+                onChange={(e) => main && setSegmentLength(main.id, e.target.value)}
+              />
+              <span className="muted">ft</span>
+            </div>
           </label>
           {cable.deployment === 'interconnect' && (
             <label className="field">
@@ -556,291 +667,238 @@ export function CableEditor({ show, cable, update, onClose, onSelect, onOpenGear
             </label>
           )}
         </div>
-
-        <div className="field">
-          <span>Color code{cable.color ? ` · ${colorName(cable.color)}` : ''}</span>
-          {/* One tab stop: arrow keys pick a color, like radio buttons. */}
-          <div className="swatches" role="radiogroup" aria-label="Color code" onKeyDown={swatchKeys}>
-            <button
-              className={cable.color ? 'swatch none' : 'swatch none active'}
-              title="No color"
-              aria-label="No color"
-              role="radio"
-              aria-checked={!cable.color}
-              tabIndex={swatchIndex === 0 ? 0 : -1}
-              data-swatch={0}
-              onClick={() => setColor(null)}
-            />
-            {CABLE_COLORS.map((col, i) => (
-              <button
-                key={col.hex}
-                className={cable.color?.toLowerCase() === col.hex ? 'swatch active' : 'swatch'}
-                style={{ background: col.hex }}
-                title={col.name}
-                aria-label={col.name}
-                role="radio"
-                aria-checked={cable.color?.toLowerCase() === col.hex}
-                tabIndex={swatchIndex === i + 1 ? 0 : -1}
-                data-swatch={i + 1}
-                onClick={() => setColor(col.hex)}
-              />
-            ))}
-            <label className="swatch custom" title="Custom color">
-              <input
-                type="color"
-                tabIndex={-1}
-                aria-label="Custom color"
-                value={cable.color ?? '#cccccc'}
-                onChange={(e) => setColor(e.target.value)}
-              />
-            </label>
-          </div>
-        </div>
-
-        <div className="row2">
-          <label className="field">
-            <span>From (End A)</span>
-            <input
-              list="cable-ends"
-              className={pointClass(pointAt('from')) || undefined}
-              value={cable.from}
-              placeholder="e.g. Amp Room"
-              onChange={(e) => patch((c) => ({ ...c, from: e.target.value }))}
-            />
-            {endGear('from')}
-          </label>
-          <label className="field">
-            <span>To (End B)</span>
-            <input
-              list="cable-ends"
-              className={pointClass(pointAt('to')) || undefined}
-              value={cable.to}
-              placeholder="e.g. Box Boom HL"
-              onChange={(e) => patch((c) => ({ ...c, to: e.target.value }))}
-            />
-            {endGear('to')}
-          </label>
-        </div>
-
-        <div className="row2 steck-row">
-          {(['A', 'B'] as const).map((end) => {
-            const key = end === 'A' ? 'steckA' : 'steckB'
-            const atKey = end === 'A' ? 'steckAAt' : 'steckBAt'
-            const point = pointAt(`steck${end}`)
-            const steckRack = point ? rackById(show, point.gear.rackId) : undefined
-            return (
-              <div key={end} className="steck-end">
-                <label className="check inline small" title="This end mounts in a steck; prints a steck label">
-                  <input
-                    type="checkbox"
-                    checked={cable[key]}
-                    onChange={(e) => {
-                      const on = e.target.checked
-                      patch((c) => ({ ...c, [key]: on }))
-                      // Checking it opens the rail-and-slot field; go straight there.
-                      if (on) focusSteck.current = end
-                    }}
-                  />
-                  <span className="clip-label">{endLabel(`Steck · End ${end}`, end)}</span>
-                </label>
-                {cable[key] && (
-                  <>
-                    <input
-                      // A tail fills a whole slot; an interconnect takes its inside, any
-                      // other cable its outside.
-                      list={
-                        steckMount(show, cable, end).tail
-                          ? 'steck-slots'
-                          : cable.deployment === 'interconnect'
-                            ? 'steck-slots-inside'
-                            : 'steck-slots-outside'
-                      }
-                      className={pointClass(point) || undefined}
-                      title={pointTitle(point)}
-                      value={cable[atKey]}
-                      placeholder="Rail and quarter, e.g. SR 1 · 3"
-                      aria-label={`Steck rail and slot for End ${end}`}
-                      onChange={(e) => patch((c) => ({ ...c, [atKey]: e.target.value }))}
-                    />
-                    {point && (
-                      <button type="button" className="gear-link" onClick={() => onOpenGear(point.gear.id)} title={openTitle(point)}>
-                        {linkedTo(point)}
-                        {steckRack && <span className="muted"> · {steckRack.name || 'Unnamed rack'}</span>}
-                      </button>
-                    )}
-                    {point?.issue && <span className="flag small port-flag">⚠ {point.issue}</span>}
-                  </>
-                )}
-              </div>
-            )
-          })}
-        </div>
-
-        <h3>
-          🔗 Linked cables{path.length > 0 && <span className="muted"> ({path.length})</span>}
-        </h3>
-        {path.length > 0 ? (
-          <>
-            <p className="muted small">
-              {sameNames
-                ? 'One signal path. Cables in it share a name, a color, and channel names when they have as many channels.'
-                : "One signal path. Cables join with this cable's name and color; names can be changed, and the color stays shared."}
-            </p>
-            <ol className="link-path">
-              {path.map((c, i) => (
-                <li key={c.id} className={c.id === cable.id ? 'current' : undefined}>
-                  <span className="num muted">{i + 1}</span>
-                  <span className="link-name">
-                    {c.color && <span className="dot" style={{ background: c.color }} />}
-                    {c.id === cable.id ? (
-                      <strong>{c.name || 'Unnamed'}</strong>
-                    ) : (
-                      <button className="link" onClick={() => onSelect(c.id)} title="Open this cable">
-                        {c.name || 'Unnamed'}
-                      </button>
-                    )}
-                    <span className="muted small">
-                      {' · '}
-                      {typeById(show, c.typeId)?.name ?? 'Missing type'}
-                      {where(c) && ` · ${where(c)}`}
-                    </span>
-                  </span>
-                  <span className="link-actions">
-                    <button className="icon" disabled={i === 0} aria-label="Move earlier" title="Move earlier" onClick={() => update((s) => moveInLink(s, c.id, -1))}>
-                      ↑
-                    </button>
-                    <button
-                      className="icon"
-                      disabled={i === path.length - 1}
-                      aria-label="Move later"
-                      title="Move later"
-                      onClick={() => update((s) => moveInLink(s, c.id, 1))}
-                    >
-                      ↓
-                    </button>
-                    <button className="icon" aria-label={`Unlink ${c.name || 'cable'}`} title="Unlink" onClick={() => update((s) => unlinkCable(s, c.id))}>
-                      ×
-                    </button>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </>
-        ) : (
-          <p className="muted small">Not linked. Link the cables that make one signal path, e.g. interconnect → bundled cable → interconnect.</p>
-        )}
-        <div className="link-controls">
-          <select value="" onChange={(e) => e.target.value && addLinked(e.target.value)} disabled={linkable.length === 0}>
-            <option value="">Add linked cable…</option>
-            {linkable.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name || 'Unnamed'}
-                {c.linkId && linkedCables(show, c).length ? ' (leaves its current path)' : ''}
-              </option>
-            ))}
-          </select>
-          <button onClick={newLinked}>+ New linked cable</button>
-          {path.length > 0 && (!sameNames || matchNames(show, cable.id) !== show) && (
-            <button
-              onClick={applyNameToLinked}
-              title={`Give every cable in this path this cable's name${sameNames ? ', and channel names' : ''}`}
-            >
-              Apply name to linked
-            </button>
-          )}
-        </div>
-
-        <h3>Length</h3>
         <datalist id={lengthListId}>
           {type?.lengths.map((n) => <option key={n} value={n} />)}
         </datalist>
-        <div className="segments">
-          {cable.segments.map((g, i) => (
-            <div className="segment" key={g.id}>
-              <span className="segment-label">{g.extension ? `Extension ${i}` : 'Main'}</span>
-              <input
-                type="number"
-                min="0"
-                step="any"
-                list={lengthListId}
-                value={g.length ?? ''}
-                placeholder="ft"
-                onChange={(e) => setSegmentLength(g.id, e.target.value)}
-              />
-              <span className="muted">ft</span>
-              {g.extension && (
-                <button className="icon" onClick={() => removeSegment(g.id)} aria-label="Remove extension">
-                  ×
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
         {mismatch && (
           <p className="flag">
             ⚠ Doesn't match {mismatch.name || 'its bundle'}, which is {mismatch.length}'.
           </p>
         )}
-        <button onClick={() => setExtending(true)}>Create extension</button>
 
-        <h3>
-          Channels <span className="muted">({tails.length})</span>
-        </h3>
-        <p className="muted small">
-          A cable's channels come from its tails. Patch A is where each connector plugs in at End A (the From location), Patch B at End B (the To location),
-          so each Patch column has one cell per connector on that end, filling from the top. It prints after the arrow on
-          that end's labels. A cell that starts with a gear name, like “Amp 1-A”, links to that gear (marked in blue), and
-          what follows is the port; amber means the gear has no such port or another cable is already on it.
-          Paste a list into any column to fill the channels below it. Shift-click down a column to select
-          several cells, then paste to fill them, press Delete to clear them, or press ⌘D to fill down from the top
-          cell, counting up (“In 1”, “In 2”…) or through the gear's ports. Or drag the small square at the bottom
-          corner of a cell or selection down the column to carry its series on, like a spreadsheet.
-        </p>
-        <table
-          className="tails"
-          onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setSel(null)
-          }}
-        >
-          <thead>
-            <tr>
-              <th />
-              <th>Name</th>
-              <th className="clip-label" title={endLabel('Patch A', 'A')}>
-                {endLabel('Patch A', 'A')}
-              </th>
-              <th className="clip-label" title={endLabel('Patch B', 'B')}>
-                {endLabel('Patch B', 'B')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {tails.map((t, i) => (
-              <tr key={t.number}>
-                <td className="num muted">{t.number}</td>
-                <td>{tailInput('name', i, i === 0 ? 'e.g. Main HL' : '')}</td>
-                <td>{i < countA && tailInput('patchA', i, patchHint('patchA', i, 'e.g. Amp 1-A'))}</td>
-                <td>{i < countB && tailInput('patchB', i, patchHint('patchB', i, 'e.g. AR133-1 - out'))}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
-        <label className="field">
-          <span>Notes</span>
-          <textarea
-            rows={3}
-            value={cable.notes}
-            onChange={(e) => patch((c) => ({ ...c, notes: e.target.value }))}
-          />
-        </label>
-
-        <div className="editor-actions">
-          <button onClick={duplicate}>Duplicate</button>
-          <button className="danger" onClick={remove}>
-            Delete cable
-          </button>
+        <h3>More details</h3>
+        <div className="folds">
+          <Fold
+            title="Color code"
+            note={
+              cable.color ? (
+                <>
+                  <span className="dot" style={{ background: cable.color }} />
+                  {colorName(cable.color)}
+                </>
+              ) : (
+                'None'
+              )
+            }
+            {...fold('color')}
+          >
+            {/* One tab stop: arrow keys pick a color, like radio buttons. */}
+            <div className="swatches" role="radiogroup" aria-label="Color code" onKeyDown={swatchKeys}>
+              <button
+                className={cable.color ? 'swatch none' : 'swatch none active'}
+                title="No color"
+                aria-label="No color"
+                role="radio"
+                aria-checked={!cable.color}
+                tabIndex={swatchIndex === 0 ? 0 : -1}
+                data-swatch={0}
+                onClick={() => setColor(null)}
+              />
+              {CABLE_COLORS.map((col, i) => (
+                <button
+                  key={col.hex}
+                  className={cable.color?.toLowerCase() === col.hex ? 'swatch active' : 'swatch'}
+                  style={{ background: col.hex }}
+                  title={col.name}
+                  aria-label={col.name}
+                  role="radio"
+                  aria-checked={cable.color?.toLowerCase() === col.hex}
+                  tabIndex={swatchIndex === i + 1 ? 0 : -1}
+                  data-swatch={i + 1}
+                  onClick={() => setColor(col.hex)}
+                />
+              ))}
+              <label className="swatch custom" title="Custom color">
+                <input
+                  type="color"
+                  tabIndex={-1}
+                  aria-label="Custom color"
+                  value={cable.color ?? '#cccccc'}
+                  onChange={(e) => setColor(e.target.value)}
+                />
+              </label>
+            </div>
+          </Fold>
+          <Fold title="Linked cables" note={<span className="tally">{Math.max(0, path.length - 1)} linked</span>} {...fold('linked')}>
+            {path.length > 0 ? (
+              <>
+                <p className="muted small">
+                  {sameNames
+                    ? 'One signal path. Cables in it share a name, a color, and channel names when they have as many channels.'
+                    : "One signal path. Cables join with this cable's name and color; names can be changed, and the color stays shared."}
+                </p>
+                <ol className="link-path">
+                  {path.map((c, i) => (
+                    <li key={c.id} className={c.id === cable.id ? 'current' : undefined}>
+                      <span className="num muted">{i + 1}</span>
+                      <span className="link-name">
+                        {c.color && <span className="dot" style={{ background: c.color }} />}
+                        {c.id === cable.id ? (
+                          <strong>{c.name || 'Unnamed'}</strong>
+                        ) : (
+                          <button className="link" onClick={() => onSelect(c.id)} title="Open this cable">
+                            {c.name || 'Unnamed'}
+                          </button>
+                        )}
+                        <span className="muted small">
+                          {' · '}
+                          {typeById(show, c.typeId)?.name ?? 'Missing type'}
+                          {where(c) && ` · ${where(c)}`}
+                        </span>
+                      </span>
+                      <span className="link-actions">
+                        <button className="icon" disabled={i === 0} aria-label="Move earlier" title="Move earlier" onClick={() => update((s) => moveInLink(s, c.id, -1))}>
+                          ↑
+                        </button>
+                        <button
+                          className="icon"
+                          disabled={i === path.length - 1}
+                          aria-label="Move later"
+                          title="Move later"
+                          onClick={() => update((s) => moveInLink(s, c.id, 1))}
+                        >
+                          ↓
+                        </button>
+                        <button className="icon" aria-label={`Unlink ${c.name || 'cable'}`} title="Unlink" onClick={() => update((s) => unlinkCable(s, c.id))}>
+                          ×
+                        </button>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </>
+            ) : (
+              <p className="muted small">Not linked. Link the cables that make one signal path, e.g. interconnect → bundled cable → interconnect.</p>
+            )}
+            <div className="link-controls">
+              <select value="" onChange={(e) => e.target.value && addLinked(e.target.value)} disabled={linkable.length === 0}>
+                <option value="">Add linked cable…</option>
+                {linkable.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name || 'Unnamed'}
+                    {c.linkId && linkedCables(show, c).length ? ' (leaves its current path)' : ''}
+                  </option>
+                ))}
+              </select>
+              <button onClick={newLinked}>+ New linked cable</button>
+              {path.length > 0 && (!sameNames || matchNames(show, cable.id) !== show) && (
+                <button
+                  onClick={applyNameToLinked}
+                  title={`Give every cable in this path this cable's name${sameNames ? ', and channel names' : ''}`}
+                >
+                  Apply name to linked
+                </button>
+              )}
+            </div>
+          </Fold>
+          <Fold
+            title="Length extensions"
+            note={extensions.length ? extensions.map((g) => (g.length == null ? '+ ?' : `+ ${g.length}'`)).join(' ') : undefined}
+            {...fold('extensions')}
+          >
+            {extensions.length > 0 && (
+              <div className="segments">
+                {extensions.map((g, i) => (
+                  <div className="segment" key={g.id}>
+                    <span className="segment-label">Extension {i + 1}</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      list={lengthListId}
+                      aria-label={`Extension ${i + 1} length`}
+                      value={g.length ?? ''}
+                      placeholder="ft"
+                      onChange={(e) => setSegmentLength(g.id, e.target.value)}
+                    />
+                    <span className="muted">ft</span>
+                    <button className="icon" onClick={() => removeSegment(g.id)} aria-label="Remove extension">
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <button onClick={() => setExtending(true)}>Create extension</button>
+          </Fold>
+          <Fold
+            title="Channels"
+            note={
+              <>
+                {patchIssues > 0 && <span className="warn">⚠ {patchIssues} · </span>}
+                <span className="tally">
+                  {tails.filter((t) => t.name.trim()).length}/{tails.length} named
+                </span>
+              </>
+            }
+            {...fold('channels')}
+          >
+            <p className="muted small">
+              A cable's channels come from its tails. Patch A is where each connector plugs in at End A (the From location), Patch B at End B (the To location),
+              so each Patch column has one cell per connector on that end, filling from the top. It prints after the arrow on
+              that end's labels. A cell that starts with a gear name, like “Amp 1-A”, links to that gear (marked in blue), and
+              what follows is the port; amber means the gear has no such port or another cable is already on it.
+              Paste a list into any column to fill the channels below it. Shift-click down a column to select
+              several cells, then paste to fill them, press Delete to clear them, or press ⌘D to fill down from the top
+              cell, counting up (“In 1”, “In 2”…) or through the gear's ports. Or drag the small square at the bottom
+              corner of a cell or selection down the column to carry its series on, like a spreadsheet.
+            </p>
+            <table
+              className="tails"
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setSel(null)
+              }}
+            >
+              <thead>
+                <tr>
+                  <th />
+                  <th>Name</th>
+                  <th className="clip-label" title={endLabel('Patch A', 'A')}>
+                    {endLabel('Patch A', 'A')}
+                  </th>
+                  <th className="clip-label" title={endLabel('Patch B', 'B')}>
+                    {endLabel('Patch B', 'B')}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {tails.map((t, i) => (
+                  <tr key={t.number}>
+                    <td className="num muted">{t.number}</td>
+                    <td>{tailInput('name', i, i === 0 ? 'e.g. Main HL' : '')}</td>
+                    <td>{i < countA && tailInput('patchA', i, patchHint('patchA', i, 'e.g. Amp 1-A'))}</td>
+                    <td>{i < countB && tailInput('patchB', i, patchHint('patchB', i, 'e.g. AR133-1 - out'))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Fold>
+          <Fold title="Notes" note={cable.notes.trim().split('\n')[0] || undefined} {...fold('notes')}>
+            <textarea
+              rows={3}
+              aria-label="Notes"
+              value={cable.notes}
+              onChange={(e) => patch((c) => ({ ...c, notes: e.target.value }))}
+            />
+          </Fold>
         </div>
+      </div>
+
+      <div className="editor-foot">
+        <button className="danger" onClick={remove}>
+          Delete
+        </button>
+        <button onClick={duplicate}>Duplicate</button>
       </div>
 
       {askingRack && (

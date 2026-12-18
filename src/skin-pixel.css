@@ -7,13 +7,11 @@
   display: none;
 }
 
-/* The switch: a mushroom, small and quiet in the bottom-right corner, in every skin. */
+/* The switch: a mushroom, small and quiet at the end of the bottom bar, in every skin. */
 .mushroom-toggle,
 .mushroom-toggle:hover:not(:disabled) {
-  position: fixed;
-  right: 6px;
-  bottom: 6px;
-  z-index: 50;
+  flex: none;
+  margin-block: -4px;
   padding: 2px;
   border: none;
   background: none;
@@ -51,6 +49,10 @@
 
 @media screen {
   :root[data-skin='pixel'] {
+    /* Compact controls and rows, as before the shared sizes. */
+    --control-pad: 5px;
+    --row-pad: 6px;
+    --line-control: 1.4;
     --bg: #6b8cff;
     --surface: #fff3d6;
     --surface-2: #f6dcaa;
@@ -115,22 +117,13 @@
     gap: 4px;
   }
 
-  [data-skin='pixel'] .app::after {
-    content: '';
-    flex: none;
-    height: 24px;
-    background: var(--bricks) 0 0 / 32px 16px;
-    border-top: 2px solid #000;
-  }
-
   [data-skin='pixel'] .topbar {
     background: transparent;
     border-bottom: none;
     padding-top: 4px;
   }
 
-  [data-skin='pixel'] .brand,
-  [data-skin='pixel'] .version {
+  [data-skin='pixel'] .brand {
     color: #fff;
     font-weight: 700;
     text-shadow: 2px 2px 0 #000;
@@ -245,6 +238,7 @@
   [data-skin='pixel'] button.sort,
   [data-skin='pixel'] button.gear-link,
   [data-skin='pixel'] button.amp-toggle,
+  [data-skin='pixel'] button.fold-head,
   [data-skin='pixel'] .mushroom-toggle {
     background: none;
     border: none;
@@ -274,6 +268,7 @@
   }
 
   [data-skin='pixel'] kbd.key {
+    line-height: 16px;
     border-radius: 0;
   }
 
@@ -372,6 +367,7 @@
   }
 
   [data-skin='pixel'] .pill {
+    padding-block: 1px;
     border-radius: 0;
     border: 1px solid var(--ink);
   }
@@ -416,6 +412,38 @@
   [data-skin='pixel'] .editor-head h2 {
     color: #fff;
     text-shadow: 2px 2px 0 #000;
+  }
+
+  [data-skin='pixel'] .kicker {
+    color: #fff;
+    text-shadow: 1px 1px 0 #000;
+  }
+
+  [data-skin='pixel'] button.fold-head {
+    color: #ffcc33;
+  }
+
+  [data-skin='pixel'] .group-fold .fold-mark {
+    color: #fff;
+  }
+
+  /* The ground */
+  [data-skin='pixel'] .statusbar {
+    min-height: 26px;
+    background: var(--bricks) 0 0 / 32px 16px;
+    border-top: 2px solid #000;
+    color: #fff;
+    font-weight: 700;
+    text-shadow: 1px 1px 0 #000;
+  }
+
+  [data-skin='pixel'] :is(.statusbar-selected, .statusbar-label) {
+    color: #fff;
+  }
+
+  [data-skin='pixel'] .table-count {
+    color: #fff;
+    text-shadow: 1px 1px 0 #000;
   }
 
   [data-skin='pixel'] .editor h3,

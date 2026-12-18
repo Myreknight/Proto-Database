@@ -1,0 +1,620 @@
+/* Winamp soft: the Winamp skin toned down to the Figma style sheet. It sits on top of
+   skin-winamp.css (data-skin is still 'winamp', plus data-tone='soft'), so what isn't here
+   comes from there. Sizes and spacing are the shared ones in styles.css. Screen only. */
+
+@media screen {
+  :root[data-tone='soft'] {
+    /* Colors, as named in the style sheet */
+    --bg: #1b1b28; /* Window */
+    --surface: #2a2a3b; /* Panel */
+    --raised-top: #3d3d52;
+    --raised-bottom: #23232f;
+    --well: #151520; /* Inset well */
+    --surface-2: #20202f; /* Group row */
+    --border: #3a3a4f; /* Lines */
+    --text: #d3d6e4;
+    --muted: #9a9db5;
+    --accent: #9ccfa3; /* Green: active, links, counts, the main button */
+    --accent-text: #151520;
+    --gold: #cdb878; /* Headings and field labels */
+    --accent-soft: #36457a; /* Cobalt: the selected row */
+    --warn: #e3b65c;
+    --danger: #e58a7b;
+    --focus: #8796d6;
+
+    --border-strong: #55556e;
+    --bevel-light: #55556e;
+    --bevel-dark: #14141f;
+    --chrome: linear-gradient(180deg, var(--raised-top), var(--raised-bottom));
+    --loose: #20202f;
+    --bundled: #2a2a3b;
+    --interconnect: #3d3d52;
+
+    --sans: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --mono: 'JetBrains Mono Variable', Menlo, Consolas, monospace;
+    --control-pad: var(--space-8);
+    --row-pad: var(--space-8);
+    --line-control: 16px;
+    font-family: var(--sans);
+    font-size: var(--text-data);
+    /* What's typed shows as typed: JetBrains Mono would turn -> into an arrow. */
+    font-variant-ligatures: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :root[data-tone='soft'] body {
+    background: var(--bg);
+  }
+
+  /* Window */
+
+  [data-tone='soft'] .app {
+    border-width: 1px;
+  }
+
+  [data-tone='soft'] .amp-titlebar {
+    gap: var(--space-12);
+    height: 24px;
+    padding: 0 var(--space-16);
+  }
+
+  [data-tone='soft'] .amp-stripes {
+    height: 1px;
+    background: var(--border-strong);
+  }
+
+  [data-tone='soft'] .amp-title {
+    font: 700 var(--text-caption) var(--sans);
+    letter-spacing: 0.16em;
+    color: var(--text);
+    text-shadow: none;
+  }
+
+  [data-tone='soft'] .amp-winbtns {
+    display: none;
+  }
+
+  [data-tone='soft'] .topbar,
+  [data-tone='soft'] .tabs {
+    border-bottom-width: 1px;
+  }
+
+  [data-tone='soft'] .brand {
+    color: var(--text);
+    font-size: var(--text-title);
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    text-shadow: none;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 2px var(--space-8);
+    line-height: 1.1;
+  }
+
+  [data-tone='soft'] .tagline {
+    grid-column: 1 / -1;
+    color: var(--muted);
+    font-size: var(--text-caption);
+    font-weight: 400;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  /* Show and Venue: one box each, the label inside it */
+  [data-tone='soft'] .bar-field {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-12);
+    min-width: 0;
+    padding-left: var(--space-12);
+    border: 1px solid;
+    border-color: var(--bevel-dark) var(--bevel-light) var(--bevel-light) var(--bevel-dark);
+    background: var(--well);
+  }
+
+  [data-tone='soft'] .bar-field > span {
+    display: block;
+    color: var(--muted);
+    font-size: var(--text-caption);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  [data-tone='soft'] .bar-field input {
+    flex: 1;
+    max-width: none;
+    padding-left: 0;
+    border-color: transparent;
+    background: none;
+    color: var(--text);
+  }
+
+  [data-tone='soft'] .bar-field:focus-within {
+    outline: 1px solid var(--focus);
+    outline-offset: -1px;
+  }
+
+  [data-tone='soft'] .bar-field input:focus {
+    outline: none;
+  }
+
+  /* Narrow windows need the room for the fields. */
+  @media (max-width: 1200px) {
+    [data-tone='soft'] .tagline {
+      display: none;
+    }
+  }
+
+  /* Buttons */
+
+  [data-tone='soft'] button {
+    background: var(--chrome);
+    color: var(--text);
+    text-shadow: none;
+  }
+
+  [data-tone='soft'] :where(button) {
+    font-weight: 500;
+  }
+
+  [data-tone='soft'] button:hover:not(:disabled) {
+    background: linear-gradient(180deg, #48485f, #2e2e3f);
+  }
+
+  [data-tone='soft'] button:active:not(:disabled) {
+    background: var(--raised-bottom);
+  }
+
+  /* The main button is green. Adding to a list is an ordinary button, as in the frames. */
+  [data-tone='soft'] button.primary {
+    background: var(--accent);
+    border-color: #b9dfbe #6f9c77 #6f9c77 #b9dfbe;
+    color: var(--accent-text);
+    font-weight: 600;
+    text-shadow: none;
+  }
+
+  [data-tone='soft'] button.primary:hover:not(:disabled) {
+    background: #b0dab5;
+  }
+
+  [data-tone='soft'] button.primary:active:not(:disabled) {
+    background: #7db286;
+  }
+
+  [data-tone='soft'] :is(.toolbar:not(.print-bar), .link-controls) button.primary {
+    background: var(--chrome);
+    border-color: var(--bevel-light) var(--bevel-dark) var(--bevel-dark) var(--bevel-light);
+    color: var(--text);
+  }
+
+  [data-tone='soft'] :is(.toolbar:not(.print-bar), .link-controls) button.primary:hover:not(:disabled) {
+    background: linear-gradient(180deg, #48485f, #2e2e3f);
+  }
+
+  [data-tone='soft'] button.danger {
+    color: var(--danger);
+  }
+
+  [data-tone='soft'] button.link {
+    background: none;
+    color: var(--accent);
+  }
+
+  [data-tone='soft'] button.sort {
+    padding-inline: var(--space-8);
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+
+  /* Buttons that read as text */
+  [data-tone='soft'] button:is(.add-person, .gear-link, .topbar-logo),
+  [data-tone='soft'] button:is(.add-person, .gear-link, .topbar-logo):hover:not(:disabled) {
+    border: none;
+    background: none;
+    color: var(--accent);
+  }
+
+  [data-tone='soft'] button.icon {
+    background: none;
+    color: var(--muted);
+  }
+
+  [data-tone='soft'] button.icon:hover:not(:disabled) {
+    background: none;
+    color: var(--text);
+  }
+
+  /* Undo, redo and the skin switch: drawn, so they match the rest */
+  [data-tone='soft'] :is([aria-label='Undo'], [aria-label='Redo'], .skin-toggle) {
+    min-width: 34px;
+    padding-inline: var(--space-8);
+    font-size: 0;
+    line-height: 0;
+  }
+
+  [data-tone='soft'] :is([aria-label='Undo'], [aria-label='Redo'], .skin-toggle)::before {
+    content: '';
+    display: block;
+    width: 16px;
+    height: 16px;
+    background: currentColor;
+    mask: var(--glyph) center / contain no-repeat;
+  }
+
+  [data-tone='soft'] :is([aria-label='Undo'], [aria-label='Redo']) {
+    --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.4'%3E%3Cpath d='M5.5 3 2.5 6l3 3M3 6h6.5a3.5 3.5 0 0 1 0 7H7'/%3E%3C/svg%3E");
+  }
+
+  [data-tone='soft'] [aria-label='Redo']::before {
+    transform: scaleX(-1);
+  }
+
+  [data-tone='soft'] .skin-toggle[aria-pressed='true'] {
+    color: var(--text);
+    --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M9.5 1 3.5 9.2h3.7L6.5 15l6-8.2H8.8z'/%3E%3C/svg%3E");
+  }
+
+  [data-tone='soft'] .segmented button.active,
+  [data-tone='soft'] .segmented button.active:hover,
+  [data-tone='soft'] .setup-btn.active,
+  [data-tone='soft'] .setup-btn.active:hover:not(:disabled) {
+    background: var(--well);
+    color: var(--accent);
+  }
+
+  /* Tabs */
+
+  [data-tone='soft'] .tabs {
+    gap: var(--space-4);
+    padding: var(--space-8) var(--space-16) 0;
+    background: var(--raised-bottom);
+  }
+
+  [data-tone='soft'] .tab {
+    padding: var(--control-pad) var(--space-12);
+    background: var(--chrome);
+    color: var(--text);
+    font-size: var(--text-data);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  [data-tone='soft'] .tab:hover:not(:disabled) {
+    background: linear-gradient(180deg, #48485f, #2e2e3f);
+    color: var(--text);
+  }
+
+  [data-tone='soft'] .tab.active,
+  [data-tone='soft'] .tab.active:hover:not(:disabled) {
+    background: var(--bg);
+    border-color: var(--accent) var(--bevel-dark) var(--bg) var(--bevel-light);
+    color: var(--accent);
+    font-weight: 600;
+    text-shadow: none;
+  }
+
+  [data-tone='soft'] .count {
+    background: var(--well);
+    color: var(--accent);
+    font-family: var(--mono);
+  }
+
+  [data-tone='soft'] .count.flagged {
+    background: transparent;
+    color: var(--warn);
+  }
+
+  /* Fields */
+
+  [data-tone='soft'] input,
+  [data-tone='soft'] select,
+  [data-tone='soft'] textarea {
+    background-color: var(--well);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: var(--text-data);
+  }
+
+  [data-tone='soft'] input::placeholder,
+  [data-tone='soft'] textarea::placeholder {
+    color: #7b7e96;
+  }
+
+  /* The monospace font is wider, so these get room for what's usually in them. */
+  [data-tone='soft'] .search {
+    width: 360px;
+    padding-left: 30px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%239a9db5' stroke-width='1.3'%3E%3Ccircle cx='5' cy='5' r='3.5'/%3E%3Cpath d='m7.7 7.7 3.3 3.3'/%3E%3C/svg%3E");
+    background-position: 10px center;
+    background-size: 12px;
+    background-repeat: no-repeat;
+  }
+
+  [data-tone='soft'] .grid.editable:has(.fit-chip) td:first-child input {
+    min-width: 240px;
+  }
+
+  [data-tone='soft'] .grid.editable input.lengths {
+    min-width: 208px;
+  }
+
+  /* Clear of the toolbar above it */
+  [data-tone='soft'] .legend {
+    margin-top: 0;
+  }
+
+  [data-tone='soft'] input:focus,
+  [data-tone='soft'] select:focus,
+  [data-tone='soft'] textarea:focus,
+  [data-tone='soft'] button:focus-visible {
+    outline: 1px solid var(--focus);
+    outline-offset: -1px;
+  }
+
+  [data-tone='soft'] select,
+  [data-tone='soft'] .grid.editable select {
+    appearance: none;
+    padding-right: var(--space-24);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%239a9db5' stroke-width='1.5'%3E%3Cpath d='m1 .75 4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 8px center;
+    background-repeat: no-repeat;
+  }
+
+  [data-tone='soft'] input[type='checkbox'] {
+    appearance: none;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    /* Lighter than a field's edge: an empty box has to show on a dark row. */
+    border-color: #7b7e96;
+    background: var(--well) center / 12px no-repeat;
+    vertical-align: middle;
+  }
+
+  [data-tone='soft'] input[type='checkbox']:checked {
+    background-color: var(--raised-top);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23f1f3fb' stroke-width='1.75'%3E%3Cpath d='m1.5 5.25 2.5 2.5 4.75-5.5'/%3E%3C/svg%3E");
+  }
+
+  [data-tone='soft'] input[type='checkbox']:indeterminate {
+    background-color: var(--raised-top);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' stroke='%23f1f3fb' stroke-width='1.75'%3E%3Cpath d='M2 5h6'/%3E%3C/svg%3E");
+  }
+
+  [data-tone='soft'] input[type='radio'] {
+    accent-color: var(--muted);
+  }
+
+  /* Headings */
+
+  [data-tone='soft'] h2 {
+    color: var(--text);
+    font-size: var(--text-section);
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  [data-tone='soft'] h3 {
+    font-size: var(--text-caption);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+  }
+
+  /* Tables */
+
+  [data-tone='soft'] table.grid {
+    background: var(--well);
+    border-width: 1px;
+    font-family: var(--mono);
+    font-size: var(--text-data);
+  }
+
+  [data-tone='soft'] .grid th {
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: var(--text-caption);
+    letter-spacing: 0.05em;
+    border-bottom-color: var(--border);
+  }
+
+  [data-tone='soft'] .grid td {
+    border-bottom-color: #232333;
+  }
+
+  [data-tone='soft'] :is(th, td) {
+    padding-inline: var(--space-8);
+  }
+
+  /* The name is the strongest thing in a row. */
+  [data-tone='soft'] :where(.grid:not(.editable) td:not(.warn, .strong, :first-child)) {
+    color: var(--muted);
+  }
+
+  [data-tone='soft'] .split .grid tbody tr:hover {
+    background: var(--surface);
+  }
+
+  [data-tone='soft'] .grid tbody tr.selected,
+  [data-tone='soft'] .split .grid tbody tr.selected:hover {
+    background: var(--accent-soft);
+    box-shadow: inset 2px 0 0 var(--text);
+  }
+
+  [data-tone='soft'] .grid tbody tr.selected td {
+    color: #f1f3fb;
+  }
+
+  [data-tone='soft'] .grid tbody td.tally {
+    font-size: var(--text-caption);
+  }
+
+  [data-tone='soft'] .grid tbody tr td.tally,
+  [data-tone='soft'] .tally {
+    color: var(--accent);
+  }
+
+  [data-tone='soft'] .grid tr.group-row td,
+  [data-tone='soft'] .grid tr.group-row:hover td {
+    padding: var(--row-pad) var(--space-8);
+    background: var(--surface-2);
+    border-top-color: var(--border);
+    border-bottom-color: var(--border);
+    font-family: var(--sans);
+  }
+
+  [data-tone='soft'] .grid tr.group-row.clickable:hover td {
+    background: var(--surface);
+  }
+
+  [data-tone='soft'] .grid tr.group-row strong {
+    font-weight: 600;
+  }
+
+  [data-tone='soft'] .grid tr.group-row .muted {
+    font-family: var(--mono);
+    font-size: var(--text-caption);
+  }
+
+  /* Tags: the negative margin keeps them from making the row taller. */
+  [data-tone='soft'] .pill {
+    margin-block: -2px;
+    padding: 2px var(--space-8);
+    border: none;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: var(--text-caption);
+  }
+
+  [data-tone='soft'] .sort-mark {
+    color: var(--accent);
+  }
+
+  /* Square corners throughout */
+  [data-tone='soft'] :is(.fit-chip, .vlan-chip, .port-pick, .port-swatch, .alpha-tag, .help-body code, kbd.key),
+  [data-tone='soft'] .link-path li {
+    border-radius: 0;
+  }
+
+  /* Panes, cards, menus and dialogs */
+
+  [data-tone='soft'] .editor,
+  [data-tone='soft'] .labels-controls {
+    border-left-width: 1px;
+    box-shadow: none;
+  }
+
+  [data-tone='soft'] .labels-controls {
+    border-right: 1px solid var(--border);
+  }
+
+  /* Fields in an open section sit on the window's color, like the rest of the well. */
+  [data-tone='soft'] .folds {
+    border-color: var(--bevel-dark) var(--bevel-light) var(--bevel-light) var(--bevel-dark);
+  }
+
+  [data-tone='soft'] button.fold-head,
+  [data-tone='soft'] button.fold-head:hover:not(:disabled) {
+    background: var(--surface-2);
+    color: var(--gold);
+    font-weight: 600;
+  }
+
+  [data-tone='soft'] button.fold-head:hover:not(:disabled) {
+    background: #262637;
+  }
+
+  [data-tone='soft'] :is(.fold-note, .statusbar-selected, .statusbar-version, .table-count, .with-unit > span) {
+    font-family: var(--mono);
+  }
+
+  [data-tone='soft'] .editor-foot,
+  [data-tone='soft'] .statusbar {
+    background: var(--raised-bottom);
+    border-top: 1px solid var(--border);
+  }
+
+  [data-tone='soft'] .statusbar :is(.statusbar-label, .statusbar-show) {
+    font-family: var(--sans);
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  [data-tone='soft'] .table-count,
+  [data-tone='soft'] .table-count strong {
+    color: var(--accent);
+  }
+
+  [data-tone='soft'] .editor-head button.icon {
+    padding: var(--space-8);
+    min-width: 34px;
+    border: 1px solid;
+    border-color: var(--bevel-light) var(--bevel-dark) var(--bevel-dark) var(--bevel-light);
+    background: var(--chrome);
+    color: var(--text);
+  }
+
+  [data-tone='soft'] .bundle-cable,
+  [data-tone='soft'] .notice {
+    background: var(--well);
+  }
+
+  [data-tone='soft'] .dialog,
+  [data-tone='soft'] .menu,
+  [data-tone='soft'] .setup-card {
+    border-width: 1px;
+  }
+
+  [data-tone='soft'] .menu [role='menuitem'] {
+    background: none;
+    color: var(--text);
+    font-family: var(--sans);
+  }
+
+  [data-tone='soft'] .menu [role='menuitem'].danger {
+    color: var(--danger);
+  }
+
+  [data-tone='soft'] .menu [role='menuitem']:hover:not(:disabled),
+  [data-tone='soft'] .menu [role='menuitem']:focus-visible {
+    background: var(--accent-soft);
+    color: #f1f3fb;
+  }
+
+  [data-tone='soft'] .progress-item .bar {
+    background: var(--well);
+  }
+
+  [data-tone='soft'] .progress-item .bar span {
+    background: var(--accent);
+  }
+
+  /* On screen only: the PDF, SVG and printed drawings keep their own font. */
+  [data-tone='soft'] .rack-drawing {
+    font-family: var(--sans);
+  }
+
+  /* Scrollbars */
+
+  [data-tone='soft'] ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+
+  [data-tone='soft'] ::-webkit-scrollbar-track,
+  [data-tone='soft'] ::-webkit-scrollbar-corner {
+    background: var(--well);
+  }
+
+  [data-tone='soft'] ::-webkit-scrollbar-thumb {
+    background: var(--raised-top);
+  }
+}

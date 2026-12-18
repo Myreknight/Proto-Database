@@ -1,6 +1,7 @@
 /* Winamp skin. A joke: purely cosmetic, toggled from the top bar, screen only so
    printing (labels, lists, checklists) is never affected. Label sheet previews
-   stay white paper. */
+   stay white paper. Winamp soft (skin-soft.css) builds on this one; the button sizes it
+   doesn't share are marked NEON. */
 
 .amp-titlebar,
 .amp-display {
@@ -9,6 +10,10 @@
 
 @media screen {
   :root[data-skin='winamp'] {
+    /* Compact controls and rows, as before the shared sizes. */
+    --control-pad: 5px;
+    --row-pad: 6px;
+    --line-control: 1.4;
     --bg: #1b1b28;
     --surface: #2a2a3b;
     --surface-2: #11111c;
@@ -32,6 +37,10 @@
     color-scheme: dark;
     font-family: Tahoma, Verdana, Geneva, 'Segoe UI', sans-serif;
     font-size: 12px;
+  }
+
+  [data-skin='winamp'] kbd.key {
+    line-height: 16px;
   }
 
   :root[data-skin='winamp'] body {
@@ -98,11 +107,6 @@
     letter-spacing: 2px;
     font-size: 11px;
     text-shadow: 1px 1px 0 #000;
-  }
-
-  [data-skin='winamp'] .version {
-    color: #8c8ca8;
-    letter-spacing: 0;
   }
 
   /* Fake LCD: time, spectrum analyzer, scrolling title, kbps / kHz */
@@ -242,9 +246,13 @@
     border: 1px solid;
     border-color: var(--bevel-light) var(--bevel-dark) var(--bevel-dark) var(--bevel-light);
     border-radius: 0;
+    text-shadow: 1px 1px 0 #000;
+  }
+
+  /* NEON (:where keeps it as weak as the rule above) */
+  [data-skin='winamp']:where(:not([data-tone='soft'])) button {
     padding: 3px 10px;
     font: 11px Tahoma, Verdana, sans-serif;
-    text-shadow: 1px 1px 0 #000;
   }
 
   [data-skin='winamp'] button:hover:not(:disabled) {
@@ -281,15 +289,44 @@
   [data-skin='winamp'] button.sort {
     background: none;
     border: none;
-    padding: 7px 10px;
     font: inherit;
     color: inherit;
+  }
+
+  [data-skin='winamp'] button.fold-head,
+  [data-skin='winamp'] button.fold-head:hover:not(:disabled) {
+    padding: var(--control-pad) var(--space-12);
+    background: var(--surface-2);
+    border: none;
+    color: var(--gold);
+    text-shadow: none;
+  }
+
+  [data-skin='winamp'] button.mushroom-toggle,
+  [data-skin='winamp'] button.mushroom-toggle:hover:not(:disabled) {
+    padding: 2px;
+    background: none;
+    border: none;
+  }
+
+  [data-skin='winamp'] .statusbar {
+    background: var(--chrome);
+    border-top: 1px solid var(--bevel-light);
+  }
+
+  /* NEON */
+  [data-skin='winamp']:where(:not([data-tone='soft'])) button.sort {
+    padding: 7px 10px;
   }
 
   [data-skin='winamp'] button.icon {
     background: none;
     border: none;
     color: #8c8ca8;
+  }
+
+  /* NEON */
+  [data-skin='winamp']:where(:not([data-tone='soft'])) button.icon {
     padding: 1px 6px;
     font-size: 16px;
   }
@@ -451,6 +488,7 @@
   }
 
   [data-skin='winamp'] .pill {
+    padding-block: 1px;
     border-radius: 0;
     border: 1px solid #1f4f1f;
     color: #00ff00;

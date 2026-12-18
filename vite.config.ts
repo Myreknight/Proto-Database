@@ -41,5 +41,7 @@ export default defineConfig({
   },
   build: {
     modulePreload: false,
+    // Fonts go inside the page too; anything else keeps Vite's own limit.
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? true : undefined),
   },
 })
