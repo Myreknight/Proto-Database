@@ -6,6 +6,9 @@ const PRESSED = ['checkbox', 'radio', 'button', 'submit', 'range', 'color']
 const typedIn = (el: EventTarget | null) =>
   el instanceof HTMLSelectElement || (el instanceof HTMLInputElement && !PRESSED.includes(el.type))
 
+// A letter or a number, with nothing held down but Shift.
+export const isTyped = (e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey'>): boolean => !e.metaKey && !e.ctrlKey && !e.altKey && /^[\p{L}\p{N}]$/u.test(e.key)
+
 // Whether a key press is going into a text field (where N is just a letter).
 export function isTyping(target: EventTarget | null): boolean {
   return typedIn(target) || target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable)

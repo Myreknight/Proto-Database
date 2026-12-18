@@ -122,6 +122,21 @@ export interface Rack {
   // Height in rack units, or null until it's set. The gear list counts racks by size.
   size: number | null
   notes: string
+  // Keeps its gear in the rack units it's in, so nothing moves by mistake.
+  locked: boolean
+  flow: FlowLayout
+}
+
+// Where a rack's boxes sit in its flow drawing, by gear id, once they've been moved. Until
+// then they're laid out for you.
+export interface FlowLayout {
+  locked: boolean
+  at: Record<string, FlowSpot>
+}
+
+export interface FlowSpot {
+  x: number
+  y: number
 }
 
 // What gear is filed under on the gear list. Shows can rename, reorder and add to these.

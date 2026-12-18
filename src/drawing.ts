@@ -1,5 +1,6 @@
 import { patchReport, steckFaces, type PatchPoint } from './gear'
-import { portKey } from './ports'
+import { panelPlace } from './panels'
+import { leadingWords, portKey } from './ports'
 import { INCHES_PER_U, placedIn, rackProblems, topOf } from './racking'
 import { steckMount } from './show'
 import { connectorInfo, genericIn, STECK_QUARTERS } from './stecks'
@@ -62,10 +63,23 @@ export interface DrawLine {
   color?: string | null
 }
 
+// A port to patch from, drawn when a drawing shows them: a dot, and which way a line leaves it.
+export interface DrawPort {
+  gearId: string
+  port: string
+  x: number
+  y: number
+  r: number
+  dir: 'left' | 'right' | 'down'
+  // Its name is written beside it, so it needn't be shown again on hovering.
+  named: boolean
+}
+
 export interface Drawing {
   width: number
   height: number
   views: DrawView[]
+  ports?: DrawPort[]
   boxes: DrawBox[]
   texts: DrawText[]
   lines: DrawLine[]
@@ -101,12 +115,98 @@ function fit(text: string, width: number, size: number): string {
   return t.length > 1 ? `${t.trimEnd()}…` : ''
 }
 
+const PORT_TEXT = 0.36
+const PORT_ROW = 0.87
+
+interface PortSpots {
+  dots: Pick<DrawPort, 'x' | 'y' | 'r' | 'named'>[]
+  texts: { x: number; y: number; text: string; anchor: DrawText['anchor'] }[]
+}
+
+// Ports that go by the same words, next to each other: In A–D, Out A–D, Net 1–2.
+function portGroups(ports: string[]): { from: number; count: number; text: string }[] {
+  const groups: { from: number; count: number; text: string }[] = []
+  ports.forEach((port, i) => {
+    const last = groups[groups.length - 1]
+    if (last && portKey(leadingWords(ports[last.from])) === portKey(leadingWords(port))) last.count++
+    else groups.push({ from: i, count: 1, text: '' })
+  })
+  for (const g of groups) {
+    const end = ports[g.from + g.count - 1]
+    g.text = g.count > 1 ? `${ports[g.from]}–${end.slice(leadingWords(end).length).trim()}` : ports[g.from]
+  }
+  return groups
+}
+
+// Where a unit's ports go in the room under its name. Their names are over them, as lines hang
+// down from them. Named, if that fits: a row for each
+// group of them, or else one after another. If not, as dots with each group named over it;
+// and past that, just as many rows of dots as makes them biggest.
+function portSpots(ports: string[], names: string[], area: { x: number; y: number; w: number; h: number }): PortSpots {
+  const groups = portGroups(ports)
+  const cell = Math.min(2.4, Math.max(0.95, ...names.map((t) => textWidth(t, PORT_TEXT) + 0.4)))
+  const perRow = Math.floor(area.w / cell)
+  const mostRows = Math.floor(area.h / PORT_ROW + 0.01)
+  const named = (rowOf: (i: number) => [row: number, col: number]): PortSpots => {
+    const dots = names.map((_, i) => {
+      const [row, col] = rowOf(i)
+      return { x: area.x + (col + 0.5) * cell, y: area.y + row * PORT_ROW + 0.6, r: 0.2, named: true }
+    })
+    return { dots, texts: dots.map((d, i) => ({ x: d.x, y: d.y - 0.3, text: fit(names[i], cell - 0.1, PORT_TEXT), anchor: 'middle' })) }
+  }
+  if (groups.length <= mostRows && groups.every((g) => g.count <= perRow)) {
+    return named((i) => {
+      const row = groups.findLastIndex((g) => g.from <= i)
+      return [row, i - groups[row].from]
+    })
+  }
+  if (perRow > 0 && Math.ceil(ports.length / perRow) <= mostRows) return named((i) => [Math.floor(i / perRow), i % perRow])
+
+  for (let pitch = 0.9; pitch >= 0.36; pitch -= 0.03) {
+    const spots: PortSpots = { dots: [], texts: [] }
+    let [row, x] = [0, 0]
+    for (const g of groups) {
+      const w = Math.max(g.count * pitch, textWidth(g.text, PORT_TEXT)) + 0.45
+      if (x > 0 && x + w - 0.45 > area.w) [row, x] = [row + 1, 0]
+      spots.texts.push({ x: area.x + x + pitch * 0.2, y: area.y + row * PORT_ROW + 0.3, text: g.text, anchor: 'start' })
+      for (let i = 0; i < g.count; i++) {
+        spots.dots.push({ x: area.x + x + (i + 0.5) * pitch, y: area.y + row * PORT_ROW + 0.6, r: Math.min(0.2, pitch * 0.34), named: false })
+      }
+      x += w
+    }
+    if (row < mostRows && groups.every((g) => g.count * pitch <= area.w)) return spots
+  }
+
+  const pitchOf = (r: number) => Math.min(area.w / Math.ceil(ports.length / r), area.h / r, 0.9)
+  let rows = 1
+  for (let r = 2; r <= Math.max(1, Math.floor(area.h / 0.2)); r++) if (pitchOf(r) > pitchOf(rows)) rows = r
+  const pitch = pitchOf(rows)
+  const across = Math.ceil(ports.length / rows)
+  return {
+    texts: [],
+    dots: ports.map((_, i) => ({
+      x: area.x + ((i % across) + 0.5) * pitch,
+      y: area.y + (Math.floor(i / across) + 0.5) * pitch,
+      r: Math.min(0.2, pitch * 0.34),
+      named: false,
+    })),
+  }
+}
+
 // Front and rear views side by side (or just the views asked for), U1 at the bottom.
 // From the rear, front-mounted gear shows as its back and half-width gear swaps sides.
-export function rackDrawing(show: Show, rack: Rack, opts: { views?: RackSide[]; title?: string[] } = {}): Drawing {
-  const views = opts.views ?? ['front', 'rear']
+// Given what ports each unit has, it draws them too, for patching on screen: once each, on
+// the rails the unit's mounted on (so the rear only shows if something's there).
+export function rackDrawing(
+  show: Show,
+  rack: Rack,
+  opts: { views?: RackSide[]; title?: string[]; portsOf?: (g: Gear) => string[] } = {},
+): Drawing {
   const title = opts.title ?? []
   const placed = placedIn(show, rack.id)
+  const { portsOf } = opts
+  const views = opts.views ?? (portsOf && !placed.some((p) => p.side === 'rear') ? ['front'] : ['front', 'rear'])
+  const ports: DrawPort[] = []
   const problems = rackProblems(show, rack)
   // What's patched to each steck's slots, by steck.
   const patches = placed.some((p) => p.gear.steck) ? patchReport(show) : null
@@ -180,6 +280,12 @@ export function rackDrawing(show: Show, rack: Rack, opts: { views?: RackSide[]; 
 
       if (kind === 'unit' && p.gear.steck) {
         drawSteck(boxes, texts, { x, y, w, h }, p.gear, steckIn(p.gear.id), show, drag)
+        if (portsOf) ports.push(...steckDots({ x, y, w, h }, p.gear))
+        continue
+      }
+
+      if (kind === 'unit' && portsOf) {
+        drawPorts(texts, ports, { x, y, w, h }, p.gear, portsOf(p.gear), show, `${p.height}U`)
         continue
       }
 
@@ -210,10 +316,50 @@ export function rackDrawing(show: Show, rack: Rack, opts: { views?: RackSide[]; 
     width: MARGIN * 2 + views.length * viewW + (views.length - 1) * GAP,
     height: top + bayH + MARGIN,
     views: drawViews,
+    ...(portsOf ? { ports } : {}),
     boxes,
     texts,
     lines,
   }
+}
+
+// A unit with its ports to patch: its name along the top, and a dot for each port under it.
+function drawPorts(
+  texts: DrawText[],
+  ports: DrawPort[],
+  area: { x: number; y: number; w: number; h: number },
+  g: Gear,
+  list: string[],
+  show: Show,
+  ru: string,
+) {
+  const size = 0.5
+  const pad = 0.4
+  const named = !!g.name.trim()
+  const about = !named ? 'name it to patch it' : list.length ? makeAndModel(g) : `${makeAndModel(g)} · no ports listed`.replace(/^ · /, '')
+  const name = fit(named ? g.name.trim() : makeAndModel(g) || 'Unnamed', area.w * 0.55, size)
+  const y = area.y + 0.62
+  texts.push({ x: area.x + pad, y, size, text: name, anchor: 'start', bold: true })
+  const at = textWidth(name, size) * 1.08 + 0.4
+  const room = area.w - pad * 2 - at - 1.2
+  if (room > 1) texts.push({ x: area.x + pad + at, y, size: size * 0.8, text: fit(about, room, size * 0.8), anchor: 'start', muted: true })
+  texts.push({ x: area.x + area.w - pad, y, size: size * 0.8, text: ru, anchor: 'end', muted: true })
+  if (!named) return
+  const labels = g.panel ? list.map((port) => panelPlace(show, g, port)) : list
+  const spots = portSpots(list, labels, { x: area.x + pad, y: area.y + 0.76, w: area.w - pad * 2, h: area.h - 0.86 })
+  ports.push(...spots.dots.map((spot, i) => ({ gearId: g.id, port: list[i], dir: 'down' as const, ...spot })))
+  texts.push(...spots.texts.map((t) => ({ ...t, size: PORT_TEXT, muted: true })))
+}
+
+// A dot in the corner of each of a rail's quarters.
+function steckDots(area: { x: number; y: number; w: number; h: number }, gear: Gear): DrawPort[] {
+  const { left, cellW } = steckCells(area, gear)
+  return STECK_QUARTERS.map((port, i) => ({ gearId: gear.id, port, x: left + (i + 1) * cellW - 0.42, y: area.y + 0.5, r: 0.2, dir: 'down', named: true }))
+}
+
+function steckCells(area: { x: number; w: number }, gear: Gear) {
+  const nameW = gear.name.trim() ? Math.min(3, area.w * 0.16) : 0
+  return { nameW, left: area.x + nameW + 0.2, cellW: (area.w - nameW - 0.4) / STECK_QUARTERS.length }
 }
 
 // A steck rail seen from its face: its four quarters, with the tail's cable name across a
@@ -230,13 +376,11 @@ function drawSteck(
   drag: DragInfo | undefined,
 ) {
   const railName = gear.name.trim()
-  const nameW = railName ? Math.min(3, area.w * 0.16) : 0
+  const { nameW, left, cellW } = steckCells(area, gear)
   if (railName) {
     const size = Math.min(0.55, area.h * 0.3)
     texts.push({ x: area.x + 0.3, y: area.y + area.h / 2 + size * 0.35, size, text: fit(railName, nameW - 0.4, size), anchor: 'start', bold: true })
   }
-  const left = area.x + nameW + 0.2
-  const cellW = (area.w - nameW - 0.4) / STECK_QUARTERS.length
   const endOf = (pt: PatchPoint) => (pt.field === 'steckA' || pt.field === 'from' ? 'A' : 'B')
   STECK_QUARTERS.forEach((quarter, i) => {
     const cx = left + i * cellW

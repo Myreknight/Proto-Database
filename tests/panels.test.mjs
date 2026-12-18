@@ -14,7 +14,7 @@ const fourU = make('19pr 4U', '19pr Mult', 4)
 const box = make('19pr Box', '19pr Mult', null)
 
 let base = { ...seeded, cableTypes: [twoU, other2U, fourU, box, ...seeded.cableTypes] }
-base.racks = ['Amp Rack', 'FOH Rack'].map((name) => ({ id: name, name, location: '', size: 10, notes: '' }))
+base = ['Amp Rack', 'FOH Rack'].reduce((s, name) => show.addRack(s, { id: name, name, size: 10 }).show, base)
 base.gearModels = [{ ...base.gearModels[0], manufacturer: 'd', model: 'Amp', ru: 2, halfWidth: false, ports: 'In 1-4', slots: '' }]
 base.gear = [gear.newGear({ id: 'amp', name: 'Amp 1', manufacturer: 'd', model: 'Amp' })]
 base = racking.setGearRack(base, 'amp', 'Amp Rack')

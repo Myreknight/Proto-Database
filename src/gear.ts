@@ -7,7 +7,7 @@ import { layoutFromCsv, layoutToCsv, parseSwitchRows } from './network'
 import { panelMatcher, panelUnits } from './panels'
 import { expandPorts, findPort, portKey, portKeys, portsAfter, textSeries } from './ports'
 import { frontRowsUsed, placeGear, placeUnplaced, rackable } from './racking'
-import { ensureRack, rackById, starterModelRows, steckMount, typeById, visibleTails } from './show'
+import { ensureRack, pathIds, rackById, renameCable, starterModelRows, steckMount, typeById, visibleTails } from './show'
 import { compareText } from './sorting'
 import { connectorInfo, genericIn, isSteck, quarterRoom, steckPorts, steckSummary, tailRoom } from './stecks'
 import { connectorPlace, connectorsAt, tailChannels } from './tails'
@@ -616,6 +616,13 @@ export function renameGearLinks(show: Show, gearId: string, oldName: string): Sh
 export function renamePanelLinks(show: Show, cableId: string, oldName: string): Show {
   const was = { ...show, cables: show.cables.map((c) => (c.id === cableId ? { ...c, name: oldName } : c)) }
   return moveLinks(show, was, oldName, show.cables.find((c) => c.id === cableId)?.name, (g) => g.panel?.cableId === cableId)
+}
+
+// Renames a cable (and the ones it shares a name with), and what's plugged into its panels.
+export function renameCableEverywhere(show: Show, cableId: string, name: string): Show {
+  const ids = show.info.sameNames ? pathIds(show, cableId) : new Set([cableId])
+  const was = show.cables.filter((c) => ids.has(c.id))
+  return was.reduce((s, c) => renamePanelLinks(s, c.id, c.name), renameCable(show, cableId, name))
 }
 
 // Rewrites what linked to something by its old name, going by the show as it was.

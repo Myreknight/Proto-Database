@@ -2,7 +2,7 @@
 // Steck on a steck rail. Links are the text in the cable, so this writes that text, and
 // the cable and the gear stay in step both ways.
 
-import { fieldKey, type PatchPoint, type PatchReport } from './gear'
+import { fieldKey, patchReport, type PatchPoint, type PatchReport } from './gear'
 import { panelRack } from './panels'
 import { linkedCables, setTailCells, visibleTails } from './show'
 import { connectorPlace, connectorsAt, tailAt } from './tails'
@@ -159,7 +159,7 @@ export const cellIsHere = (cell: FanCell, target: PatchTarget) => sameText(cell.
 
 // Patches a run of a fan end's cells, from one cell on, to a run of targets (one each).
 // An interconnect patched into a racked unit moves to that rack, as with plugEnd.
-export function plugCells(show: Show, fan: FanEnd, from: number, targets: PatchTarget[]): Show {
+export function plugCells(show: Show, fan: Pick<FanEnd, 'cable' | 'end'>, from: number, targets: PatchTarget[]): Show {
   const rackId = targets[0]?.gear.rackId
   return {
     ...show,
@@ -169,6 +169,48 @@ export function plugCells(show: Show, fan: FanEnd, from: number, targets: PatchT
       const next = setTailCells(show, cable, patchField(fan.end), rows, targets.map(targetText))
       return cable.deployment === 'interconnect' && rackId ? { ...next, rackId } : next
     }),
+  }
+}
+
+// Plugs a cable end into anything in a rack: a unit's port, a panel's connector or a steck
+// quarter. On an end with several connectors, just the one. It comes out of wherever it was.
+export function plugInto(show: Show, cableId: string, end: End, target: PatchTarget, connector = 0): Show {
+  const cable = show.cables.find((c) => c.id === cableId)
+  if (!cable) return show
+  const steck = isSteck(target.gear)
+  const fan = connectorsAt(show, cable, end).length > 1
+  if (fan && !steck) return plugCells(show, { cable, end }, connector, [target])
+  // A one-connector end can say where it goes in its From/To or its patch cell. (A fan in a
+  // steck mounts by its tail, and stays plugged in where it is.)
+  const report = patchReport(show)
+  const was = fan ? [] : [endField(end), `${patchField(end)}-0`].flatMap((f) => report.byField.get(fieldKey(cableId, f)) ?? [])
+  const clear = was.reduce((s, p) => unplugPoint(s, p), show)
+  return steck ? placeEnd(clear, cableId, end, target.gear, target.port) : plugEnd(clear, cableId, end, target)
+}
+
+// Turns a cable around: what was at End A is at End B.
+export function swapEnds(show: Show, cableId: string): Show {
+  return {
+    ...show,
+    cables: show.cables.map((c) =>
+      c.id !== cableId
+        ? c
+        : {
+            ...c,
+            from: c.to,
+            to: c.from,
+            tailATypeId: c.tailBTypeId,
+            tailBTypeId: c.tailATypeId,
+            steckA: c.steckB,
+            steckB: c.steckA,
+            steckAAt: c.steckBAt,
+            steckBAt: c.steckAAt,
+            panelA: c.panelB,
+            panelB: c.panelA,
+            flagEnd: c.flagEnd && (c.flagEnd === 'A' ? 'B' : 'A'),
+            tails: c.tails.map((t) => ({ ...t, patchA: t.patchB, patchB: t.patchA })),
+          },
+    ),
   }
 }
 
