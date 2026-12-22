@@ -165,9 +165,9 @@ const SEND_AT_LEAST_EVERY_MS = 2000
 const fieldKey = (kind: string, id: string, field: string) => `${kind}/${id}/${field}`
 const itemKey = (kind: string, id: string) => `${kind}/${id}`
 const conflictKey = (kind: string, id: string, field: string, path: Path) => `${kind}/${id}/${field}/${path.join('.')}`
-// Where a rack's flow boxes sit isn't worth asking about: if two people move them at once,
-// theirs stay.
-const isLayout = (kind: string, field: string) => kind === 'racks' && field === 'flow'
+// Where a rack's flow boxes sit and how its lines run aren't worth asking about: if two
+// people move the same one at once, theirs stays.
+const isLayout = (kind: string, field: string) => kind === 'racks' && (field === 'flow' || field === 'lines')
 const isList = (kind: ItemKind): kind is ListKind => kind !== 'checks'
 
 export function openSession(

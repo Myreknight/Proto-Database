@@ -167,7 +167,7 @@ describe('two people in a shared show', () => {
 
   // A rack as it was saved before its gear and flow boxes could be locked.
   const oldRack = (s, more) => {
-    const { locked: _locked, flow: _flow, ...rest } = show.addRack(s, { name: 'Old Rack', size: 8, ...more }).show.racks.at(-1)
+    const { locked: _locked, flow: _flow, lines: _lines, ...rest } = show.addRack(s, { name: 'Old Rack', size: 8, ...more }).show.racks.at(-1)
     return rest
   }
   const rackOf = (p, id) => p.show.racks.find((r) => r.id === id)
@@ -178,7 +178,7 @@ describe('two people in a shared show', () => {
     const models = [['DSP', 'Out 1-4'], ['Amp', 'In A-D']].map(([model, ports]) => ({ ...a.show.gearModels[0], id: `m-${model}`, manufacturer: 'x', model, ports }))
     await backend.commit([whole('racks', oldRack(a.show, { id: 'old' })), ...units.map((g) => whole('gear', g)), ...models.map((m) => whole('gearModels', m))])
     await settle()
-    for (const p of [a, b]) assert.deepEqual([rackOf(p, 'old').locked, rackOf(p, 'old').flow], [false, { locked: false, at: {} }])
+    for (const p of [a, b]) assert.deepEqual([rackOf(p, 'old').locked, rackOf(p, 'old').lines, rackOf(p, 'old').flow], [false, {}, { locked: false, at: {}, lines: {} }])
     backend.log.length = 0
     await settle()
     assert.deepEqual(backend.log, [])
@@ -205,6 +205,24 @@ describe('two people in a shared show', () => {
     assert.deepEqual(rackOf(a, 'old').flow, rackOf(b, 'old').flow)
   })
 
+  test('lines run around the rack reach everyone, and running one at the same time is nothing to decide', async () => {
+    const run = (p, view, route) => p.edit((s) => racking.routeLines(s, 'old', view, { aes: route }))
+    run(a, 'elevation', [20.5, -4, null])
+    run(a, 'flow', [null, 12, null])
+    await settle()
+    for (const p of [a, b]) assert.deepEqual([rackOf(p, 'old').lines, rackOf(p, 'old').flow.lines], [{ aes: [20.5, -4, null] }, { aes: [null, 12, null] }])
+    // The same line, both ways at once, and one put back while the other person moves it.
+    for (const [mine, theirs] of [[[-2.5], [21]], [[20], [21, -6, null]], [null, [-3]]]) {
+      for (const view of ['elevation', 'flow']) {
+        run(a, view, mine)
+        run(b, view, theirs)
+      }
+      await settle()
+      assert.deepEqual([...a.conflicts, ...b.conflicts].filter((c) => c.kind === 'racks'), [])
+      assert.deepEqual([rackOf(a, 'old').lines, rackOf(a, 'old').flow], [rackOf(b, 'old').lines, rackOf(b, 'old').flow])
+    }
+  })
+
   test('a rack made offline before the update opens after it', async () => {
     const { id, ...set } = oldRack(a.show, { id: 'offline' })
     const held = { pending: { items: { racks: { [id]: { set, whole: true } } } }, bases: {}, conflicts: [] }
@@ -215,8 +233,8 @@ describe('two people in a shared show', () => {
     clearInterval(watch)
     c.session.close()
     assert.ok(seen.some(Boolean))
-    for (const r of seen) if (r) assert.deepEqual(r.flow, { locked: false, at: {} })
-    assert.deepEqual(rackOf(b, id).flow, { locked: false, at: {} })
+    for (const r of seen) if (r) assert.deepEqual([r.lines, r.flow], [{}, { locked: false, at: {}, lines: {} }])
+    assert.deepEqual(rackOf(b, id).flow, { locked: false, at: {}, lines: {} })
   })
 
   test('nothing went wrong on the way', () => assert.deepEqual([...a.errors, ...b.errors], []))
