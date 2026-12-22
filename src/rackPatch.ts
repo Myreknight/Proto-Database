@@ -10,7 +10,7 @@ import { modelKey } from './models'
 import { panelPlace } from './panels'
 import { plugInto, steckPartner, unplugPoint, type End, type PatchTarget } from './patching'
 import { findPort, leadingWords, portKey, textSeries } from './ports'
-import { inRackOrder } from './racking'
+import { dropRoutes, inRackOrder } from './racking'
 import { linkBeside, newCable, rackCables, setCableColor, steckMount, typeById } from './show'
 import { compareText } from './sorting'
 import { isSteck, genericIn, quarterRoom } from './stecks'
@@ -240,7 +240,7 @@ export const clearPorts = (show: Show, report: PatchReport, targets: PatchTarget
 export const unplug = (show: Show, points: (PatchPoint | undefined)[]) => points.reduce<Show>((s, p) => (p ? unplugPoint(s, p) : s), show)
 
 export function patchWith(show: Show, choice: Choice): Show {
-  return choice.plugs.reduce((s, p) => plugInto(s, choice.cable.id, p.end, p.target, p.connector), show)
+  return choice.plugs.reduce((s, p) => plugInto(s, choice.cable.id, p.end, p.target, p.connector), choice.kind === 'half' ? show : dropRoutes(show, choice.cable.id))
 }
 
 // --- A new interconnect --------------------------------------------------------------

@@ -8,6 +8,7 @@ import { gearMatcher } from './match'
 import { defaultVlans, layoutFromCsv, normalizeLayout, normalizeSwitchPorts, normalizeVlans } from './network'
 import { panelMatcher, rackedPanels, setPanel } from './panels'
 import { placeUnplaced } from './racking'
+import { isRoute } from './routes'
 import { byName, compareText } from './sorting'
 import { migrateSteckRails, normalizeSteck } from './stecks'
 import { channelCount, fitsFromBefore, normalizeTail, tailAt, tailsFor, tailsIn, withTrunkChannels } from './tails'
@@ -28,6 +29,7 @@ import {
   type GearModel,
   type PanelSpot,
   type Part,
+  type LineRoute,
   type Rack,
   type Segment,
   type Show,
@@ -213,6 +215,7 @@ export function normalizeShow(raw: unknown): Show {
     size: typeof r.size === 'number' && r.size > 0 ? r.size : null,
     notes: r.notes ?? '',
     locked: r.locked === true,
+    lines: normalizeLines(r.lines),
     flow: normalizeFlow(r.flow),
   }))
   // Shows from before racks were their own records kept a rack name on each cable.
@@ -804,12 +807,15 @@ export function ensureRack(show: Show, name: string): { show: Show; rackId: stri
   return { show: added.show, rackId: added.rack.id }
 }
 
-const BLANK_RACK: Omit<Rack, 'id' | 'name'> = { location: '', size: null, notes: '', locked: false, flow: { locked: false, at: {} } }
+const BLANK_RACK: Omit<Rack, 'id' | 'name'> = { location: '', size: null, notes: '', locked: false, lines: {}, flow: { locked: false, at: {}, lines: {} } }
 
 function normalizeFlow(raw: Partial<FlowLayout> | null | undefined): FlowLayout {
   const spots = Object.entries(raw?.at ?? {}).filter(([, p]) => Number.isFinite(p?.x) && Number.isFinite(p?.y))
-  return { locked: raw?.locked === true, at: Object.fromEntries(spots.map(([id, p]) => [id, { x: p.x, y: p.y }])) }
+  return { locked: raw?.locked === true, at: Object.fromEntries(spots.map(([id, p]) => [id, { x: p.x, y: p.y }])), lines: normalizeLines(raw?.lines) }
 }
+
+const normalizeLines = (raw: Record<string, unknown> | null | undefined): Record<string, LineRoute> =>
+  Object.fromEntries(Object.entries(raw ?? {}).filter((entry): entry is [string, LineRoute] => isRoute(entry[1])))
 
 // Adds a rack.
 export function addRack(show: Show, fields: Partial<Rack> = {}): { show: Show; rack: Rack } {

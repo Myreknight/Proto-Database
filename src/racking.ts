@@ -1,7 +1,7 @@
 import { gearModelOf, gearRu } from './models'
 import { panelAt, panelId, panelSpot, rackedPanels, setPanel } from './panels'
 import type { End } from './tails'
-import type { Gear, Rack, RackSide, RackSlot, Show } from './types'
+import type { Gear, LineRoute, Rack, RackSide, RackSlot, Show } from './types'
 
 // One rack unit, per EIA-310.
 export const INCHES_PER_U = 1.75
@@ -178,3 +178,25 @@ export function frontRowsUsed(show: Show, rackId: string): number {
   }
   return rows.size
 }
+
+// --- Patch lines ---
+
+// Sets how cables' lines run in a rack's elevation or flow, or (with null) lets them hang
+// straight again. Ones for cables that are gone go too.
+export function routeLines(show: Show, rackId: string, view: 'elevation' | 'flow', routes: Record<string, LineRoute | null>): Show {
+  const ids = new Set(show.cables.map((c) => c.id))
+  const merged = (was: Record<string, LineRoute>) =>
+    Object.fromEntries(Object.entries({ ...was, ...routes }).filter((entry): entry is [string, LineRoute] => !!entry[1] && ids.has(entry[0])))
+  return {
+    ...show,
+    racks: show.racks.map((r) =>
+      r.id !== rackId ? r : view === 'flow' ? { ...r, flow: { ...r.flow, lines: merged(r.flow.lines) } } : { ...r, lines: merged(r.lines) },
+    ),
+  }
+}
+
+// A cable patched somewhere new doesn't keep the way it ran before.
+export const dropRoutes = (show: Show, cableId: string): Show =>
+  show.racks.some((r) => r.lines[cableId] || r.flow.lines[cableId])
+    ? show.racks.reduce((s, r) => routeLines(routeLines(s, r.id, 'elevation', { [cableId]: null }), r.id, 'flow', { [cableId]: null }), show)
+    : show

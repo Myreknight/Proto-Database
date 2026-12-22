@@ -202,6 +202,10 @@ A tail is a fan, box or panel that goes on a cable's end.
 | ↓ from the name | Goes to the interconnects already in the rack, to use one |
 | Click a line, or a port in use | Picks the cable: name, type, length, color, unplug. Shift-click picks several |
 | Drag a picked cable's end | Moves that end to another port |
+| Drag a line | Runs it another way. Sideways makes an upright run, up or down a level to cross at. Drag any stretch of it again to move just that |
+| Arrow keys | Move the picked lines' runs and levels |
+| ⌘A | Picks every line |
+| Double-click a line you've dragged | Puts it back to hanging from port to port |
 | Delete | Unplugs what's picked. It stays in the rack as a spare |
 | Esc | Drops the line, or lets go of what's picked |
 
@@ -211,6 +215,7 @@ While patching, letters and numbers go to finding a port, so N isn't a new cable
 - **Several at once.** Set **Patch [N] in a row** to run on from the two ports: Out 1–8 to In A–D on one amp and In A–D on the next. One name counts up (AES 1 to AES 8).
 - **Which end is which.** Signal runs from End A to End B, so an output goes first and an input second, whichever you picked first. **Swap** turns it around.
 - **Names and colors carry through.** On a steck, the new interconnect takes the name and color of the cable outside and is linked to it, so a color set on either one is on both, labels included. Behind a panel, it takes the name of the trunk's channel.
+- **Running lines around the rack.** Pick some lines and use **Left side** or **Right side** to send them down that side of the rack, or drag them where you want them. With several picked, they all go together. Lines in the same run are set side by side, and stay plugged in when you move the gear. **Reset** undoes it. Elevation and Flow each keep their own. The Flow drawing prints with its lines the way you ran them; the elevation prints without lines.
 - **A port that's in use** gets a ⚠. Tick **Unplug what's there first**, or leave it for a Y.
 - **Not plugged in** lists the rack's interconnects with an end free. Units with no rack size or spot aren't in the elevation; patch them in Flow, or by typing.
 

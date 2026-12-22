@@ -30,6 +30,7 @@ export const racking = await load('racking')
 export const rackExport = await load('rackExport')
 export const rackPatch = await load('rackPatch')
 export const drawing = await load('drawing')
+export const routes = await load('routes')
 
 // What saving to a file and opening it again leaves.
 export const copy = (value) => JSON.parse(JSON.stringify(value))

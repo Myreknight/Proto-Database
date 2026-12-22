@@ -237,6 +237,8 @@ describe('on the drawings', () => {
     const old = copy(base)
     delete old.racks[0].locked
     delete old.racks[0].flow
-    assert.deepEqual([rack(show.normalizeShow(old)).locked, rack(show.normalizeShow(old)).flow], [false, { locked: false, at: {} }])
+    delete old.racks[0].lines
+    const now = rack(show.normalizeShow(old))
+    assert.deepEqual([now.locked, now.lines, now.flow], [false, {}, { locked: false, at: {}, lines: {} }])
   })
 })

@@ -124,14 +124,23 @@ export interface Rack {
   notes: string
   // Keeps its gear in the rack units it's in, so nothing moves by mistake.
   locked: boolean
+  // How its patch lines run in the elevation, by cable id, once they've been dragged:
+  // across from the front view's left edge, and down from the bottom of the rack.
+  lines: Record<string, LineRoute>
   flow: FlowLayout
 }
+
+// Where a line's upright runs are, and the level it crosses at between each: [x, y, x]. A null
+// at either end is a run straight off that port (see routes.ts).
+export type LineRoute = (number | null)[]
 
 // Where a rack's boxes sit in its flow drawing, by gear id, once they've been moved. Until
 // then they're laid out for you.
 export interface FlowLayout {
   locked: boolean
   at: Record<string, FlowSpot>
+  // How its lines run, by cable id, once they've been dragged.
+  lines: Record<string, LineRoute>
 }
 
 export interface FlowSpot {
