@@ -23,12 +23,15 @@ interface Props {
   onSelect: (cableIds: string[]) => void
   onPatch: () => void
   onOpenCable: (id: string) => void
+  // Running the picked lines without dragging them: down a side of the rack (in the
+  // elevation), or back to how they hung.
+  routing: { routed: boolean; onSide?: (side: 'left' | 'right') => void; onReset: () => void } | null
   // Units the elevation can't show, as they have no rack size or no spot.
   undrawn: number
 }
 
 // Beside a drawing being patched on: what's picked, to name, color, turn around or unplug.
-export function PatchPanel({ show, rack, report, cords, exits, selected, update, onSelect, onPatch, onOpenCable, undrawn }: Props) {
+export function PatchPanel({ show, rack, report, cords, exits, selected, update, onSelect, onPatch, onOpenCable, routing, undrawn }: Props) {
   const gear = inRackOrder(show, rack.id)
   const title = (end: { gearId: string; port: string }) => {
     const unit = gear.find((g) => g.id === end.gearId)
@@ -50,7 +53,9 @@ export function PatchPanel({ show, rack, report, cords, exits, selected, update,
         <p className="muted small">
           Drag from one port to another, or click one, then the other. From the keyboard, start typing a port, like <strong>amp 1 a</strong>.
         </p>
-        <p className="muted small">Click a line to name it, color it or unplug it. Shift-click picks several.</p>
+        <p className="muted small">
+          Click a line to name it, color it or unplug it, or drag it to run it another way. Shift-click picks several, and ⌘A all of them.
+        </p>
         {undrawn > 0 && (
           <p className="warn small">
             ⚠ {plural(undrawn, 'unit')} with no rack size or spot {undrawn === 1 ? "isn't" : "aren't"} drawn here. Patch {undrawn === 1 ? 'it' : 'them'} in Flow, or by typing.
@@ -94,12 +99,35 @@ export function PatchPanel({ show, rack, report, cords, exits, selected, update,
     </div>
   )
 
+  const route = routing && (
+    <div className="field">
+      <span>Route</span>
+      <div className="link-controls">
+        {routing.onSide && (
+          <>
+            <button onClick={() => routing.onSide?.('left')} title="Down the left side of the rack">
+              Left side
+            </button>
+            <button onClick={() => routing.onSide?.('right')} title="Down the right side of the rack">
+              Right side
+            </button>
+          </>
+        )}
+        <button onClick={routing.onReset} disabled={!routing.routed} title="Back to hanging from port to port (or double-click the line)">
+          Reset
+        </button>
+      </div>
+      <small className="muted">Drag {selected.length > 1 ? 'any of them' : 'the line'}, or use the arrow keys.</small>
+    </div>
+  )
+
   if (selected.length > 1) {
     return (
       <aside className="patch-panel">
         {head(plural(selected.length, 'cable'))}
         <p className="muted small">{selected.map((c) => c.name || 'Unnamed').join(', ')}</p>
         {colors}
+        {route}
         <div className="link-controls">
           <button onClick={unplugAll} disabled={!plugged}>
             Unplug all
@@ -144,6 +172,7 @@ export function PatchPanel({ show, rack, report, cords, exits, selected, update,
         </label>
       </div>
       {colors}
+      {route}
       {path > 1 && <p className="muted small">Shared with {plural(path - 1, 'linked cable')}, and on their labels.</p>}
 
       {plugged ? (

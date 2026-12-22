@@ -34,7 +34,7 @@ if git diff --cached --quiet; then
   echo "Already published: $version"
   exit 0
 fi
-git commit -q -m "Proto Database $version" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git commit -q -m "Proto Database $version" -m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 
 if (( fresh )); then
   gh repo create "$repo" --public --description "Hosted build of Proto Database" --source . --push >/dev/null

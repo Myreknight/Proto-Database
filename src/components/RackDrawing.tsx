@@ -73,7 +73,7 @@ export function RackDrawing({ drawing, label, onOpenGear, onMove, checkDrop, onA
     return { x: p.x, y: p.y }
   }
 
-  const patch = usePatchLine(svgRef, ports, patching)
+  const patch = usePatchLine(svgRef, drawing, ports, patching)
 
   const capture = (e: PointerEvent) => {
     // Keeps the drag going if the pointer leaves the drawing; fine to go without.
@@ -171,6 +171,20 @@ export function RackDrawing({ drawing, label, onOpenGear, onMove, checkDrop, onA
   }
 
   const clickable = !!onOpenGear || !!onMove
+  const texts = drawing.texts.map((t, i) => (
+    <text
+      key={`t${i}`}
+      className={['rd-text', t.muted ? 'rd-muted' : '', t.problem ? 'rd-problem-text' : ''].filter(Boolean).join(' ')}
+      x={t.x}
+      y={t.y}
+      fontSize={t.size}
+      textAnchor={t.anchor}
+      fontWeight={t.bold ? 700 : undefined}
+    >
+      {t.text}
+    </text>
+  ))
+
   return (
     <svg
       ref={svgRef}
@@ -179,6 +193,7 @@ export function RackDrawing({ drawing, label, onOpenGear, onMove, checkDrop, onA
         onMove || onArrange || patching ? 'rd-draggable' : '',
         drag?.moved || slide?.at ? 'rd-dragging-on' : '',
         patch.line ? 'rd-drawing-line' : '',
+        patch.bend ? 'rd-bending' : '',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -238,20 +253,22 @@ export function RackDrawing({ drawing, label, onOpenGear, onMove, checkDrop, onA
           {b.problem && <title>{b.problem}</title>}
         </rect>
       ))}
-      {drawing.texts.map((t, i) => (
-        <text
-          key={`t${i}`}
-          className={['rd-text', t.muted ? 'rd-muted' : '', t.problem ? 'rd-problem-text' : ''].filter(Boolean).join(' ')}
-          x={t.x}
-          y={t.y}
-          fontSize={t.size}
-          textAnchor={t.anchor}
-          fontWeight={t.bold ? 700 : undefined}
+      {patching ? (
+        <PatchLayer
+          drawing={drawing}
+          ports={ports}
+          patching={patching}
+          line={patch.line}
+          bend={patch.bend}
+          hover={patch.hover}
+          onGrab={patch.grab}
+          onGrabCord={patch.grabCord}
         >
-          {t.text}
-        </text>
-      ))}
-      {patching && <PatchLayer drawing={drawing} ports={ports} patching={patching} line={patch.line} hover={patch.hover} onGrab={patch.grab} />}
+          {texts}
+        </PatchLayer>
+      ) : (
+        texts
+      )}
       {ghost && (
         <g className={ghost.problem ? 'rd-ghost bad' : 'rd-ghost'}>
           <rect x={ghost.x + 0.05} y={ghost.y + 0.04} width={ghost.w - 0.1} height={ghost.h - 0.08} />

@@ -83,6 +83,8 @@ export interface Drawing {
   boxes: DrawBox[]
   texts: DrawText[]
   lines: DrawLine[]
+  // Where patch lines' routes are measured from (see routes.ts).
+  origin?: { x: number; y: number }
 }
 
 const U = INCHES_PER_U
@@ -91,6 +93,8 @@ const BAY = RACK_WIDTH_IN
 const LABEL = 1.6
 const GAP = 4
 const MARGIN = 1
+// Room down either side of the rack to run patch lines in.
+const SIDE = 3
 const HEAD = 1.8
 const TITLE_LINE = 1.3
 
@@ -215,6 +219,7 @@ export function rackDrawing(
   const top = MARGIN + title.length * TITLE_LINE + HEAD
   const bayH = rows * U
   const viewW = LABEL + BAY
+  const side = portsOf ? SIDE : 0
   const boxes: DrawBox[] = []
   const texts: DrawText[] = []
   const lines: DrawLine[] = []
@@ -226,7 +231,7 @@ export function rackDrawing(
 
   const drawViews: DrawView[] = []
   views.forEach((view, vi) => {
-    const x0 = MARGIN + vi * (viewW + GAP) + LABEL
+    const x0 = MARGIN + side + vi * (viewW + GAP) + LABEL
     drawViews.push({ side: view, x: x0, top, rows })
     texts.push({ x: x0 + BAY / 2, y: top - 0.6, size: 0.9, text: view === 'front' ? 'FRONT' : 'REAR', anchor: 'middle', bold: true })
 
@@ -313,7 +318,8 @@ export function rackDrawing(
   })
 
   return {
-    width: MARGIN * 2 + views.length * viewW + (views.length - 1) * GAP,
+    width: MARGIN * 2 + side * 2 + views.length * viewW + (views.length - 1) * GAP,
+    origin: { x: MARGIN + side + LABEL, y: top + bayH },
     height: top + bayH + MARGIN,
     views: drawViews,
     ...(portsOf ? { ports } : {}),

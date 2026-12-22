@@ -4025,7 +4025,21 @@ button.toggle.on:hover:not(:disabled) {
   stroke: transparent;
   stroke-width: 0.5;
   pointer-events: stroke;
-  cursor: pointer;
+  cursor: grab;
+}
+
+/* A stretch of a line that's been dragged goes one way: across, or up and down. */
+.rd-cord-hit.rd-run {
+  cursor: ew-resize;
+}
+
+.rd-cord-hit.rd-level {
+  cursor: ns-resize;
+}
+
+.rd-bending,
+.rd-bending * {
+  cursor: grabbing !important;
 }
 
 .rd-port-dot {
@@ -4054,10 +4068,19 @@ button.toggle.on:hover:not(:disabled) {
 .rd-cord-line,
 .rd-cord-edge {
   fill: none;
+  stroke-linejoin: round;
   stroke: var(--text);
-  stroke-width: 0.12;
+  stroke-width: var(--cord, 0.12px);
   stroke-linecap: round;
   pointer-events: none;
+}
+
+/* Names and numbers that lines run behind. */
+.rd-over .rd-text {
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 0.16;
+  stroke-linejoin: round;
 }
 
 /* An edge the color of the drawing, so lines read apart where they cross. */
@@ -4082,7 +4105,7 @@ button.toggle.on:hover:not(:disabled) {
 .rd-cord:hover .rd-cord-line,
 .rd-cord.near .rd-cord-line,
 .rd-cord.picked .rd-cord-line {
-  stroke-width: 0.16;
+  stroke-width: calc(var(--cord, 0.12px) + 0.04px);
 }
 
 .rd-cord.picked .rd-cord-edge {

@@ -4,11 +4,12 @@ import { gearModelOf } from './models'
 import { panelPlace, rackedPanels } from './panels'
 import { portKey } from './ports'
 import { inRackOrder, placedIn, rackable, topOf } from './racking'
+import { cornersOf, layLines, shifted, type RoutedLine } from './routes'
 import { bundleById } from './show'
 import { compareText } from './sorting'
 import { connectorsAt } from './tails'
 import { makeAndModel } from './text'
-import type { Cable, FlowSpot, Gear, Rack, Show } from './types'
+import type { Cable, FlowSpot, Gear, LineRoute, Rack, Show } from './types'
 
 // A rack's signal flow: its devices as boxes with the ports in use, the cables between
 // them, and where each cable leaves the rack: at a steck slot, its panel, or out to a bundle
@@ -350,6 +351,11 @@ export function rackFlow(
   const wireLabel = (text: string, x: number, y: number, anchor: 'start' | 'end', room: number) =>
     texts.push({ x, y: y - 0.15, size: 0.4, text: fit(text, room, 0.4), anchor, muted: true })
 
+  // Lines that have been dragged go the way they were put, and none sits on another.
+  const anyDragged = arranged && routes.some((r) => rack.flow.lines[r.edge.cable.id])
+  const dragged = new Map<string, RoutedLine>()
+  const draggedCables: Cable[] = []
+
   // Between nodes: out of the start port, along a lane, into the end port.
   for (const { edge, gap, lane } of routes) {
     if (edge.from.kind === 'out' || edge.to.kind === 'out') continue
@@ -371,15 +377,29 @@ export function rackFlow(
         : srcSide === 'right'
           ? Math.min(x1 + 1 + lane * LANE, Math.max(x1 + 0.4, x2 - 0.8))
           : Math.max(x1 - 1 - lane * LANE, Math.min(x1 - 0.4, x2 + 0.8))
-    wire(edge.cable, x1, y1, laneX, y1)
-    wire(edge.cable, laneX, y1, laneX, y2)
-    wire(edge.cable, laneX, y2, x2, y2)
+    if (anyDragged) {
+      const kept = rack.flow.lines[edge.cable.id]
+      const key = String(dragged.size)
+      dragged.set(key, { key, a: { x: x1, y: y1, dir: srcSide }, b: { x: x2, y: y2, dir: dstSide }, route: kept ? shifted(kept, { x: 0, y: top }) : [laneX] })
+      draggedCables.push(edge.cable)
+    } else {
+      wire(edge.cable, x1, y1, laneX, y1)
+      wire(edge.cable, laneX, y1, laneX, y2)
+      wire(edge.cable, laneX, y2, x2, y2)
+    }
     arrow(edge.cable, x2, y2, dstSide === 'left' ? 1 : -1)
     const name = edge.cable.name.trim() || 'Unnamed'
     // By whichever end is clear of the lanes.
     if (dstSide === 'left') wireLabel(name, x2 - 0.5, y2, 'end', LABEL_ROOM - 0.8)
     else if (srcSide === 'left') wireLabel(name, x1 - 0.5, y1, 'end', LABEL_ROOM - 0.8)
     else wireLabel(name, x2 + 0.5, y2, 'start', LABEL_ROOM - 0.8)
+  }
+
+  let reach = { x: 0, y: 0 }
+  for (const [key, tracks] of layLines([...dragged.values()])) {
+    const corners = cornersOf(dragged.get(key)!, tracks)
+    corners.slice(1).forEach((p, i) => wire(draggedCables[Number(key)], corners[i].x, corners[i].y, p.x, p.y))
+    reach = { x: Math.max(reach.x, ...corners.map((p) => p.x)), y: Math.max(reach.y, ...corners.map((p) => p.y)) }
   }
 
   // Out of the rack: straight across to the bundle's line, labeled with where it goes.
@@ -414,8 +434,8 @@ export function rackFlow(
     texts.push({ x: bx - 0.2, y: lo - 1.1, size: 0.55, text: g, anchor: 'start', bold: true })
   }
 
-  const width = Math.max(busX, arranged ? 0 : colX[steckCol] + BOX_W) + MARGIN
-  return { width, height: Math.max(y, top + 2) + MARGIN, views: [], boxes, texts, lines }
+  const width = Math.max(busX, reach.x, arranged ? 0 : colX[steckCol] + BOX_W) + MARGIN
+  return { width, height: Math.max(y, top + 2, reach.y) + MARGIN, views: [], boxes, texts, lines, origin: { x: 0, y: top } }
 }
 
 // Puts boxes where they're kept (measured from under the title), and any without a spot below
@@ -618,9 +638,13 @@ export function flowBoard(
       })
     }
   }
+  // With room to run lines down the right and along the bottom.
+  const routes: LineRoute[] = Object.values(rack.flow.lines)
+  const furthest = (odd: 0 | 1) => routes.flatMap((r) => r.filter((v, i): v is number => v !== null && i % 2 === odd))
   return {
-    width: Math.max(BOX_W, ...nodes.map((n) => n.x + BOX_W)) + MARGIN,
-    height: Math.max(TOP + 2, ...nodes.map((n) => n.y + n.h)) + MARGIN + 1,
+    width: Math.max(BOX_W, ...nodes.map((n) => n.x + BOX_W), ...furthest(0)) + 2.5,
+    height: Math.max(TOP + 2, ...nodes.map((n) => n.y + n.h), ...furthest(1).map((v) => v + TOP)) + 2.5,
+    origin: { x: 0, y: TOP },
     views: [],
     boxes,
     texts,

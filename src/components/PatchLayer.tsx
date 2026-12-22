@@ -1,8 +1,9 @@
-import { memo, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import type { Drawing, DrawPort } from '../drawing'
 import type { Cord } from '../flow'
-import type { Line, Patching } from '../patchLine'
+import type { Bend, Line, Patching } from '../patchLine'
 import { portId } from '../rackPatch'
+import { cornersOf, layLines, middleOf, pathOf, stretches, type Stretch } from '../routes'
 
 // What a drawing shows while it's being patched on (see patchLine.ts): the ports, the cables
 // between them, and the line being drawn.
@@ -24,16 +25,49 @@ function curve(a: Pick<DrawPort, 'x' | 'y' | 'dir'>, b: { x: number; y: number; 
   }
 }
 
-const Cords = memo(function Cords({ ports, patching, hover }: { ports: DrawPort[]; patching: Patching; hover: DrawPort | null }) {
+const Cords = memo(function Cords({
+  ports,
+  patching,
+  bend,
+  hover,
+  onGrab,
+}: {
+  ports: DrawPort[]
+  patching: Patching
+  bend: Bend | null
+  hover: DrawPort | null
+  onGrab: (e: PointerEvent, cord: Cord, held: Stretch | null) => void
+}) {
   const byId = useMemo(() => new Map(ports.map((p) => [portId(p), p])), [ports])
   const on = hover && portId(hover)
-  const { cords, exits, selected, nameOf, onSelect } = patching
-  const drawn = cords.flatMap((cord) => {
-    const [a, b] = [byId.get(portId(cord.a)), byId.get(portId(cord.b))]
-    return a && b ? [{ cord, a, b, picked: selected.includes(cord.cable.id) }] : []
+  const { cords, exits, routes, selected, nameOf, onSelect } = patching
+  const drawn = useMemo(() => {
+    const found = cords.flatMap((cord) => {
+      const [a, b] = [byId.get(portId(cord.a)), byId.get(portId(cord.b))]
+      return a && b ? [{ cord, a, b, route: bend?.ids.includes(cord.cable.id) ? bend.route : routes[cord.cable.id] }] : []
+    })
+    // Lines that have been dragged run square, side by side where they share a run.
+    const laid = layLines(found.flatMap(({ cord, a, b, route }) => (route ? [{ key: cord.key, a, b, route }] : [])))
+    return found.map(({ cord, a, b }) => {
+      const tracks = laid.get(cord.key)
+      if (!tracks) return { cord, a, b, ...curve(a, b), held: [], apart: undefined }
+      const corners = cornersOf({ a, b }, tracks)
+      const { turn, ...mid } = middleOf(corners)
+      return { cord, a, b, d: pathOf(corners), mid, turn, held: stretches({ a, b }, tracks), apart: tracks.apart }
+    })
+  }, [cords, byId, routes, bend])
+  // What's picked is drawn over the rest. Dragged lines go over the others, with all their
+  // edges behind them, so ones packed close together don't cover each other up.
+  const isPicked = (cord: Cord) => selected.includes(cord.cable.id)
+  const inOrder = [false, true].flatMap((top) => {
+    const these = drawn.filter((x) => isPicked(x.cord) === top)
+    const dragged = these.filter((x) => x.held.length)
+    return [
+      ...these.filter((x) => !x.held.length).map((x) => ({ ...x, part: 'all' as const })),
+      ...dragged.map((x) => ({ ...x, part: 'edge' as const })),
+      ...dragged.map((x) => ({ ...x, part: 'line' as const })),
+    ]
   })
-  // What's picked is drawn over the rest.
-  drawn.sort((x, y) => Number(x.picked) - Number(y.picked))
   return (
     <g className={selected.length ? 'rd-cords rd-some' : 'rd-cords'}>
       {exits.map((x, i) => {
@@ -56,25 +90,28 @@ const Cords = memo(function Cords({ ports, patching, hover }: { ports: DrawPort[
           </g>
         )
       })}
-      {drawn.map(({ cord, a, b, picked }) => {
-        const { d, mid, turn } = curve(a, b)
+      {inOrder.map(({ cord, a, b, d, mid, turn, held, apart, part }) => {
+        if (part === 'edge') {
+          return (
+            <g key={`e${cord.key}`} className={isPicked(cord) ? 'rd-cord picked' : 'rd-cord'}>
+              <path className="rd-cord-edge" d={d} />
+            </g>
+          )
+        }
         const name = cord.cable.name.trim() || 'Unnamed'
-        const color = cord.cable.color ? { stroke: cord.cable.color } : undefined
+        // Thinner where they're close together, so each can still be made out.
+        const width = apart === undefined ? undefined : `${Math.max(0.06, Math.min(0.12, apart * 0.65)).toFixed(3)}px`
+        const look = { stroke: cord.cable.color ?? undefined, '--cord': width } as CSSProperties
         const near = on === portId(a) || on === portId(b)
         return (
-          <g
-            key={cord.key}
-            className={['rd-cord', picked ? 'picked' : '', near ? 'near' : ''].filter(Boolean).join(' ')}
-            onPointerDown={(e) => {
-              if (e.button !== 0) return
-              e.stopPropagation()
-              onSelect(cord.cable.id, e.shiftKey)
-            }}
-          >
+          <g key={cord.key} className={['rd-cord', isPicked(cord) ? 'picked' : '', near ? 'near' : ''].filter(Boolean).join(' ')} data-cord={cord.cable.id}>
             <title>{`${name}: ${nameOf(cord.a)} → ${nameOf(cord.b)}`}</title>
-            <path className="rd-cord-hit" d={d} />
-            <path className="rd-cord-edge" d={d} />
-            <path className="rd-cord-line" d={d} style={color} />
+            {!held.length && <path className="rd-cord-hit" d={d} onPointerDown={(e) => onGrab(e, cord, null)} />}
+            {part === 'all' && <path className="rd-cord-edge" d={d} />}
+            <path className="rd-cord-line" d={d} style={look} />
+            {held.map((s) => (
+              <line key={`${s.axis}${s.i}`} className={`rd-cord-hit rd-${s.axis}`} x1={s.from.x} y1={s.from.y} x2={s.to.x} y2={s.to.y} onPointerDown={(e) => onGrab(e, cord, s)} />
+            ))}
             {a.dir !== 'down' && (
               <>
                 <path
@@ -145,22 +182,30 @@ export function PatchLayer({
   ports,
   patching,
   line,
+  bend,
   hover,
   onGrab,
+  onGrabCord,
+  children,
 }: {
   drawing: Drawing
   ports: DrawPort[]
   patching: Patching
   line: Line | null
+  bend: Bend | null
   hover: DrawPort | null
   onGrab: (e: PointerEvent) => void
+  onGrabCord: (e: PointerEvent, cord: Cord, held: Stretch | null) => void
+  // The drawing's own names and numbers, which go over the lines so they can still be read.
+  children: ReactNode
 }) {
-  // The same one each time, so moving the pointer doesn't draw every port again.
-  const latest = useRef(onGrab)
+  // The same ones each time, so moving the pointer doesn't draw every port again.
+  const latest = useRef({ onGrab, onGrabCord })
   useEffect(() => {
-    latest.current = onGrab
+    latest.current = { onGrab, onGrabCord }
   })
-  const [grab] = useState(() => (e: PointerEvent) => latest.current(e))
+  const [grab] = useState(() => (e: PointerEvent) => latest.current.onGrab(e))
+  const [grabCord] = useState(() => (e: PointerEvent, cord: Cord, held: Stretch | null) => latest.current.onGrabCord(e, cord, held))
 
   const focus = line ? line.over : hover
   const tip = (p: DrawPort) => {
@@ -171,7 +216,8 @@ export function PatchLayer({
   }
   return (
     <>
-      <Cords ports={ports} patching={patching} hover={line ? null : hover} />
+      <Cords ports={ports} patching={patching} bend={bend} hover={line ? null : hover} onGrab={grabCord} />
+      <g className="rd-over">{children}</g>
       <Ports ports={ports} patching={patching} onGrab={grab} />
       {line && (line.moved || line.clicked) && (
         <g className="rd-new-line">
@@ -180,7 +226,7 @@ export function PatchLayer({
           {line.over && <circle cx={line.over.x} cy={line.over.y} r={line.over.r + 0.14} />}
         </g>
       )}
-      {focus && <Tip drawing={drawing} port={focus} lines={tip(focus)} />}
+      {focus && !bend && <Tip drawing={drawing} port={focus} lines={tip(focus)} />}
     </>
   )
 }

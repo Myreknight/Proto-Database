@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Update } from '../App'
 import { parseRu } from '../csv'
-import { rackDrawing } from '../drawing'
+import { RACK_WIDTH_IN, rackDrawing } from '../drawing'
 import { defaultListId, gearLabel, gearRu, newGear, patchReport, rackGear, rackRu, type PatchPoint } from '../gear'
 import { flowBoard, flowSpot, flowSpots, keepFlow, rackCords, rackFlow } from '../flow'
 import { fieldKeys, isTyped, isTyping } from '../keyboard'
@@ -16,6 +16,7 @@ import {
   placeGear,
   rackProblems,
   setGearRack,
+  routeLines,
   setRackPosition,
   topOf,
 } from '../racking'
@@ -34,7 +35,8 @@ import { useViewSetting } from '../viewSettings'
 import { steckEnds } from '../patching'
 import { isSteck, newSteckGear, steckSummary } from '../stecks'
 import { makeAndModel } from '../text'
-import type { FlowSpot, Gear, Rack, RackSide, RackSlot, Show } from '../types'
+import { nudge, shifted, sideRoute, within } from '../routes'
+import type { FlowSpot, Gear, LineRoute, Rack, RackSide, RackSlot, Show } from '../types'
 import { GearPickerDialog } from './GearPickerDialog'
 import { PatchDialog, type LastPatch, type PatchStart } from './PatchDialog'
 import { PatchPanel } from './PatchPanel'
@@ -54,6 +56,9 @@ interface Props {
 // Which drawing the rack page shows, remembered per viewer.
 const VIEW_KEY = 'proto-database:rack-page-view'
 const VIEW: { view: RackView; patch: boolean; zoom: number } = { view: 'elevation', patch: false, zoom: 1 }
+
+// How far an arrow key moves a line.
+const ARROWS: Partial<Record<string, [dx: number, dy: number]>> = { ArrowLeft: [-0.5, 0], ArrowRight: [0.5, 0], ArrowUp: [0, -0.5], ArrowDown: [0, 0.5] }
 
 const ZOOMS = [0.5, 0.65, 0.8, 1, 1.25, 1.5, 2]
 
@@ -85,7 +90,7 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
   const lines = useMemo(() => rackCords(show, rack), [show, rack])
   const portsOf = useCallback((g: Gear) => patchPorts(show, report, g), [show, report])
 
-  const patching = useMemo((): Patching => {
+  const ports = useMemo((): Omit<Patching, 'routes' | 'onRoute'> => {
     const target = (p: { gearId: string; port: string }) => ({ gear: listed.find((g) => g.id === p.gearId)!, port: p.port })
     const use = new Map<string, PatchPoint[]>()
     for (const g of listed) {
@@ -116,27 +121,6 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
     const isPicked = (x: { cable: { id: string } }) => picked.includes(x.cable.id)
     update((s) => unplug(s, [...lines.cords.filter(isPicked).flatMap((c) => [c.a.point, c.b.point]), ...lines.exits.filter(isPicked).map((x) => x.point)]))
   }, [update, lines, picked])
-
-  useEffect(() => {
-    // P turns patching on. Then any letter or number starts typing a port (N too, so it isn't
-    // a new cable here), Delete unplugs what's picked, and Esc lets go of it.
-    const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target) || document.querySelector('.dialog-backdrop, .rd-drawing-line')) return
-      const act = !patch
-        ? e.key.toLowerCase() === 'p' && (() => setView((v) => ({ ...v, patch: true })))
-        : isTyped(e)
-          ? () => setStarting({ query: e.key })
-          : picked.length > 0 && (e.key === 'Delete' || e.key === 'Backspace')
-            ? unplugPicked
-            : picked.length > 0 && e.key === 'Escape' && (() => setPicked([]))
-      if (!act || e.repeat) return
-      e.preventDefault()
-      e.stopPropagation()
-      act()
-    }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [patch, picked, setView, unplugPicked])
 
   // --- The flow's boxes ---
 
@@ -177,9 +161,74 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
     })
 
   const tidy = () => {
-    update((s) => updateRack(s, rack.id, { flow: { ...rack.flow, at: {} } }))
+    update((s) => updateRack(s, rack.id, { flow: { ...rack.flow, at: {}, lines: {} } }))
     setTidied((n) => n + 1)
   }
+
+  // --- The way its lines run ---
+
+  const keptRoutes = view === 'flow' ? rack.flow.lines : rack.lines
+  const origin = drawing?.origin
+  const routes = useMemo(
+    () => Object.fromEntries(Object.entries(origin ? keptRoutes : {}).map(([id, route]) => [id, shifted(route, origin!)])),
+    [keptRoutes, origin],
+  )
+  // In the flow, the boxes stay as they are around lines that have been run between them.
+  const run = useCallback(
+    (changes: Record<string, LineRoute | null>) => {
+      if (!drawing?.origin) return
+      const { x, y } = drawing.origin
+      const back = Object.entries(changes).map(([id, route]) => [id, route && shifted(within(route, drawing.width, drawing.height), { x: -x, y: -y })] as const)
+      update((s) => routeLines(view === 'flow' ? keepFlow(s, rack.id, flowSpots(drawing)) : s, rack.id, view, Object.fromEntries(back)))
+    },
+    [drawing, view, rack.id, update],
+  )
+  const patching = useMemo(
+    (): Patching => ({ ...ports, routes, onRoute: (ids, route) => run(Object.fromEntries(ids.map((id) => [id, route]))) }),
+    [ports, routes, run],
+  )
+
+  // The picked lines and the ports they're between, to run them without dragging.
+  const pickedLines = useMemo(() => {
+    const find = (end: { gearId: string; port: string }) => drawing?.ports?.find((p) => portId(p) === portId(end))
+    return lines.cords.flatMap((c) => {
+      const [a, b] = picked.includes(c.cable.id) ? [find(c.a), find(c.b)] : []
+      return a && b ? [{ id: c.cable.id, a, b, route: routes[c.cable.id] as LineRoute | undefined }] : []
+    })
+  }, [drawing, lines, picked, routes])
+  const runPicked = useCallback(
+    (way: (line: (typeof pickedLines)[number]) => LineRoute | null) => run(Object.fromEntries(pickedLines.map((l) => [l.id, way(l)]))),
+    [run, pickedLines],
+  )
+
+  useEffect(() => {
+    // P turns patching on. Then any letter or number starts typing a port (N too, so it isn't
+    // a new cable here). ⌘A picks every line; arrows move the way the picked ones run, Delete
+    // unplugs them, and Esc lets go of them.
+    const onKey = (e: KeyboardEvent) => {
+      if (isTyping(e.target) || document.querySelector('.dialog-backdrop, .rd-drawing-line, .rd-bending')) return
+      const all = patch && (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'a'
+      if (!all && (e.metaKey || e.ctrlKey || e.altKey)) return
+      const arrow = patch && pickedLines.length > 0 && !(e.target as Element).closest?.('[role="radio"]') && ARROWS[e.key]
+      const act = all
+        ? () => setPicked([...new Set(lines.cords.map((c) => c.cable.id))])
+        : arrow
+          ? () => runPicked((l) => nudge(l, ...arrow))
+          : !patch
+            ? e.key.toLowerCase() === 'p' && (() => setView((v) => ({ ...v, patch: true })))
+            : isTyped(e)
+              ? () => setStarting({ query: e.key })
+              : picked.length > 0 && (e.key === 'Delete' || e.key === 'Backspace')
+                ? unplugPicked
+                : picked.length > 0 && e.key === 'Escape' && (() => setPicked([]))
+      if (!act || (e.repeat && !arrow)) return
+      e.preventDefault()
+      e.stopPropagation()
+      act()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [patch, picked, lines, pickedLines, runPicked, setView, unplugPicked])
 
   const step = (by: 1 | -1) => setView((v) => ({ ...v, zoom: ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, ZOOMS.indexOf(v.zoom) + by))] ?? 1 }))
 
@@ -339,7 +388,7 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
                 >
                   {rack.flow.locked ? 'Boxes locked' : 'Lock boxes'}
                 </button>
-                <button disabled={rack.flow.locked || !drawing || (!patch && !arranged)} onClick={tidy} title="Lay the boxes out again, left to right by what feeds what">
+                <button disabled={rack.flow.locked || !drawing || (!patch && !arranged && !Object.keys(rack.flow.lines).length)} onClick={tidy} title="Lay the boxes out again, left to right by what feeds what">
                   Tidy up
                 </button>
               </>
@@ -390,6 +439,15 @@ export function RackPage({ show, rack, update, onClose, onOpenCable, onOpenGear 
                 update={update}
                 onSelect={setPicked}
                 onPatch={() => setStarting({})}
+                routing={
+                  pickedLines.length > 0
+                    ? {
+                        routed: pickedLines.some((l) => l.route),
+                        onSide: view === 'elevation' ? (side) => runPicked((l) => sideRoute(flowDrawn.views, RACK_WIDTH_IN, l.a, l.b, side)) : undefined,
+                        onReset: () => runPicked(() => null),
+                      }
+                    : null
+                }
                 onOpenCable={onOpenCable}
                 undrawn={view === 'elevation' ? listed.filter((g) => !placed.some((p) => p.gear.id === g.id)).length : 0}
               />
